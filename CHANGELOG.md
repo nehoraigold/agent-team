@@ -10,3 +10,4 @@ The first contract version. Nothing to change yet: no repo calls agent-team.
 - Config schema `config.v1.json`, the Setup interface, role add-ons.
 - The status and label protocol, with `bin/set-status` for agents.
 - One `Needs human` comment may ask several numbered decisions. To sign off a gated stage, reply with your answers and "approved", such as `1. A, 2. B, approved`. A decision you don't answer takes its recommendation (#2).
+- Triage keeps the body of an issue from the owner or an agent that's already a spec (Problem, Proposal, Acceptance criteria) instead of rewriting it. It sets the priority label from a `Priority: Pn` or `Owner priority: Pn` line, and removes the line. Calling repos change nothing beyond moving their pin (#3).

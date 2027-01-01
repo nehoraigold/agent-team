@@ -356,7 +356,9 @@ Each stage in `stages.yml` lists its possible `next` stages, for example triage 
 - **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. Kinds: `Needs human`, `Handoff`, `Applied`, `Artifact`, `Progress`.
 - **Issue body lines:** `Depends on: #N`.
 
-Priority lives only in the `P0`–`P3` label. The `Priority: Pn` body line goes, so there's one source for it.
+Priority lives only in the `P0`–`P3` label. A `Priority: Pn` or `Owner priority: Pn` line in a new issue from the owner or an agent is the owner's priority: triage sets the label from it. Triage removes the line from every issue, so there's one source.
+
+Triage keeps the body of an issue from the owner or an agent that's already a spec (Problem, Proposal, Acceptance criteria), and rewrites any other.
 
 **Decision (adopted):** one `<role>: <state>` label: an issue has exactly one, and a change is one swap. Two labels (`role: <x>` plus `state: <y>`) would need only about 11 labels instead of about 30, but would have to be kept in step with each other.
 
@@ -659,5 +661,6 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 7 | Status shape (§5.8) | One `<role>: <state>` label | Reshape the catalog's label groups and transitions |
 | 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
 | 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
+| 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` and `WORKFLOW.md` |
 
 **Not built yet:** the app's one-time label migration (§11), and the platform engineer's shared `/platform` skill (§10).
