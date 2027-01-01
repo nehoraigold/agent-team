@@ -18,7 +18,7 @@ In order. The PM keeps this list current.
 
 1. #6 Run agent-team's own team on agent-team
 2. #11 Remove the mention workflow
-3. #9 Version and tag releases automatically
+3. #17 Add a local /release-new-version skill for the owner
 4. #10 Add a security engineer who reviews every PR
 5. #8 Require security and owner review for PRs that change guardrail files
 6. #2 Let one Needs human comment ask several owner decisions
