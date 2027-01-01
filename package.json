@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "c8 node --test \"test/**/*.test.ts\"",
-    "test:fast": "node --test \"test/**/*.test.ts\""
+    "test:fast": "node --test \"test/**/*.test.ts\"",
+    "golden": "UPDATE_GOLDEN=1 node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "ajv": "^8.21.0",

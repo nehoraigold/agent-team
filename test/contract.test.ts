@@ -13,6 +13,7 @@ import {
   callInterface,
   describePermissions,
   grants,
+  isEntryPoint,
   readWorkflows,
   requiredPermissions,
   type Job,
@@ -20,7 +21,7 @@ import {
 } from "./support/workflow-files.ts";
 
 // The calling repo's workflow YAML is its API to the team (CONTRACT.md §5). These tests hold both sides to it.
-const workflows = await readWorkflows(WORKFLOWS);
+const workflows = (await readWorkflows(WORKFLOWS)).filter((workflow) => !isEntryPoint(workflow.file));
 const templates = await readWorkflows(TEMPLATES);
 const byFile = new Map(workflows.map((workflow) => [workflow.file, workflow]));
 const publicWorkflows = workflows.filter((w) => !w.file.startsWith("_") && w.file !== "ci.yml");

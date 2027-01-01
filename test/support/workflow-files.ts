@@ -28,10 +28,14 @@ export interface Workflow {
   readonly permissions?: Permissions;
   readonly jobs: Record<string, Job>;
   readonly "run-name"?: string;
+  readonly concurrency?: { group?: string; "cancel-in-progress"?: boolean };
 }
 
 export const WORKFLOWS = join(ROOT, ".github", "workflows");
 export const TEMPLATES = join(ROOT, "templates", ".github", "workflows");
+
+/** agent-team's own entry points: it calls its team as any calling repo does, so they're calling-repo files. */
+export const isEntryPoint = (file: string): boolean => /^agent-[\w-]+\.ya?ml$/.test(file);
 
 export async function readWorkflows(folder: string): Promise<Workflow[]> {
   const names = (await readdir(folder)).filter((name) => /\.ya?ml$/.test(name)).sort();

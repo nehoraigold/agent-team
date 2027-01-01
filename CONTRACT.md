@@ -611,7 +611,7 @@ Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into 
 2. Fill in the config, the setup action and the role add-ons. Make sure the docs the roles need exist (`CLAUDE.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`).
 3. `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, and install the Claude GitHub App without `workflows` permission.
 4. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. Make `review / require-reviews` a required check on the default branch. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
-5. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes.
+5. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes. agent-team itself went through these steps first (#6).
 
 ## 12. agent-team's own engineering
 
@@ -642,7 +642,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 
 - **CI:** `npm run check` (Prettier, TypeScript, and every test with coverage), `actionlint` on the workflows and templates, and the pin probe.
 - **Changing a rule:** edit the catalog, run `UPDATE_GOLDEN=1 npm test`, and read the golden diff. It's the plain-English record of what changed.
-- **Who changes it:** only the owner merges. The platform engineer works on it locally, and no agent runs on agent-team itself in v1.
+- **Who changes it:** only the owner merges. agent-team runs its own team as a calling repo (#6): its entry points are the templates pinned to one of its own commits, and `.github/agent-team/` describes it. The team runs at that pin, never at a branch, so a merged change reaches it only when the owner moves the pin. The platform engineer changes `.github/` locally, as in any repo.
 
 ## 13. Decisions
 
@@ -657,5 +657,6 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 5 | Backend tech-plan gate (§8) | `when-flagged` | One line in the backend's config |
 | 6 | Migration order | The backend first, then the app | — |
 | 7 | Status shape (§5.8) | One `<role>: <state>` label | Reshape the catalog's label groups and transitions |
+| 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
 
 **Not built yet:** the app's one-time label migration (§11), and the platform engineer's shared `/platform` skill (§10).
