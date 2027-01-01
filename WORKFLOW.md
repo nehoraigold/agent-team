@@ -76,7 +76,7 @@ Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Ch
 **Review items.** Each item starts with its kind:
 - **blocking:** must be fixed in this PR. Any blocking item means `review: changes requested`.
 - **follow-up:** worth doing, not in this PR. Before posting, file an issue with its type label and `pm: to do` (or comment on an existing one), and link it. A follow-up without a link isn't allowed.
-- **nit:** optional polish that nobody tracks.
+- **nit:** optional polish that nobody tracks. A nit is lost when every reviewer approves, so anything that could cause a real failure isn't a nit: make it blocking if it belongs in this PR, otherwise a follow-up.
 
 **A stale PR description is always blocking.** It's the record of what was decided.
 
