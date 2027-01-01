@@ -1,6 +1,7 @@
 export type ReplyKind = "approved" | "approved with changes" | "other";
 
-const NEGATED = /(not|no|n't|n’t|never)(\s+(yet|really|quite))?\s+approved?([^a-z]|$)/;
+// A "no" that ends the line before "approved" answers an earlier question. "Not" and "never" may just be wrapped.
+const NEGATED = /(not|no(?![^\S\n]*\n\s*approve)|n't|n’t|never)(\s+(yet|really|quite))?\s+approved?([^a-z]|$)/;
 
 /**
  * How the owner's reply to a sign-off question reads. "Approved" alone approves. A reply that says
