@@ -139,7 +139,7 @@ describe("agentSettings", async () => {
   });
 
   it("raises the limits for a one-off task, and gives no task without a stage", () => {
-    const settings = agentSettings(backend, "coordinator", { oneOff: true });
+    const settings = agentSettings(backend, "product-manager", { oneOff: true });
     assert.deepEqual([settings.max_turns, settings.timeout, settings.task], [200, 120, ""]);
   });
 

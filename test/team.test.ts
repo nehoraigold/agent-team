@@ -44,7 +44,6 @@ describe("Team", () => {
     assert.deepEqual(backend.nextHandles("developer"), ["platform"]);
     assert.deepEqual(backend.nextHandles("platform"), []);
     assert.deepEqual(backend.nextHandles("designer"), []);
-    assert.deepEqual(backend.nextHandles("coordinator"), []);
   });
 
   it("finds a stage by its role's handle", async () => {
