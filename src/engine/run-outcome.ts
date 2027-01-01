@@ -19,7 +19,14 @@ export function unfinishedReason(outcome: RunOutcome): Unfinished {
   if (outcome.result?.subtype === "error_max_turns") return { counts: true, reason: "it reached the turn limit" };
   if (outcome.step === "success") return { counts: true, reason: "it ended without a handoff, a question or a PR" };
   if (!outcome.result) return { counts: true, reason: "it stopped before it finished, usually at the time limit" };
-  return { counts: false, reason: `it failed (${outcome.result.subtype})` };
+  return { counts: false, reason: failureReason(outcome.result) };
+}
+
+function failureReason({ subtype, isError }: NonNullable<RunOutcome["result"]>): string {
+  // Claude can flag an error on a "success" result, so the subtype alone would hide that anything went wrong.
+  if (isError && subtype === "success")
+    return "Claude reported an error. Read the run log for the cause, and check that CLAUDE_CODE_OAUTH_TOKEN is valid";
+  return `it failed (${subtype})`;
 }
 
 /** The last result message in claude-code-action's execution file, or undefined if there is none. */
