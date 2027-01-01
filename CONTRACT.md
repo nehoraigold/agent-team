@@ -307,15 +307,15 @@ Between stages:
 ```mermaid
 flowchart LR
   file([Owner files an issue]) --> triage
-  idea([/add-idea]) --> triage
+  idea(["/add-idea"]) --> triage
   triage["triage · PM"] -->|UI change, design on| design
   triage -->|no UI| techplan
   triage -->|small, obvious bug| develop
-  triage -->|owner says wait| hold([on-hold])
+  triage -->|owner says wait| hold(["on-hold"])
   design["design · Designer"] -->|owner signs off| techplan
   techplan["tech-plan · Architect"] -->|gate passes| testplan
   testplan["test-plan · QA"] --> develop
-  develop["develop · Developer"] -->|opens PR| review([in-review])
+  develop["develop · Developer"] -->|opens PR| review(["in-review"])
   develop -.->|needs a .github/ or .claude/ change| platform["platform · Platform engineer, local"]
   platform -.->|opens PR| review
   review -->|owner merges| closed([closed])
