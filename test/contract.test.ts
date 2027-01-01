@@ -139,3 +139,11 @@ it("matches the reviewed list of interfaces: every public workflow, and every en
   });
   assertGolden("interfaces.txt", ["Public workflows", ...lines, "", "Entry points", ...entries].join("\n") + "\n");
 });
+
+// /platform runs with the owner's credentials; only a typed /platform may start it, never the model (#41).
+it("keeps /platform owner-only: its frontmatter parses and disables model invocation", async () => {
+  const skill = await readFile(join(ROOT, ".claude/skills/platform/SKILL.md"), "utf8");
+  const frontmatter = parse(/^---\n([^]*?)\n---\n/.exec(skill)![1]!);
+  assert.equal(frontmatter.name, "platform");
+  assert.equal(frontmatter["disable-model-invocation"], true);
+});
