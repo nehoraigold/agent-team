@@ -221,6 +221,7 @@ jobs:
           STAGE: ${{ inputs.stage }}
           ISSUE: ${{ needs.prepare.outputs.number }}
           AGENT_OUTCOME: ${{ steps.agent.outcome }}
+          AGENT_CONCLUSION: ${{ steps.agent.outputs.conclusion }}
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
         run: .agent-team/bin/engine finish "$STAGE" "$ISSUE"
 
