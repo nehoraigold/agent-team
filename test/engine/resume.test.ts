@@ -169,6 +169,7 @@ describe("Resume on a PR", () => {
     createdAt: "2026-02-01T00:00:00Z",
     ...fields,
   });
+  const unfinished = { status: "in_progress", conclusion: null };
 
   it("clears the reviewers' question when the owner answers, without running the pipeline", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner", "review: qa approved"] });
@@ -177,7 +178,7 @@ describe("Resume on a PR", () => {
     assert.deepEqual(github.labelsOf(9), ["review: qa approved"]);
   });
 
-  it("re-runs the waiting reviewers at once, past the retry limit, since the answer isn't a retry", async () => {
+  it("re-runs the waiting reviewers at once, even past the retry limit", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
     github.workflowRuns.push(reviewRun({ id: 49 }), reviewRun({ attempt: 7 }));
     const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true });
@@ -188,13 +189,34 @@ describe("Resume on a PR", () => {
     ]);
   });
 
-  const moot: [string, WorkflowRun & { workflow: string }, string][] = [
-    ["a newer commit", reviewRun({ headSha: "old" }), "the PR has newer commits"],
-    ["no failed run", reviewRun({ conclusion: "success" }), "no failed review run found"],
+  it("re-runs only the answered PR's reviewers, not another PR's", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] }).addPr({ number: 12 });
+    github.workflowRuns.push(reviewRun({ id: 60, headBranch: "claude/12-work" }), reviewRun());
+    await reply("backend", github, { issue: 9, isPullRequest: true });
+    assert.deepEqual(github.reruns, [50]);
+  });
+
+  it("leaves a review that is still going to the sweep, and says so, even after an older failed run", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
+    github.workflowRuns.push(reviewRun({ id: 49 }), reviewRun(unfinished));
+    const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true });
+    assert.deepEqual(github.reruns, []);
+    assert.equal(
+      lines[1],
+      "PR #9: agent-review.yml run 50 is still going; if it fails, the next sweep retries it, within the retry limit.",
+    );
+  });
+
+  const requested = ["review: changes requested"];
+  const moot: [string, WorkflowRun & { workflow: string }, string[], string][] = [
+    ["a newer commit", reviewRun({ headSha: "old" }), [], "the PR has newer commits"],
+    ["no failed run", reviewRun({ conclusion: "success" }), [], "no failed review run found"],
+    ["a reviewer requested changes", reviewRun(), requested, "a reviewer requested changes"],
+    ["changes requested while a review runs", reviewRun(unfinished), requested, "a reviewer requested changes"],
   ];
-  for (const [what, run, why] of moot)
+  for (const [what, run, labels, why] of moot)
     it(`re-runs nothing after ${what}, and says why`, async () => {
-      const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
+      const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner", ...labels] });
       github.workflowRuns.push(run);
       const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true });
       assert.deepEqual(github.reruns, []);
