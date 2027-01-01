@@ -23,6 +23,6 @@ permissions:
 
 jobs:
   pipeline:
-    uses: nehoraigold/agent-team/.github/workflows/pipeline.yml@3d81c938ddf8a30dcab10364c6ae1ab14701786cd6af97569d72dfe84a9eb5aa # main, before v1.0.0
+    uses: nehoraigold/agent-team/.github/workflows/pipeline.yml@07c1f53e814d663dbe42134d5345d4c00ed79884ea96291b2cdb71290deb3a65 # main, before v1.0.0
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
