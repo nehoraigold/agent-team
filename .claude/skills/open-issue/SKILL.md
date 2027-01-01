@@ -3,7 +3,7 @@ name: open-issue
 description: Turn the owner's idea into a spec and file it as a GitHub issue once they confirm.
 argument-hint: "[idea]"
 disable-model-invocation: true
-allowed-tools: Bash(git fetch origin main), Bash(git show:*), Bash(gh api user --jq .login), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue view:*)
+allowed-tools: Bash(git fetch origin main), Bash(gh api user --jq .login), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue view:*)
 ---
 
 # Open an issue

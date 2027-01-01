@@ -123,7 +123,6 @@ describe("the /open-issue skill", () => {
   const TRIAGE_ROLE = "roles/product-manager.md";
   const READ_ONLY = [
     "Bash(git fetch origin main)",
-    "Bash(git show:*)",
     "Bash(gh api user --jq .login)",
     "Bash(gh repo view:*)",
     "Bash(gh issue list:*)",
