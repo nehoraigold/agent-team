@@ -1,0 +1,13 @@
+# Architecture
+
+`CONTRACT.md` is the design: the layout (§4.1), the interfaces (§5), the guardrails (§7) and how agent-team is tested (§12). This file holds the rules code must follow. Record history in issues and PRs, not here.
+
+## Rules
+
+- Logic lives in TypeScript under `src/`. A workflow step only calls a `bin/` command, except the two inline steps that must run before agent-team is checked out.
+- Every outside system (`gh`, `git`, the file system) sits behind an interface in `src/`, and code gets it through its constructor. Tests use the fakes in `test/support/`.
+- Tests are hermetic: no network, no GitHub, no Claude. `src/` keeps 100% line, branch, function and statement coverage.
+- A catalog change comes with its golden diff (`npm run golden`), and the PR explains what the diff means.
+- A guardrail check lives in agent-team (a `bin/` command, the engine or a pinned action), never in a calling repo's files.
+- Remote actions and workflows are pinned to a full commit ID with the version in a comment. agent-team's own commit IDs have 64 characters.
+- agent-team's own entry points are the templates plus one pinned commit. They never call `./.github/workflows/`, which would run a branch's engine with the Claude token (why: #6).

@@ -1,0 +1,24 @@
+# agent-team's own implementation of its contract (CONTRACT.md §5.3): it runs its team as a calling repo (#6).
+# Read from the default branch only.
+version: 1
+
+stages:
+  design: false # no UI
+
+gates:
+  tech-plan: when-flagged # routine changes don't need the owner; contract and guardrail changes are flagged
+
+intake:
+  authors: owner
+
+ci:
+  workflow: ci.yml
+
+tools: # added to every agent's tools; `npm run *` would be broader than needed
+  - "Bash(npm ci)"
+  - "Bash(npm install:*)" # to add a dependency or regenerate the lockfile; .npmrc stops install scripts
+  - "Bash(npm run check)"
+  - "Bash(npm run format)"
+  - "Bash(npm run test:fast)"
+  - "Bash(npm run golden)" # rewrites test/golden after an intended rule change
+  - "Bash(node --test:*)" # one test file at a time

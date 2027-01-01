@@ -5,11 +5,11 @@ import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { COMMANDS } from "../src/cli/engine.ts";
 import { ROOT, realCatalog } from "./support/team.ts";
-import { TEMPLATES, WORKFLOWS, readWorkflows, type Step } from "./support/workflow-files.ts";
+import { TEMPLATES, WORKFLOWS, isEntryPoint, readWorkflows, type Step } from "./support/workflow-files.ts";
 
 // The guardrails every workflow keeps (CONTRACT.md §7), checked statically on agent-team's workflows, the
 // calling-repo templates, and the engine's composite action.
-const workflows = await readWorkflows(WORKFLOWS);
+const workflows = (await readWorkflows(WORKFLOWS)).filter((workflow) => !isEntryPoint(workflow.file));
 const templates = await readWorkflows(TEMPLATES);
 const action = {
   file: "actions/prepare-engine/action.yml",
