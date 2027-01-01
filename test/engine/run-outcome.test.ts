@@ -27,6 +27,15 @@ describe("unfinishedReason", () => {
       assert.match(result.reason, reason);
     });
   }
+
+  it("says Claude reported an error when the step failed on an error result with subtype success", () => {
+    const result = unfinishedReason({ step: "failure", result: { subtype: "success", isError: true } });
+    assert.equal(result.counts, false);
+    assert.match(result.reason, /^Claude reported an error/);
+    assert.match(result.reason, /run log/);
+    assert.match(result.reason, /check .*CLAUDE_CODE_OAUTH_TOKEN/);
+    assert.doesNotMatch(result.reason, /failed \(success\)/);
+  });
 });
 
 describe("readRunResult", async () => {
