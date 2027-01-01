@@ -576,7 +576,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 | `when-flagged` | The role decides. If its output includes an owner decision, it posts `Needs human` and sets `<role>: asking owner`, and the issue waits for `gate: <stage> signed off`. Otherwise it hands off. The engine can't tell a decision from a clarifying question, so **any** question the role asked the owner at that stage makes the issue need a sign-off before the next stage starts. |
 | `always` | Every issue waits for `gate: <stage> signed off` (or `gate: <stage> minor`, which the role may use for trivial changes, as with design today). |
 
-Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into the label, as it does for designs now.
+Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into the label, as it does for designs now. One question may list several numbered decisions, and any decision the signing reply doesn't answer takes the role's recommendation.
 
 **Decision (adopted), backend:** `tech-plan: when-flagged` matches its CLAUDE.md ("routine implementation details don't need a question"). With `always`, the owner approves every plan, even for a one-line fix. It's one line in the backend's config, so it can change any time.
 
@@ -658,5 +658,6 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 6 | Migration order | The backend first, then the app | — |
 | 7 | Status shape (§5.8) | One `<role>: <state>` label | Reshape the catalog's label groups and transitions |
 | 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
+| 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
 
 **Not built yet:** the app's one-time label migration (§11), and the platform engineer's shared `/platform` skill (§10).

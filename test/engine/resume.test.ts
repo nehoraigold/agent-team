@@ -92,10 +92,33 @@ describe("Resume on an issue", () => {
     assert.deepEqual(github.labelsOf(2), ["designer: to do"]);
   });
 
-  it("signs off a flagged tech plan in the backend, and hands it to QA", async () => {
+  it("AC-3: signs off a flagged tech plan with changes when numbered answers end in approved", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
+    await reply("backend", github, { issue: 2, body: "1. A, 2. B, approved" });
+    assert.deepEqual(github.labelsOf(2), ["gate: tech plan signed off with changes", "architect: to do"]);
+  });
+
+  it("AC-4: signs off a flagged tech plan in the backend, and hands it to QA", async () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
     await reply("backend", github, { issue: 2, body: "approved" });
     assert.deepEqual(github.labelsOf(2), ["gate: tech plan signed off", "qa: to do"]);
+  });
+
+  it("AC-5: doesn't sign off on answers alone, nor on an approval that follows them", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
+    await reply("backend", github, { issue: 2, body: "1. A, 2. B" });
+    assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
+    assert.deepEqual(await reply("backend", github, { issue: 2, body: "approved" }), {
+      resumed: false,
+      lines: ["#2 has no question waiting."],
+    });
+    assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
+  });
+
+  it("AC-6: adds no gate label to numbered answers where the repo doesn't gate the tech plan", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
+    await reply("app", github, { issue: 2, body: "1. A, 2. B, approved" });
+    assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
   });
 
   it("treats the tech plan as ungated where the repo doesn't gate it", async () => {

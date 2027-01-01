@@ -9,3 +9,4 @@ The first contract version. Nothing to change yet: no repo calls agent-team.
 - Public workflows: `pipeline.yml`, `review.yml`, `routine.yml`, `resume.yml`, `on-merge.yml`, `fix-conflicts.yml`, `issue-closed.yml`, `mention.yml`. Their inputs, secrets and permissions are in `test/golden/interfaces.txt`.
 - Config schema `config.v1.json`, the Setup interface, role add-ons.
 - The status and label protocol, with `bin/set-status` for agents.
+- One `Needs human` comment may ask several numbered decisions. To sign off a gated stage, reply with your answers and "approved", such as `1. A, 2. B, approved`. A decision you don't answer takes its recommendation (#2).
