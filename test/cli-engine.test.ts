@@ -166,7 +166,10 @@ describe("engine PR steps", () => {
     assert.match(none.io.errors[0]!, /ended without a verdict on PR #9/);
     const skipped = await check({});
     assert.equal(skipped.code, 1);
-    assert.match(skipped.io.errors[0]!, /didn't run .* The owner can add "review: skip"/);
+    assert.match(
+      skipped.io.errors[0]!,
+      /didn't run, so nobody reviewed PR #9\. The steps above say why\. The owner can add "review: skip"/,
+    );
   });
 
   it("require-reviews trusts the reviewer jobs' result and the owner's review: skip, never approval labels", async () => {

@@ -41,7 +41,7 @@ export const checkVerdict: Command = async (args, io) => {
     io.out(`PR #${pr}: the ${title}'s verdict is "${verdict}", so this job fails and the PR can't merge yet.`);
   else if (!io.env.AGENT_CONCLUSION)
     io.err(
-      `::error::The ${title} didn't run (claude-code-action skips PRs that change its workflow), so nobody reviewed PR #${pr}. The owner can add "${REVIEW.skip}".`,
+      `::error::The ${title} didn't run, so nobody reviewed PR #${pr}. The steps above say why. The owner can add "${REVIEW.skip}".`,
     );
   else io.err(`::error::The ${title} ended without a verdict on PR #${pr}. A sweep runs it again.`);
   return 1;
