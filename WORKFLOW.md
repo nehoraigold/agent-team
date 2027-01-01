@@ -119,7 +119,7 @@ The owner should understand a comment, and decide, from its first lines alone. T
 1. **In short:** one or two sentences on what is wrong or proposed, and what it means for the owner.
 2. **What happens:** the behavior the owner would see, as a few short steps or a before-and-after. Name behavior, not functions, files or labels.
 3. **How much it matters:** who or what it affects, how often, and whether it fails safe.
-4. **The decision,** if there is one: each option in one line with its trade-off in plain words, your recommendation first, and the exact reply that takes it ("Reply `A`").
+4. **The decision,** if there is one: each option in one line with its trade-off in plain words, your recommendation first, and the exact reply that takes it ("Reply `A`"). When you ask for sign-off on a gated stage, the reply is "approved" on the first line with the answer below it ("Reply `approved`, then `A` on the next line"): `A` alone doesn't sign off.
 
 **Which parts to write** (any other comment, such as a review, needs none):
 - **`Needs human`:** all four. With several decisions, write parts 1 to 3 once, then number the decisions. The 3-line limits in "Asking the owner" and "Owner sign-off: gates" cover only part 4.

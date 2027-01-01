@@ -92,6 +92,10 @@ describe("Claim", () => {
       github.commentsOn(2)[0]!,
       /^\*\*\[Automation\] Needs human:\*\* Do you approve the latest design above\?/,
     );
+    assert.match(
+      github.commentsOn(2)[0]!,
+      /To continue, reply with "approved" on the first line, and any changes to apply on the lines below it\./,
+    );
     assert.match(lines.join("\n"), /::warning::#2 reached tech-plan without the owner's design sign-off/);
   });
 

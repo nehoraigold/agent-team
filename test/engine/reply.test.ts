@@ -16,6 +16,7 @@ describe('classifyReply signs off only on a first line that is exactly "approved
     "approved.\n1. A\n2. B",
     "Approved\r\n1. A\r\n2. B",
     "Approved\n\nBut keep the old labels.",
+    "Approved  \nMake it smaller.",
   ]);
 
   reads("other", [
