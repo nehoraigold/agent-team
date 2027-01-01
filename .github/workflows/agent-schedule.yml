@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   routine:
-    uses: nehoraigold/agent-team/.github/workflows/routine.yml@07c1f53e814d663dbe42134d5345d4c00ed79884ea96291b2cdb71290deb3a65 # main, before v1.0.0
+    uses: nehoraigold/agent-team/.github/workflows/routine.yml@03637b593d63258a75e6de19e289a41b4a9772b5f86ff72caa042161262f391f # main, before v1.0.0
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     with:
