@@ -111,6 +111,16 @@ Agents and the owner read everything, so each extra word costs time.
 - **Specs and plans:** cover every required section, writing "none" where nothing applies.
 - **Never cut** a decision, a risk, an unverified claim or an acceptance case to save words.
 
+### Writing for the owner
+
+The owner should understand a comment, and decide, from its first lines alone. Any comment that asks the owner something or sums up work for them (`Needs human`, a triage, the top of a spec, plan or PR description, a digest) opens in plain language, before any technical detail:
+1. **In short:** one or two sentences on what is wrong or proposed, and what it means for the owner.
+2. **What happens:** the behavior the owner would see, as a few short steps or a before-and-after. Name behavior, not functions, files or labels.
+3. **How much it matters:** who or what it affects, how often, and whether it fails safe.
+4. **The decision,** if there is one: each option in one line with its trade-off in plain words, your recommendation first, and the exact reply that takes it ("Reply `Approved` to take A").
+
+Technical detail (files, functions, labels, tables, code) comes after that, for the agents who build it. Don't drop it to keep a comment short. Define any term the owner may not know the first time you use it.
+
 ## Who decides
 
 | Topic | Decides | Can veto |
