@@ -555,6 +555,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 - Protected paths: no agent writes `.github/` or `.claude/`, and agents review platform PRs only as reviewers.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
+- Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
 - Untrusted text never reaches `run:` through `${{ }}`. The secret reaches only the agent step.
 - Least-privilege `permissions:` per job. Upper limits on turns and timeouts.
 
