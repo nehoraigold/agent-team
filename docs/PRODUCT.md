@@ -17,10 +17,12 @@ Any GitHub repo the owner runs gets a team of agents that plans, builds and revi
 In order. The PM keeps this list current.
 
 1. #6 Run agent-team's own team on agent-team
-2. #2 Let one Needs human comment ask several owner decisions
-3. #3 Triage an issue that's already a spec without rewriting it
-4. #4 Give the developer a way to change dependencies in the templates and the backend example
-5. #5 Check the toolchain version and action pins in the architect's weekly sweep
+2. #9 Version and tag releases automatically
+3. #8 Protect the guardrail files in the engine
+4. #2 Let one Needs human comment ask several owner decisions
+5. #3 Triage an issue that's already a spec without rewriting it
+6. #4 Give the developer a way to change dependencies in the templates and the backend example
+7. #5 Check the toolchain version and action pins in the architect's weekly sweep
 
 ## Calling repos
 
