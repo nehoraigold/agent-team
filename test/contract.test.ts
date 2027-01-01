@@ -24,7 +24,8 @@ const workflows = await readWorkflows(WORKFLOWS);
 const templates = await readWorkflows(TEMPLATES);
 const byFile = new Map(workflows.map((workflow) => [workflow.file, workflow]));
 const publicWorkflows = workflows.filter((w) => !w.file.startsWith("_") && w.file !== "ci.yml");
-const REMOTE = /^nehoraigold\/agent-team\/\.github\/workflows\/([\w-]+\.yml)@[0-9a-f]{40}$/;
+/** agent-team is a SHA-256 repo, so its commit IDs have 64 characters. */
+const REMOTE = /^nehoraigold\/agent-team\/\.github\/workflows\/([\w-]+\.yml)@[0-9a-f]{64}$/;
 
 /** Checks a job that calls a reusable workflow against that workflow's interface. */
 function checkCall(caller: string, job: Job, called: Workflow, granted: Workflow["permissions"]) {

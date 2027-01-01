@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   fix:
-    uses: nehoraigold/agent-team/.github/workflows/fix-conflicts.yml@0000000000000000000000000000000000000000 # v1.0.0
+    uses: nehoraigold/agent-team/.github/workflows/fix-conflicts.yml@0000000000000000000000000000000000000000000000000000000000000000 # v1.0.0
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     with:

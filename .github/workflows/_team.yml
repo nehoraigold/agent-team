@@ -61,9 +61,9 @@ jobs:
           claims=$(base64 -d <<< "$claims")
           sha=$(jq -r .job_workflow_sha <<< "$claims")
           ref=$(jq -r .job_workflow_ref <<< "$claims")
-          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ || "$ref" != */.github/workflows/_team.yml@* ]]; then
+          # 40 characters for a SHA-1 repo, 64 for a SHA-256 one such as agent-team.
+          if [[ ! "$sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ || "$ref" != */.github/workflows/_team.yml@* ]]; then
             echo "::error::The OIDC token doesn't name agent-team's commit (job_workflow_ref: $ref, job_workflow_sha: $sha)."
-            jq -c 'with_entries(select(.key | test("workflow|sha|ref")))' <<< "$claims"
             exit 1
           fi
           echo "agent-team at ${ref%%/.github/*}@$sha"

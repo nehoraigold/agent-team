@@ -51,9 +51,10 @@ for (const workflow of [...workflows, ...templates]) {
 }
 
 for (const file of [...workflows, ...templates, action]) {
-  it(`${file.file} pins every remote action and workflow to a full commit SHA, with its version in a comment`, () => {
+  it(`${file.file} pins every remote action and workflow to a full commit ID, with its version in a comment`, () => {
+    // 40 characters in a SHA-1 repo, 64 in a SHA-256 one such as agent-team.
     for (const line of file.text.split("\n").filter((l) => /^\s*(- )?uses: [^.]/.test(l))) {
-      assert.match(line, /uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, line.trim());
+      assert.match(line, /uses: [\w.-]+\/[\w./-]+@([0-9a-f]{40}|[0-9a-f]{64}) # v\d+\.\d+\.\d+$/, line.trim());
     }
   });
 }

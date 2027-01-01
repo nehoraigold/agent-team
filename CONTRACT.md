@@ -24,7 +24,7 @@ The decisions this needed were taken as proposed so the engine could be built. E
 | **Internal workflow** | A reusable workflow that only agent-team's own workflows call (file name starts with `_`). It may change in any release. |
 | **Catalog** | Data files in agent-team that define roles and stages |
 | **Protocol** | What the team leaves behind in GitHub: labels, comment prefixes, handoffs, escalations. Tools on both sides read it. |
-| **Pin** | The full commit SHA of agent-team that an entry point calls, with its tag in a comment |
+| **Pin** | The full commit ID of agent-team that an entry point calls, with its tag in a comment. agent-team is a SHA-256 repository, so the ID has 64 characters, not the 40 of a SHA-1 one. |
 
 ## 3. Who owns what
 
