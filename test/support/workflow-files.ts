@@ -6,6 +6,7 @@ import { ROOT } from "./team.ts";
 export type Permissions = Record<string, "read" | "write" | "none">;
 export type Step = {
   name?: string;
+  if?: string;
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;

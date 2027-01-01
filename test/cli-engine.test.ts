@@ -4,7 +4,7 @@ import { FakeGitHub } from "./support/fake-github.ts";
 import { OWNER } from "./support/engine.ts";
 import { runEngine } from "./support/engine-cli.ts";
 import { repoWithTamperedCheckout } from "./support/git-repo.ts";
-import { mkdtemp, readdir } from "node:fs/promises";
+import { mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -122,6 +122,34 @@ describe("engine claim and finish", () => {
     const unfinished = await runEngine(["finish", "test-plan", "4"], { github, env });
     assert.equal(unfinished.code, 1);
     assert.match(github.commentsOn(4)[0]!, /\[Run\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/5\)/);
+  });
+
+  const finishWorking = async (env: NodeJS.ProcessEnv) => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: working"] });
+    const { code } = await runEngine(["finish", "tech-plan", "2"], { github, env });
+    return { code, labels: github.labelsOf(2), comments: github.commentsOn(2), dispatched: github.dispatched.length };
+  };
+  const notCounted = { code: 1, labels: ["architect: to do"], comments: [], dispatched: 0 };
+
+  it("AC-1.2: finish doesn't count or retry a failed agent step with an empty or unset conclusion", async () => {
+    assert.deepEqual(await finishWorking({ AGENT_OUTCOME: "failure", AGENT_CONCLUSION: "" }), notCounted);
+    assert.deepEqual(await finishWorking({ AGENT_OUTCOME: "failure" }), notCounted);
+  });
+
+  it("AC-1.5: finish doesn't count or retry a run whose agent step was skipped or has no outcome", async () => {
+    assert.deepEqual(await finishWorking({ AGENT_OUTCOME: "skipped" }), notCounted);
+    assert.deepEqual(await finishWorking({ AGENT_OUTCOME: "" }), notCounted);
+  });
+
+  it("AC-3.1, AC-3.4: finish counts a timeout, and a failure whose execution file has no result", async () => {
+    const executionFile = join(await mkdtemp(join(tmpdir(), "run-")), "execution.json");
+    await writeFile(executionFile, '[{"type":"system","subtype":"init"}]');
+    for (const env of [{ AGENT_CONCLUSION: "failure" }, { AGENT_CONCLUSION: "", EXECUTION_FILE: executionFile }]) {
+      const { comments, ...rest } = await finishWorking({ AGENT_OUTCOME: "failure", ...env });
+      assert.deepEqual(rest, { code: 1, labels: ["architect: to do"], dispatched: 1 });
+      assert.equal(comments.length, 1);
+      assert.match(comments[0]!, /Unfinished run \(1 of 3\): it stopped before it finished, usually at the time limit/);
+    }
   });
 });
 

@@ -2,7 +2,7 @@ import { Claim } from "../../engine/claim.ts";
 import { Finish } from "../../engine/finish.ts";
 import { Gates } from "../../engine/gates.ts";
 import { LoadInstructions } from "../../engine/instructions.ts";
-import { readRunResult, stepOutcome } from "../../engine/run-outcome.ts";
+import { readRunOutcome } from "../../engine/run-outcome.ts";
 import { DefaultBranchFiles } from "../../config/config-sources.ts";
 import { ROOT } from "../../root.ts";
 import { engineContext, runUrl } from "../context.ts";
@@ -27,7 +27,11 @@ export const finish: Command = async (args, io) => {
   const context = await engineContext(io);
   const stage = context.team.stageById(stageId!);
   if (!stage) throw new Error(`"${stageId}" isn't an active stage in this repo.`);
-  const outcome = { step: stepOutcome(io.env.AGENT_OUTCOME), result: await readRunResult(io.env.EXECUTION_FILE) };
+  const outcome = await readRunOutcome({
+    outcome: io.env.AGENT_OUTCOME,
+    conclusion: io.env.AGENT_CONCLUSION,
+    executionFile: io.env.EXECUTION_FILE,
+  });
   const finished = await new Finish(context).run(stage, positiveInt(issueText, "The issue"), outcome, runUrl(io.env));
   return finished ? 0 : 1;
 };

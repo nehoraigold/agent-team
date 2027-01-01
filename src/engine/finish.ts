@@ -1,4 +1,4 @@
-import type { Stage } from "../catalog/catalog.ts";
+import type { Role, Stage } from "../catalog/catalog.ts";
 import type { TimelineEvent } from "../github/issues.ts";
 import { AUTOMATION, ENTRY_POINTS, header, isBranchFor } from "../protocol/protocol.ts";
 import { formatStatus } from "../status/status.ts";
@@ -10,6 +10,7 @@ const UNFINISHED = `**[${AUTOMATION}] Unfinished run`;
 /**
  * After an agent's run on an issue: a run that left the issue in "<handle>: working" didn't finish.
  * It goes back to "to do" and runs again at once, until the limit of unfinished runs, when the owner decides.
+ * A run whose agent never started, or failed outside its control, isn't counted or retried at once.
  * A builder that opened a PR for the issue finished, so its issue moves to "in review".
  */
 export class Finish {
@@ -35,8 +36,16 @@ export class Finish {
     }
     await statuses.set(issue, `${role.handle}: to do`);
     const unfinished = unfinishedReason(outcome);
-    if (!unfinished.counts) log(`::warning::The ${role.title}'s run on #${issue} failed: ${unfinished.reason}.`);
-    else await this.countUnfinished(stage, issue, unfinished.reason, runUrl);
+    switch (unfinished.kind) {
+      case "not started":
+        log(notStartedError(role, issue, runUrl));
+        break;
+      case "failed":
+        log(`::warning::The ${role.title}'s run on #${issue} failed: ${unfinished.reason}.`);
+        break;
+      case "stopped":
+        await this.countUnfinished(stage, issue, unfinished.reason, runUrl);
+    }
     return false;
   }
 
@@ -64,6 +73,16 @@ export class Finish {
         `issue. Split it (recommended), or reply to allow ${limit} more runs. Any reply restarts it.`,
     );
   }
+}
+
+function notStartedError({ title, handle }: Role, issue: number, runUrl: string): string {
+  return (
+    `::error::The ${title} didn't start on #${issue}, so this run isn't counted. ` +
+    `Read the failed step in the run log (${runUrl}), then check the setup: ` +
+    "the Claude GitHub App is installed on this repo, CLAUDE_CODE_OAUTH_TOKEN is set, " +
+    "and the entry point grants the permissions its template lists. " +
+    `#${issue} is back in "${handle}: to do" for a later pipeline run.`
+  );
 }
 
 /** Unfinished-run comments since the owner last answered a question on the issue. */
