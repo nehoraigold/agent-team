@@ -113,13 +113,20 @@ Agents and the owner read everything, so each extra word costs time.
 
 ### Writing for the owner
 
-The owner should understand a comment, and decide, from its first lines alone. Any comment that asks the owner something or sums up work for them (`Needs human`, a triage, the top of a spec, plan or PR description, a digest) opens in plain language, before any technical detail:
+The owner should understand a comment, and decide, from its first lines alone. The `**[Role] …**` header stays the very first thing in a comment: without it, the automation can take the comment for the owner's answer. Right after the header, and before any technical detail, comes a summary in plain language:
 1. **In short:** one or two sentences on what is wrong or proposed, and what it means for the owner.
 2. **What happens:** the behavior the owner would see, as a few short steps or a before-and-after. Name behavior, not functions, files or labels.
 3. **How much it matters:** who or what it affects, how often, and whether it fails safe.
-4. **The decision,** if there is one: each option in one line with its trade-off in plain words, your recommendation first, and the exact reply that takes it ("Reply `Approved` to take A").
+4. **The decision,** if there is one: each option in one line with its trade-off in plain words, your recommendation first, and the exact reply that takes it ("Reply `A`").
 
-Technical detail (files, functions, labels, tables, code) comes after that, for the agents who build it. Don't drop it to keep a comment short. Define any term the owner may not know the first time you use it.
+**Which parts to write** (any other comment, such as a review, needs none):
+- **`Needs human`:** all four. With several decisions, write parts 1 to 3 once, then number the decisions. The 3-line limits in "Asking the owner" and "Owner sign-off: gates" cover only part 4.
+- **Designs, tech plans, specs you write, and PR descriptions:** only **In short**, at the top. It doesn't count toward a PR description's 5 bullets.
+- **Triage comments and digests:** only **In short**, in one line under the header. The rest keeps the format your role's instructions give. A spec kept as written gets no summary in its body: the triage comment has it.
+
+**Offer `approved` as a reply only when you ask for sign-off of a design or plan you already posted,** as "Owner sign-off: gates" describes. On a gated stage that word signs the stage off whatever you asked, so after an earlier question it would move the issue on with no design or plan.
+
+Technical detail (files, functions, labels, tables, code) comes after the summary, for the agents who build it. Don't drop it to keep a comment short. Define any term the owner may not know the first time you use it.
 
 ## Who decides
 
