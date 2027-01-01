@@ -6,7 +6,7 @@ Each release lists what calling repos must change. Versions follow CONTRACT.md Â
 
 The first contract version. Nothing to change yet: no repo calls agent-team.
 
-- Public workflows: `pipeline.yml`, `review.yml`, `routine.yml`, `resume.yml`, `on-merge.yml`, `fix-conflicts.yml`, `issue-closed.yml`, `mention.yml`. Their inputs, secrets and permissions are in `test/golden/interfaces.txt`.
+- Public workflows: `pipeline.yml`, `review.yml`, `routine.yml`, `resume.yml`, `on-merge.yml`, `fix-conflicts.yml`, `issue-closed.yml`. Their inputs, secrets and permissions are in `test/golden/interfaces.txt`.
 - Config schema `config.v1.json`, the Setup interface, role add-ons.
 - No bot opens pin PRs: the owner moves each repo's pin. If your repo runs Dependabot for `github-actions`, add `nehoraigold/agent-team` and `nehoraigold/agent-team/*` to its `ignore` list, as agent-team's `.github/dependabot.yml` does (#40).
 - The status and label protocol, with `bin/set-status` for agents.
@@ -14,3 +14,4 @@ The first contract version. Nothing to change yet: no repo calls agent-team.
 - Triage keeps the body of an issue from the owner or an agent that's already a spec (Problem, Proposal, Acceptance criteria) instead of rewriting it. It sets the priority label from a `Priority: Pn` or `Owner priority: Pn` line, and removes the line. Calling repos change nothing beyond moving their pin (#3).
 - A reply signs off a gated stage only if it starts by approving, after any option answers: `Approved, but smaller` or `1. A, 2. B, approved`. One that only mentions "approved" later, such as `Looks good, approved`, sends the work back to be revised, and you're asked again. Calling repos change nothing beyond moving their pin (#30).
 - No coordinator. Its digest issue and daily run are gone; `/owner-inbox` (#36) will show what waits on the owner. In `agent-schedule.yml`, remove the coordinator's cron line and its `role` choice, and make the last routine the fallback, as the template does.
+- No `@claude` mention workflow. Delete `.github/workflows/agent-mention.yml` in the PR that moves your pin past this change. For a one-off task, run `agent-schedule.yml` by hand with a `task` (#11).

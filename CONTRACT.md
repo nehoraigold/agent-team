@@ -80,7 +80,7 @@ CLAUDE.md, docs/   ◀── repo rules ─────────────�
 ```
 .github/workflows/
   pipeline.yml  review.yml  routine.yml  resume.yml        # public: calling repos call these
-  on-merge.yml  fix-conflicts.yml  issue-closed.yml  mention.yml
+  on-merge.yml  fix-conflicts.yml  issue-closed.yml
   _team.yml     # internal: finds the pinned commit, plans the run (engine plan)
   _agent.yml    # internal: the only place that runs Claude; claims, checks, finishes
   _engine.yml   # internal: runs one engine command; inherits its caller's permissions
@@ -121,7 +121,6 @@ Each entry point is one file that maps one set of triggers to one public workflo
 | `agent-on-merge.yml` | `pull_request: closed` | `on-merge.yml` | — |
 | `agent-fix-conflicts.yml` | `workflow_dispatch` (pr), with `run-name: "Agent fix conflicts: PR #<pr>"` | `fix-conflicts.yml` | — |
 | `agent-issue-closed.yml` | `issues: closed` | `issue-closed.yml` | — |
-| `agent-mention.yml` | `issue_comment`, `pull_request_review_comment`, `issues`, `pull_request_review` | `mention.yml` | — |
 
 Each entry point grants exactly the permissions the public workflow's interface lists, and passes `CLAUDE_CODE_OAUTH_TOKEN` by name (never `secrets: inherit`). `templates/.github/workflows/` has every entry point, and the contract tests hold each one to its public workflow. Starting a new repo means copying them, and after that only the pin and the cron times change. The engine reads the PR number of a conflict fix from `agent-fix-conflicts.yml`'s `run-name`, so that line is part of the contract.
 
@@ -138,7 +137,6 @@ Each public workflow takes the event from the GitHub context, so it has few inpu
 | `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions and starts the pipeline) |
 | `on-merge.yml` | — | no | `contents: read`, `pull-requests: read`, `id-token: write`, `actions: write` |
 | `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write` |
-| `mention.yml` | — | yes | `contents: read`, `issues: read`, `pull-requests: read`, `id-token: write`, `actions: read` |
 
 Every workflow needs `id-token: write`, because `_team.yml` finds the pinned commit from the job's OIDC token (§4.2). Every workflow that runs an agent needs the same set, because `_agent.yml`'s jobs declare one set of permissions and a caller can't grant less than a called job asks for.
 
@@ -680,7 +678,7 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 |---|---|---|---|
 | 1 | The token's default (§5.7) | Each calling repo stores it | Move the repos into an organization and share an org secret |
 | 2 | Finding the pin (§4.2) | `job_workflow_sha` from the OIDC token, probed in CI | Add a `team_ref` input to every public workflow and template |
-| 3 | Entry point granularity (§5.2) | One file per concern | Merge templates that share triggers |
+| 3 | Entry point granularity (§5.2) | One file per concern. The `@claude` mention workflow was removed (#11): it ran Claude outside `_agent.yml` and almost never did work | Merge templates that share triggers |
 | 4 | The owner's delegate account (§7) | `catalog/trust.yml` in agent-team | Move it to `config.yml` with a schema entry |
 | 5 | Backend tech-plan gate (§8) | `when-flagged` | One line in the backend's config |
 | 6 | Migration order | The backend first, then the app | — |
