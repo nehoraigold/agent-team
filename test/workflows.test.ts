@@ -113,3 +113,10 @@ it("the engine's composite action parses and installs only runtime dependencies"
   assert.equal(parsed.runs.using, "composite");
   assert.ok(parsed.runs.steps.some((step) => step.run?.includes("npm ci --omit=dev --ignore-scripts")));
 });
+
+it("ci.yml cancels a PR's older run on a new push, but lets every run on main finish", () => {
+  assert.deepEqual(workflows.find((workflow) => workflow.file === "ci.yml")?.concurrency, {
+    group: "ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}",
+    "cancel-in-progress": true,
+  });
+});

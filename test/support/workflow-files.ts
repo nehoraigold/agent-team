@@ -28,6 +28,7 @@ export interface Workflow {
   readonly permissions?: Permissions;
   readonly jobs: Record<string, Job>;
   readonly "run-name"?: string;
+  readonly concurrency?: { group?: string; "cancel-in-progress"?: boolean };
 }
 
 export const WORKFLOWS = join(ROOT, ".github", "workflows");
