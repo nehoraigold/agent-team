@@ -1,0 +1,22 @@
+const PRIORITIES = ["P0", "P1", "P2", "P3"];
+
+/** The issues named in "Depends on: #N" lines of an issue body. */
+export function dependenciesOf(body: string): readonly number[] {
+  return body
+    .split("\n")
+    .filter((line) => /^\s*depends on:/i.test(line))
+    .flatMap((line) => [...line.matchAll(/#(\d+)/g)].map((match) => Number(match[1])));
+}
+
+/** 0 for P0 through 3 for P3, and 4 for no priority, so sorting puts the most urgent first. */
+export function priorityRank(labels: readonly string[]): number {
+  const index = PRIORITIES.findIndex((priority) => labels.includes(priority));
+  return index === -1 ? PRIORITIES.length : index;
+}
+
+export const isUrgent = (labels: readonly string[]): boolean => priorityRank(labels) <= 1;
+
+/** Most urgent first, then oldest. */
+export function byPriority<T extends { number: number; labels: readonly string[] }>(a: T, b: T): number {
+  return priorityRank(a.labels) - priorityRank(b.labels) || a.number - b.number;
+}

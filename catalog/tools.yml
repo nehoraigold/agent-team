@@ -1,0 +1,14 @@
+# The tools every agent in CI may use, before the calling repo's config.tools are added.
+# set-status is added by path, so an agent changes status only through the transition rules.
+# No shell, no network tool: a calling repo can only add commands that match schema/config.v1.json.
+
+- Read
+- Edit
+- Write
+- Glob
+- Grep
+- Bash(gh:*)
+- Bash(git:*)
+- Bash(ls:*)
+- Bash(mkdir:*)
+- Bash(.agent-team/bin/set-status:*)

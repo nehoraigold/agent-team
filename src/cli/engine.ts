@@ -1,0 +1,39 @@
+import type { Command } from "./commands/command.ts";
+import { clearStatus, dispatchPipeline, findConflicts, housekeeping } from "./commands/housekeeping.ts";
+import { claim, finish, instructions } from "./commands/issue-stage.ts";
+import { plan, settings } from "./commands/plan.ts";
+import { checkPaths, checkVerdict, requireReviews, reviewRounds, startReview } from "./commands/pull-request.ts";
+import { resume } from "./commands/resume.ts";
+import { UsageError } from "./environment.ts";
+import { exitCodeOf, processIo, type Io } from "./io.ts";
+
+/** Every step the workflows run. Each workflow step is one of these, so every decision has a unit test. */
+export const COMMANDS: Readonly<Record<string, Command>> = {
+  plan,
+  "agent-settings": settings,
+  claim,
+  finish,
+  instructions,
+  "start-review": startReview,
+  "check-paths": checkPaths,
+  "check-verdict": checkVerdict,
+  "require-reviews": requireReviews,
+  "review-rounds": reviewRounds,
+  housekeeping,
+  "find-conflicts": findConflicts,
+  "clear-status": clearStatus,
+  "dispatch-pipeline": dispatchPipeline,
+  resume,
+};
+
+export function main(args: readonly string[], io: Io): Promise<number> {
+  return exitCodeOf(io, async () => {
+    const [name, ...rest] = args;
+    const command = name === undefined ? undefined : COMMANDS[name];
+    if (!command)
+      throw new UsageError(`Usage: engine <command> [args]. Commands: ${Object.keys(COMMANDS).join(", ")}.`);
+    return (await command(rest, io)) ?? 0;
+  });
+}
+
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2), processIo());

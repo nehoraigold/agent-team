@@ -4,7 +4,12 @@ import { PatternError, matchFrom, matchTo, parsePattern, type Bindings } from ".
 import { parseStatus, type Status } from "../src/status/status.ts";
 
 const status = (label: string): Status => parseStatus(label)!;
-const bindings: Bindings = { r: "pm", next: ["architect", "developer"], any: ["pm", "architect", "developer"] };
+const bindings: Bindings = {
+  r: "pm",
+  next: ["architect", "developer"],
+  any: ["pm", "architect", "developer"],
+  gate: ["designer"],
+};
 
 describe("parsePattern", () => {
   const valid: [string, object][] = [
@@ -15,6 +20,8 @@ describe("parsePattern", () => {
     ["‹r›: working", { kind: "role", role: { variable: "r" }, state: "working" }],
     ["‹next›: to do", { kind: "role", role: { variable: "next" }, state: "to do" }],
     ["‹any›: backlog", { kind: "role", role: { variable: "any" }, state: "backlog" }],
+    ["‹gate›: asking owner", { kind: "role", role: { variable: "gate" }, state: "asking owner" }],
+    ["‹gated›: asking owner", { kind: "role", role: { variable: "gated" }, state: "asking owner" }],
     ["pm: asking owner", { kind: "role", role: { handle: "pm" }, state: "asking owner" }],
   ];
   for (const [text, pattern] of valid) it(`reads "${text}"`, () => assert.deepEqual(parsePattern(text), pattern));
@@ -63,6 +70,10 @@ describe("matchTo", () => {
     ["‹next›: to do", "qa: to do", false],
     ["‹any›: backlog", "developer: backlog", true],
     ["‹any›: backlog", "designer: backlog", false],
+    ["‹gate›: asking owner", "designer: asking owner", true],
+    ["‹gate›: asking owner", "architect: asking owner", false],
+    ["‹gated›: to do", "pm: to do", true],
+    ["‹gated›: to do", "qa: to do", false],
     ["developer: working", "developer: working", true],
     ["developer: working", "qa: working", false],
   ];

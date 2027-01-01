@@ -43,9 +43,24 @@ describe("loadConfig", () => {
     ["curl", 'version: 1\ntools: ["Bash(curl:*)"]', /must NOT be valid/],
     ["wget", 'version: 1\ntools: ["Bash(wget)"]', /must NOT be valid/],
     ["env", 'version: 1\ntools: ["Bash(env:*)"]', /must NOT be valid/],
+    ["xargs", 'version: 1\ntools: ["Bash(xargs rm)"]', /must NOT be valid/],
+    ["a bare interpreter", 'version: 1\ntools: ["Bash(node:*)"]', /must NOT be valid/],
+    ["npx with any package", 'version: 1\ntools: ["Bash(npx:*)"]', /must NOT be valid/],
+    ["a quote that would break --allowedTools", 'version: 1\ntools: ["Bash(npm run \\"x)"]', /must match pattern/],
+    ["a comma that would add a tool", 'version: 1\ntools: ["Bash(npm ci),Bash(curl:*)"]', /must match pattern/],
+    ["a command substitution", "version: 1\ntools: ['Bash(npm run $(id))']", /must match pattern/],
+    ["a backtick", "version: 1\ntools: ['Bash(npm `id`)']", /must match pattern/],
+    ["a tool without its closing parenthesis", 'version: 1\ntools: ["Bash(npm ci"]', /must match pattern/],
     ["custom roles", "version: 1\nroles: { data-engineer: {} }", /\/roles must NOT be valid/],
   ];
   for (const [what, text, problem] of invalid) it(`rejects ${what}`, () => rejects(text, problem));
+
+  it("accepts fixed commands, including an interpreter with a fixed command after it", async () => {
+    const config = await load(
+      'version: 1\ntools: ["Bash(npm ci)", "Bash(npx vitest:*)", "Bash(flutter:*)", "Bash(python3 -m pytest:*)"]',
+    );
+    assert.equal(config.tools?.length, 4);
+  });
 
   it("lists every problem at once", async () => {
     await assert.rejects(load("version: 2\ncolor: red"), (error: Error) => {

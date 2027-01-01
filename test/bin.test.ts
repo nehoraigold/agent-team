@@ -65,3 +65,33 @@ describe("bin/sync-labels, end to end against a fake gh", () => {
     assert.equal((await run("sync-labels", [], withConfig)).stdout, `Created 0, updated 0, unchanged ${count}.\n`);
   });
 });
+
+describe("bin/engine, end to end", () => {
+  it("prints usage and exits 1 without a command", async () => {
+    const result = await run("engine", [], { ...process.env });
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /^Usage: engine <command>/);
+  });
+
+  it("prints a step output when run outside Actions", async () => {
+    const { GITHUB_OUTPUT: _, ...env } = process.env;
+    assert.deepEqual(await run("engine", ["plan", "none"], env), {
+      code: 0,
+      stdout: "plan={}\nPlan: {}\n",
+      stderr: "",
+    });
+  });
+
+  it("starts the pipeline through gh, on the default branch the environment names", async () => {
+    const { env, state } = await fakeGhEnvironment();
+    const result = await run("engine", ["dispatch-pipeline"], { ...env, DEFAULT_BRANCH: "trunk" });
+    assert.equal(result.code, 0);
+    assert.deepEqual((await state()).dispatches, [{ ref: "trunk", inputs: {} }]);
+  });
+
+  it("runs with the Node that AGENT_TEAM_NODE names", async () => {
+    const result = await run("engine", ["plan", "none"], { ...process.env, AGENT_TEAM_NODE: "/nonexistent/node" });
+    assert.notEqual(result.code, 0);
+    assert.match(result.stderr, /\/nonexistent\/node/);
+  });
+});

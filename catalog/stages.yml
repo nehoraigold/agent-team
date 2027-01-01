@@ -3,6 +3,8 @@
 # doing: completes "The <title> is …" in the working label's description.
 # next: the stages a handoff may go to. A switched-off stage is dropped from every next.
 # gate: always (the owner signs off every issue) or config (the calling repo's gates.<id> decides).
+# wip: which limit in limits.yml the stage's issues count toward: planning or developer. Absent: none.
+# task: what the engine tells the role's agent to do when it claims an issue from this stage.
 
 - id: triage
   role: product-manager
@@ -14,6 +16,7 @@
   role: designer
   optional: true
   gate: always
+  wip: planning
   doing: designing it
   next: [tech-plan]
   task: Write or revise the design spec for the issue above, then ask the owner to approve it, or hand off if it's a minor change.
@@ -21,19 +24,21 @@
 - id: tech-plan
   role: architect
   gate: config
+  wip: planning
   doing: writing the tech plan
   next: [test-plan]
   task: Write the tech plan for the issue above, then hand off.
 
 - id: test-plan
   role: qa-engineer
+  wip: planning
   doing: writing the test plan
   next: [develop]
   task: Write the acceptance test plan for the issue above, then hand off.
 
 - id: develop
   role: developer
-  wip_limit: 3
+  wip: developer
   doing: building it
   next: [platform]
   task: Implement the issue above and open a pull request.

@@ -1,6 +1,6 @@
 import { FIXED_STATUSES, STATES, type FixedStatus, type State, type Status } from "./status.ts";
 
-export type RoleRef = { readonly variable: "r" | "next" | "any" } | { readonly handle: string };
+export type RoleRef = { readonly variable: "r" | "next" | "any" | "gate" | "gated" } | { readonly handle: string };
 
 /** One side of a transition rule in catalog/transitions.yml. */
 export type StatusPattern =
@@ -15,6 +15,8 @@ const VARIABLES: Readonly<Record<string, RoleRef>> = {
   "‹r›": { variable: "r" },
   "‹next›": { variable: "next" },
   "‹any›": { variable: "any" },
+  "‹gate›": { variable: "gate" },
+  "‹gated›": { variable: "gated" },
 };
 
 export function parsePattern(text: string): StatusPattern {
@@ -44,6 +46,8 @@ export interface Bindings {
   readonly r: string;
   readonly next: readonly string[];
   readonly any: readonly string[];
+  /** Roles of the gated stages before ‹r›'s stage. */
+  readonly gate: readonly string[];
 }
 
 /** Whether the "to" side matches the target status, given what the "from" side bound. */
@@ -56,6 +60,6 @@ export function matchTo(pattern: StatusPattern, target: Status, bindings: Bindin
 
 function roleMatches(role: RoleRef, handle: string, bindings: Bindings): boolean {
   if ("handle" in role) return role.handle === handle;
-  if (role.variable === "r") return bindings.r !== "" && bindings.r === handle;
+  if (role.variable === "r" || role.variable === "gated") return bindings.r !== "" && bindings.r === handle;
   return bindings[role.variable].includes(handle);
 }

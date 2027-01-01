@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { isProtectedPath, matchesAny, matchesPattern } from "../../src/engine/paths.ts";
+
+describe("isProtectedPath", () => {
+  it("covers .github/ and .claude/ only", () => {
+    assert.deepEqual(
+      [".github/workflows/ci.yml", ".claude/agents/x.md", "github/x", "src/.github/x", ".githubx/y"].map(
+        isProtectedPath,
+      ),
+      [true, true, false, false, false],
+    );
+  });
+});
+
+describe("matchesPattern", () => {
+  const cases: [string, string, boolean][] = [
+    ["lib/ui/button.dart", "lib/ui/", true],
+    ["lib/uix/button.dart", "lib/ui/", false],
+    ["src/lib/ui/button.dart", "lib/ui/", false],
+    ["test/ui/goldens/a.png", "test/**/goldens/", true],
+    ["test/goldens/a.png", "test/**/goldens/", false],
+    ["test/a/b/goldens/a.png", "test/**/goldens/", true],
+    ["lib/screens/home.dart", "lib/*/home.dart", true],
+    ["lib/a/b/home.dart", "lib/*/home.dart", false],
+    ["docs/a.md", "docs/a.md", true],
+    ["docsXa.md", "docs.a.md", false],
+  ];
+  for (const [path, pattern, expected] of cases) {
+    it(`${pattern} ${expected ? "matches" : "doesn't match"} ${path}`, () =>
+      assert.equal(matchesPattern(path, pattern), expected));
+  }
+
+  it("matchesAny looks at every path and pattern", () => {
+    assert.equal(matchesAny(["a.txt", "lib/ui/x"], ["docs/", "lib/ui/"]), true);
+    assert.equal(matchesAny(["a.txt"], ["docs/"]), false);
+    assert.equal(matchesAny(["a.txt"], []), false);
+  });
+});

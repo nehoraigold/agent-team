@@ -19,6 +19,7 @@ function reply() {
   if (issue && method === "PUT") return void (state.issues[issue] = JSON.parse(stdin).labels);
   if (path.endsWith("/labels") && method === "GET") return print(state.labels.map((l) => JSON.stringify(l)).join("\n"));
   if (path.endsWith("/labels") && method === "POST") return void state.labels.push(JSON.parse(stdin));
+  if (method === "POST" && path.endsWith("/dispatches")) return void (state.dispatches ??= []).push(JSON.parse(stdin));
   if (method === "PATCH") return patch(decodeURIComponent(path.split("/labels/")[1]), JSON.parse(stdin));
   return fail(`fake gh doesn't know ${method} ${path}`);
 }

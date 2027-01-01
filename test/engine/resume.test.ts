@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { Resume, type NewComment } from "../../src/engine/resume.ts";
+import { FakeGitHub } from "../support/fake-github.ts";
+import { OWNER, engineFor } from "../support/engine.ts";
+import type { ConfigName } from "../support/team.ts";
+
+const DELEGATE_ID = 373415601;
+
+async function reply(name: ConfigName, github: FakeGitHub, comment: Partial<NewComment> & { issue: number }) {
+  const { context, io } = await engineFor(name, github);
+  const full: NewComment = {
+    isPullRequest: false,
+    labels: github.labelsOf(comment.issue),
+    body: "Go with A.",
+    authorLogin: OWNER,
+    authorId: 1,
+    ...comment,
+  };
+  const resumed = await new Resume(context, context.writerFor("resume")).run(full);
+  return { resumed, lines: io.lines };
+}
+
+describe("Resume on an issue", () => {
+  it("sends the owner's answer back to the role that asked", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["P1", "qa: asking owner"] });
+    const { resumed } = await reply("backend", github, { issue: 2 });
+    assert.equal(resumed, true);
+    assert.deepEqual(github.labelsOf(2), ["P1", "qa: to do"]);
+  });
+
+  it("accepts the delegate's answer on an issue", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["qa: asking owner"] });
+    assert.equal(
+      (await reply("backend", github, { issue: 2, authorLogin: "nehoraigold-agent", authorId: DELEGATE_ID })).resumed,
+      true,
+    );
+  });
+
+  it("ignores anyone else, even with the delegate's login", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["qa: asking owner"] });
+    const { resumed, lines } = await reply("backend", github, {
+      issue: 2,
+      authorLogin: "nehoraigold-agent",
+      authorId: 5,
+    });
+    assert.equal(resumed, false);
+    assert.deepEqual(lines, ["nehoraigold-agent isn't the owner."]);
+    assert.deepEqual(github.labelsOf(2), ["qa: asking owner"]);
+  });
+
+  it("never reads a **[Role] comment as an answer", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["qa: asking owner"] });
+    assert.equal((await reply("backend", github, { issue: 2, body: "**[Designer] Artifact** …" })).resumed, false);
+    assert.deepEqual(github.labelsOf(2), ["qa: asking owner"]);
+  });
+
+  it("does nothing when no question waits", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["qa: working"] });
+    assert.deepEqual(await reply("backend", github, { issue: 2 }), {
+      resumed: false,
+      lines: ["#2 has no question waiting."],
+    });
+  });
+
+  it("signs off a design that the owner approved, and hands it to the architect", async () => {
+    const github = new FakeGitHub().addIssue({
+      number: 2,
+      labels: ["designer: asking owner", "gate: design signed off"],
+    });
+    await reply("app", github, { issue: 2, body: "Approved!" });
+    assert.deepEqual(github.labelsOf(2), ["gate: design signed off", "architect: to do"]);
+    const signOff = github.eventsOf(2).filter((event) => event.label === "gate: design signed off");
+    assert.deepEqual(
+      signOff.map((event) => event.kind),
+      ["unlabeled", "labeled"],
+    );
+  });
+
+  it("signs off with changes, and sends it back to the designer to apply them", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["designer: asking owner"] });
+    await reply("app", github, { issue: 2, body: "Approved, but make it smaller" });
+    assert.deepEqual(github.labelsOf(2), ["gate: design signed off with changes", "designer: to do"]);
+  });
+
+  it("replaces an earlier sign-off with changes with any later reply", async () => {
+    const github = new FakeGitHub().addIssue({
+      number: 2,
+      labels: ["designer: asking owner", "gate: design signed off with changes"],
+    });
+    await reply("app", github, { issue: 2, body: "Actually, try a list." });
+    assert.deepEqual(github.labelsOf(2), ["designer: to do"]);
+  });
+
+  it("signs off a flagged tech plan in the backend, and hands it to QA", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
+    await reply("backend", github, { issue: 2, body: "approved" });
+    assert.deepEqual(github.labelsOf(2), ["gate: tech plan signed off", "qa: to do"]);
+  });
+
+  it("treats the tech plan as ungated where the repo doesn't gate it", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
+    await reply("app", github, { issue: 2, body: "approved" });
+    assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
+  });
+});
+
+describe("Resume on a PR", () => {
+  it("clears the reviewers' question when the owner answers, without running the pipeline", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner", "review: qa approved"] });
+    const { resumed } = await reply("backend", github, { issue: 9, isPullRequest: true });
+    assert.equal(resumed, false);
+    assert.deepEqual(github.labelsOf(9), ["review: qa approved"]);
+  });
+
+  it("ignores the delegate on a PR", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
+    const { lines } = await reply("backend", github, {
+      issue: 9,
+      isPullRequest: true,
+      authorLogin: "x",
+      authorId: DELEGATE_ID,
+    });
+    assert.deepEqual(lines, ["On a PR, only the owner's reply counts."]);
+    assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
+  });
+});

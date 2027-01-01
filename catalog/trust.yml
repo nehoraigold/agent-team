@@ -1,0 +1,10 @@
+# Who the engine trusts, besides the calling repo's owner (github.repository_owner).
+# bot: the agents' GitHub App. Its issues count as the owner's, and its label events start workflows.
+# engine: the identity of github.token. Sign-off labels count from it because only resume.yml adds them.
+# delegates: accounts that may answer an open "Needs human" question on an issue, for the owner.
+#   Matched by id, because a login can be renamed and claimed by someone else. Nothing else they write is trusted.
+
+bot: claude[bot]
+engine: github-actions[bot]
+delegates:
+  - { login: nehoraigold-agent, id: 373415601 }

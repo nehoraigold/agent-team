@@ -1,12 +1,15 @@
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
+import type { RepoFiles } from "./repo-files.ts";
 import type { ConfigSource } from "./team-config.ts";
 
 export const CONFIG_PATH = ".github/agent-team/config.yml";
 
-/** Reads the config from the default branch, so a branch under review can't change it. */
-export class DefaultBranchConfigSource implements ConfigSource {
+const MISSING = /does not exist in|exists on disk, but not in/;
+
+/** The calling repo's files on origin's default branch, read with git, so a branch under review can't change them. */
+export class DefaultBranchFiles implements RepoFiles {
   private readonly branch: string;
   private readonly cwd: string;
 
@@ -15,10 +18,31 @@ export class DefaultBranchConfigSource implements ConfigSource {
     this.cwd = cwd;
   }
 
+  async read(path: string): Promise<string | undefined> {
+    try {
+      const { stdout } = await promisify(execFile)("git", ["show", `origin/${this.branch}:${path}`], { cwd: this.cwd });
+      return stdout;
+    } catch (error) {
+      if (MISSING.test((error as { stderr: string }).stderr)) return undefined;
+      throw error;
+    }
+  }
+}
+
+/** Reads the config from the default branch, so a branch under review can't change it. */
+export class DefaultBranchConfigSource implements ConfigSource {
+  private readonly files: DefaultBranchFiles;
+  private readonly branch: string;
+
+  constructor(branch: string, cwd: string) {
+    this.files = new DefaultBranchFiles(branch, cwd);
+    this.branch = branch;
+  }
+
   async read(): Promise<string> {
-    const show = ["show", `origin/${this.branch}:${CONFIG_PATH}`];
-    const { stdout } = await promisify(execFile)("git", show, { cwd: this.cwd });
-    return stdout;
+    const text = await this.files.read(CONFIG_PATH);
+    if (text === undefined) throw new Error(`origin/${this.branch} has no ${CONFIG_PATH}.`);
+    return text;
   }
 }
 

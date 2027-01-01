@@ -8,6 +8,7 @@ export interface FakeGhState {
   issues: Record<string, string[]>;
   labels: Label[];
   calls: { args: string[]; stdin?: string }[];
+  dispatches?: unknown[];
 }
 
 /** An environment where "gh" is test/support/fake-gh/gh, holding the given state. */

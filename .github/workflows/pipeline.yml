@@ -1,0 +1,119 @@
+name: Pipeline
+
+# Public. Moves issues through the repo's active stages, sends review feedback back to the builder, and in a
+# sweep keeps labels, statuses, the backlog and failed PR runs in order.
+# Interface (CONTRACT.md §5.2): no inputs; one secret; the agent permissions.
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  team:
+    # A coarse filter, so label events that can't start anything use no runner. engine plan decides exactly.
+    if: >-
+      contains(fromJSON('["schedule", "workflow_dispatch", "pull_request_review"]'), github.event_name) ||
+      (github.event_name == 'issues' && (github.event.action == 'opened' ||
+        endsWith(github.event.label.name, ': to do') || endsWith(github.event.label.name, ': backlog'))) ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'review: changes requested')
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: pipeline
+
+  stage:
+    needs: team
+    if: fromJSON(needs.team.outputs.plan).stages[0] != null
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.team.outputs.plan).stages }}
+    uses: ./.github/workflows/_agent.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+      actions: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      role: ${{ matrix.job.role }}
+      stage: ${{ matrix.job.stage }}
+      issue: ${{ fromJSON(needs.team.outputs.plan).issue }}
+
+  housekeeping:
+    needs: team
+    if: fromJSON(needs.team.outputs.plan).housekeeping
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: housekeeping
+      # Two at once could both take the last place under a WIP limit.
+      lock: agent-housekeeping
+
+  review-rounds:
+    needs: team
+    if: fromJSON(needs.team.outputs.plan).feedback_pr != ''
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: review-rounds
+      args: >-
+        ["${{ fromJSON(needs.team.outputs.plan).feedback_pr }}", "${{ fromJSON(needs.team.outputs.plan).owner_review }}"]
+
+  feedback:
+    needs: [team, review-rounds]
+    if: needs.review-rounds.outputs.allowed == 'true'
+    uses: ./.github/workflows/_agent.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+      actions: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      role: ${{ fromJSON(needs.team.outputs.plan).feedback_role }}
+      pr: ${{ fromJSON(needs.team.outputs.plan).feedback_pr }}
+      task: >-
+        Address the review feedback on PR #${{ fromJSON(needs.team.outputs.plan).feedback_pr }},
+        which is labeled "review: changes requested".
+
+  # The default branch can move while an agent works, so its PR can conflict from the start.
+  find-conflicts:
+    needs: [team, stage, feedback]
+    if: ${{ !cancelled() && needs.team.result == 'success' && (needs.stage.result != 'skipped' || needs.feedback.result != 'skipped') }}
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: find-conflicts
+      lock: agent-find-conflicts

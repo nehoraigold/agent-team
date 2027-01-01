@@ -1,7 +1,9 @@
 # Every role on the team.
 # handle: the short name in status labels, review labels and comment prefixes. Unique.
 # title: how label descriptions name the role ("The architect is writing the tech plan").
-# reviews: true if the role reviews PRs and adds "review: <handle> approved".
+# reviews: whether the role reviews PRs and adds "review: <handle> approved": always, or design-paths for only
+#   the PRs that change the calling repo's design.paths.
+# builds: the role writes the code and opens the PR, so it never works on PRs that change .github/ or .claude/.
 # routine: the role's scheduled task, if it has one.
 # local: runs on the owner's machine through /platform, never in CI.
 
@@ -21,7 +23,7 @@ designer:
   max_turns: 100
   timeout: 30
   setup: true
-  reviews: true
+  reviews: design-paths
 
 architect:
   handle: architect
@@ -30,7 +32,7 @@ architect:
   max_turns: 80
   timeout: 30
   setup: true
-  reviews: true
+  reviews: always
   routine: Do your weekly sweep of main.
 
 qa-engineer:
@@ -40,7 +42,7 @@ qa-engineer:
   max_turns: 60
   timeout: 30
   setup: true
-  reviews: true
+  reviews: always
   routine: Do your nightly run on main.
 
 developer:
@@ -50,6 +52,7 @@ developer:
   max_turns: 300
   timeout: 90
   setup: true
+  builds: true
 
 platform-engineer:
   handle: platform

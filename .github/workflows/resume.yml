@@ -1,0 +1,37 @@
+name: Resume
+
+# Public. When the owner answers a waiting question, the reply alone resumes the work: engine resume moves the
+# issue on (signing off a gated stage if the reply approves) and runs the pipeline. No Claude token.
+# Interface (CONTRACT.md §5.2): no inputs, no secrets; issues: write, pull-requests: write, actions: write.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  team:
+    # A coarse filter: only a comment on something that waits for the owner, and never a **[Role] comment.
+    if: >-
+      contains(join(github.event.issue.labels.*.name, ','), 'asking owner') &&
+      !startsWith(github.event.comment.body, '**[')
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: none
+
+  resume:
+    needs: team
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: resume

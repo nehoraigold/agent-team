@@ -1,6 +1,7 @@
 import type { LabelStyle, ValueGroup } from "../catalog/catalog.ts";
 import type { Team } from "../team/team.ts";
 import { FIXED_STATUSES, STATES } from "../status/status.ts";
+import { REVIEW, gateLabel, type GateKind } from "../protocol/protocol.ts";
 import type { Label } from "./label.ts";
 
 const MAX_DESCRIPTION = 100;
@@ -37,7 +38,7 @@ function gateLabels(team: Team): Label[] {
     const words = stage.id.replaceAll("-", " ");
     const group = team.catalog.labels.gates;
     return Object.entries(group.values).map(([kind, description]) =>
-      styled(`gate: ${words} ${kind}`, { color: group.color, description }, { stage: words }),
+      styled(gateLabel(stage.id, kind as GateKind), { color: group.color, description }, { stage: words }),
     );
   });
 }
@@ -45,11 +46,7 @@ function gateLabels(team: Team): Label[] {
 function reviewLabels(team: Team): Label[] {
   const group = team.catalog.labels.reviews;
   const approvals = team.reviewers.map((role) =>
-    styled(
-      `review: ${role.handle} approved`,
-      { color: group.color, description: group.approved },
-      { title: role.title },
-    ),
+    styled(REVIEW.approved(role.handle), { color: group.color, description: group.approved }, { title: role.title }),
   );
   return [...approvals, ...valueLabels("review", group, {})];
 }

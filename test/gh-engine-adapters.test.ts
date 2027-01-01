@@ -1,0 +1,251 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { GhActions } from "../src/github/gh-actions.ts";
+import { ghGitHub } from "../src/github/gh-github.ts";
+import { GhIssues } from "../src/github/gh-issues.ts";
+import { GhPullRequests } from "../src/github/gh-pull-requests.ts";
+import { GhTimeline } from "../src/github/gh-timeline.ts";
+import { fakeGh } from "./support/fakes.ts";
+
+const pages = (...items: unknown[][]) => JSON.stringify(items);
+const rawIssue = (number: number, fields: object = {}) => ({
+  number,
+  title: `T${number}`,
+  user: { login: "owner" },
+  labels: [{ name: "qa: to do" }],
+  body: null,
+  state: "open",
+  ...fields,
+});
+
+describe("GhIssues", () => {
+  it("lists open issues across pages, without PRs", async () => {
+    const gh = fakeGh(() => pages([rawIssue(1), rawIssue(2, { pull_request: {} })], [rawIssue(3, { body: "b" })]));
+    const issues = await new GhIssues(gh).listOpen();
+    assert.deepEqual(
+      issues.map((issue) => [issue.number, issue.body]),
+      [
+        [1, ""],
+        [3, "b"],
+      ],
+    );
+    assert.deepEqual(issues[0], {
+      number: 1,
+      title: "T1",
+      author: "owner",
+      labels: ["qa: to do"],
+      body: "",
+      open: true,
+    });
+    assert.deepEqual(gh.calls[0]!.args, [
+      "repos/{owner}/{repo}/issues?state=open&per_page=100",
+      "--paginate",
+      "--slurp",
+    ]);
+  });
+
+  it("gets one issue, closed or open", async () => {
+    const gh = fakeGh(() => JSON.stringify(rawIssue(4, { state: "closed" })));
+    assert.equal((await new GhIssues(gh).get(4)).open, false);
+    assert.deepEqual(gh.calls[0]!.args, ["repos/{owner}/{repo}/issues/4"]);
+  });
+
+  it("comments and adds a label with JSON bodies", async () => {
+    const gh = fakeGh();
+    await new GhIssues(gh).comment(4, "hi");
+    await new GhIssues(gh).addLabel(4, "on hold");
+    assert.deepEqual(gh.calls, [
+      { args: ["--method", "POST", "repos/{owner}/{repo}/issues/4/comments", "--input", "-"], input: '{"body":"hi"}' },
+      {
+        args: ["--method", "POST", "repos/{owner}/{repo}/issues/4/labels", "--input", "-"],
+        input: '{"labels":["on hold"]}',
+      },
+    ]);
+  });
+
+  it("removes a label only if it's there, with its name encoded", async () => {
+    const gh = fakeGh((args) => (args[0] === "--method" ? "" : JSON.stringify(rawIssue(4))));
+    await new GhIssues(gh).removeLabel(4, "qa: to do");
+    await new GhIssues(gh).removeLabel(4, "absent");
+    assert.deepEqual(
+      gh.calls.map((call) => call.args),
+      [
+        ["repos/{owner}/{repo}/issues/4"],
+        ["--method", "DELETE", "repos/{owner}/{repo}/issues/4/labels/qa%3A%20to%20do"],
+        ["repos/{owner}/{repo}/issues/4"],
+      ],
+    );
+  });
+});
+
+describe("GhTimeline", () => {
+  it("keeps label changes and comments, oldest first", async () => {
+    const gh = fakeGh(() =>
+      pages(
+        [
+          { event: "labeled", actor: { login: "a" }, created_at: "t1", label: { name: "x" } },
+          { event: "cross-referenced", created_at: "t2" },
+          { event: "commented", user: { login: "b" }, created_at: "t3", body: null },
+        ],
+        [{ event: "unlabeled", actor: { login: "c" }, created_at: "t4", label: { name: "y" } }],
+      ),
+    );
+    assert.deepEqual(await new GhTimeline(gh).events(5), [
+      { kind: "labeled", actor: "a", at: "t1", label: "x" },
+      { kind: "commented", actor: "b", at: "t3", body: "" },
+      { kind: "unlabeled", actor: "c", at: "t4", label: "y" },
+    ]);
+    assert.deepEqual(gh.calls[0]!.args, [
+      "repos/{owner}/{repo}/issues/5/timeline?per_page=100",
+      "--paginate",
+      "--slurp",
+    ]);
+  });
+});
+
+describe("GhPullRequests", () => {
+  const node = (fields: object = {}) => ({
+    number: 9,
+    isDraft: false,
+    isCrossRepository: false,
+    headRefName: "claude/1-x",
+    headRefOid: "sha",
+    mergeable: "CONFLICTING",
+    author: { login: "claude", __typename: "Bot" },
+    labels: { nodes: [{ name: "review: skip" }] },
+    closingIssuesReferences: { nodes: [{ number: 1 }] },
+    ...fields,
+  });
+
+  it("lists open PRs across GraphQL pages, with a bot's login as REST writes it", async () => {
+    const page = (nodes: object[]) => ({ data: { repository: { pullRequests: { nodes } } } });
+    const gh = fakeGh(() =>
+      JSON.stringify([page([node()]), page([node({ number: 10, author: { login: "owner", __typename: "User" } })])]),
+    );
+    const prs = await new GhPullRequests(gh).listOpen();
+    assert.deepEqual(prs[0], {
+      number: 9,
+      author: "claude[bot]",
+      draft: false,
+      fromFork: false,
+      headRef: "claude/1-x",
+      headSha: "sha",
+      labels: ["review: skip"],
+      mergeable: "CONFLICTING",
+      closes: [1],
+    });
+    assert.equal(prs[1]!.author, "owner");
+    assert.deepEqual(gh.calls[0]!.args.slice(0, 7), [
+      "graphql",
+      "--paginate",
+      "--slurp",
+      "-F",
+      "owner={owner}",
+      "-F",
+      "repo={repo}",
+    ]);
+    assert.match(gh.calls[0]!.args[8]!, /^query=query\(\$owner: String!, \$repo: String!, \$endCursor: String\)/);
+  });
+
+  it("gets one PR, and calls a deleted author ghost", async () => {
+    const gh = fakeGh(() => JSON.stringify({ data: { repository: { pullRequest: node({ author: null }) } } }));
+    assert.equal((await new GhPullRequests(gh).get(9)).author, "ghost");
+    assert.ok(gh.calls[0]!.args.includes("number=9"));
+  });
+
+  it("lists every changed path, with a moved file's old path", async () => {
+    const gh = fakeGh(() => pages([{ filename: "a" }, { filename: "b", previous_filename: ".github/b" }]));
+    assert.deepEqual(await new GhPullRequests(gh).files(9), ["a", "b", ".github/b"]);
+    assert.deepEqual(gh.calls[0]!.args, ["repos/{owner}/{repo}/pulls/9/files?per_page=100", "--paginate", "--slurp"]);
+  });
+});
+
+describe("GhActions", () => {
+  it("dispatches on the default branch, with or without inputs", async () => {
+    const gh = fakeGh();
+    await new GhActions(gh, "trunk").dispatch("agent-pipeline.yml");
+    await new GhActions(gh, "trunk").dispatch("agent-fix-conflicts.yml", { pr: "9" });
+    assert.deepEqual(
+      gh.calls.map((call) => call.input),
+      ['{"ref":"trunk","inputs":{}}', '{"ref":"trunk","inputs":{"pr":"9"}}'],
+    );
+    assert.deepEqual(gh.calls[0]!.args, [
+      "--method",
+      "POST",
+      "repos/{owner}/{repo}/actions/workflows/agent-pipeline.yml/dispatches",
+      "--input",
+      "-",
+    ]);
+  });
+
+  it("lists runs for an event since a time, and tells a fork's run apart", async () => {
+    const raw = (id: number, fork: string | null) => ({
+      id,
+      display_title: "t",
+      event: "pull_request",
+      head_branch: "b",
+      head_sha: "s",
+      status: "completed",
+      conclusion: "failure",
+      run_attempt: 2,
+      created_at: "c",
+      repository: { full_name: "o/r" },
+      head_repository: fork === null ? null : { full_name: fork },
+    });
+    const gh = fakeGh(() =>
+      JSON.stringify([{ workflow_runs: [raw(1, "o/r"), raw(2, "x/r")] }, { workflow_runs: [raw(3, null)] }]),
+    );
+    const runs = await new GhActions(gh, "main").runs("agent-review.yml", "pull_request", "2026-01-01T00:00:00Z");
+    assert.deepEqual(
+      runs.map((run) => [run.id, run.fromFork]),
+      [
+        [1, false],
+        [2, true],
+        [3, true],
+      ],
+    );
+    assert.deepEqual(runs[0], {
+      id: 1,
+      title: "t",
+      event: "pull_request",
+      headBranch: "b",
+      headSha: "s",
+      fromFork: false,
+      status: "completed",
+      conclusion: "failure",
+      attempt: 2,
+      createdAt: "c",
+    });
+    assert.equal(
+      gh.calls[0]!.args[0],
+      "repos/{owner}/{repo}/actions/workflows/agent-review.yml/runs?event=pull_request&created=%3E%3D2026-01-01T00%3A00%3A00Z&per_page=100",
+    );
+  });
+
+  it("re-runs a run's failed jobs, and reads a branch's last commit time", async () => {
+    const gh = fakeGh((args) =>
+      args[0]?.includes("/commits/") ? JSON.stringify({ commit: { committer: { date: "d" } } }) : "",
+    );
+    await new GhActions(gh, "main").rerunFailed(7);
+    assert.equal(await new GhActions(gh, "main").lastCommitAt("release/1"), "d");
+    assert.deepEqual(
+      gh.calls.map((call) => call.args),
+      [
+        ["--method", "POST", "repos/{owner}/{repo}/actions/runs/7/rerun-failed-jobs"],
+        ["repos/{owner}/{repo}/commits/release%2F1"],
+      ],
+    );
+  });
+});
+
+describe("ghGitHub", () => {
+  it("builds every adapter over one gh", () =>
+    assert.deepEqual(Object.keys(ghGitHub(fakeGh(), "main")).sort(), [
+      "actions",
+      "issueLabels",
+      "issues",
+      "pulls",
+      "repoLabels",
+      "timeline",
+    ]));
+});

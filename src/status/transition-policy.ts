@@ -1,4 +1,4 @@
-import type { Actor, TransitionRule } from "../catalog/catalog.ts";
+import type { Actor, Stage, TransitionRule } from "../catalog/catalog.ts";
 import type { Team } from "../team/team.ts";
 import { matchFrom, matchTo, parsePattern, type StatusPattern } from "./status-pattern.ts";
 import { formatStatus, type Status } from "./status.ts";
@@ -34,7 +34,19 @@ export class TransitionPolicy {
   private fits(rule: CompiledRule, current: Status | undefined, target: Status): boolean {
     const r = matchFrom(rule.from, current);
     if (r === undefined) return false;
+    const stage = this.team.stageOf(r);
+    if (isGatedPattern(rule.from) && (!stage || this.team.gateMode(stage) === "off")) return false;
     const any = this.team.stageRoles.map((role) => role.handle);
-    return matchTo(rule.to, target, { r, next: r === "" ? [] : this.team.nextHandles(r), any });
+    const next = r === "" ? [] : this.team.nextHandles(r);
+    return matchTo(rule.to, target, { r, next, any, gate: stage ? this.gatesBefore(stage) : [] });
   }
+
+  private gatesBefore(stage: Stage): readonly string[] {
+    const gated = this.team.stagesBefore(stage).filter((earlier) => this.team.gateMode(earlier) !== "off");
+    return gated.map((earlier) => this.team.roleOf(earlier).handle);
+  }
+}
+
+function isGatedPattern(pattern: StatusPattern): boolean {
+  return pattern.kind === "role" && "variable" in pattern.role && pattern.role.variable === "gated";
 }

@@ -1,0 +1,66 @@
+name: Engine
+
+# Internal. Runs one engine command (bin/engine) against the calling repo, with agent-team at the pinned commit.
+# No permissions of its own on purpose: its job inherits the calling job's, so each caller grants only what its
+# command needs. No Claude token reaches it.
+
+on:
+  workflow_call:
+    inputs:
+      team_repo:
+        type: string
+        required: true
+      team_sha:
+        type: string
+        required: true
+      command:
+        type: string
+        required: true
+      args:
+        description: The command's arguments, as a JSON array of strings
+        type: string
+        default: "[]"
+      lock:
+        description: A concurrency group, for commands that must not run twice at once
+        type: string
+        default: ""
+    outputs:
+      allowed:
+        description: review-rounds' answer
+        value: ${{ jobs.run.outputs.allowed }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ${{ inputs.lock || format('agent-engine-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.command) }}
+      queue: max
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+    outputs:
+      allowed: ${{ steps.engine.outputs.allowed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEFAULT_BRANCH }}
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.team_repo }}
+          ref: ${{ inputs.team_sha }}
+          path: .agent-team
+          persist-credentials: false
+
+      - uses: ./.agent-team/actions/prepare-engine
+
+      - id: engine
+        env:
+          COMMAND: ${{ inputs.command }}
+          ARGS: ${{ inputs.args }}
+        run: |
+          mapfile -t argv < <(jq -r '.[]' <<< "$ARGS")
+          .agent-team/bin/engine "$COMMAND" "${argv[@]}"

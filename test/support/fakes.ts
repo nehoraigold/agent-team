@@ -1,5 +1,6 @@
 import type { GhApi } from "../../src/github/gh-cli.ts";
-import type { IssueLabels, RepoLabels } from "../../src/github/github.ts";
+import type { GitHub, IssueLabels, RepoLabels } from "../../src/github/github.ts";
+import { ghGitHub } from "../../src/github/gh-github.ts";
 import type { Label } from "../../src/labels/label.ts";
 import type { Io } from "../../src/cli/io.ts";
 
@@ -58,13 +59,28 @@ export function fakeGh(answer: (args: readonly string[]) => string = () => ""): 
   return Object.assign(gh, { calls });
 }
 
-/** An Io that captures output instead of printing it. */
+/** An Io that captures output instead of printing it. A GhApi is wrapped in the real adapters. */
 export function fakeIo(
   env: NodeJS.ProcessEnv,
-  gh: GhApi = fakeGh(),
+  github: GitHub | GhApi = fakeGh(),
   cwd = "/nonexistent",
-): Io & { lines: string[]; errors: string[] } {
+): Io & { lines: string[]; errors: string[]; outputs: Record<string, string>; waits: number[] } {
   const lines: string[] = [];
   const errors: string[] = [];
-  return { env, cwd, gh, out: (line) => lines.push(line), err: (line) => errors.push(line), lines, errors };
+  const outputs: Record<string, string> = {};
+  const waits: number[] = [];
+  return {
+    env,
+    cwd,
+    github: typeof github === "function" ? ghGitHub(github, "main") : github,
+    out: (line) => lines.push(line),
+    err: (line) => errors.push(line),
+    output: (key, value) => void (outputs[key] = value),
+    wait: async (ms) => void waits.push(ms),
+    now: () => new Date("2026-03-01T12:00:00Z"),
+    lines,
+    errors,
+    outputs,
+    waits,
+  };
 }

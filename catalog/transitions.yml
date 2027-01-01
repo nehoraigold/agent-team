@@ -1,7 +1,8 @@
 # The only status changes set-status allows.
 # Patterns: "none" (no status yet), "*" (any status), "in review", "on hold", or "<role>: <state>", where
 # <role> is a handle or a variable: ‹r› (the current status's role), ‹next› (a role whose stage is in ‹r›'s
-# next) or ‹any› (any active role).
+# next), ‹any› (any active role), ‹gate› (the role of a gated stage before ‹r›'s), or, on the "from" side only,
+# ‹gated› (‹r›, when its stage is gated in this repo).
 # by: who may make the change: engine, agent, resume, owner, platform, or any.
 
 - { from: none, to: "pm: to do", by: [any] } # a new issue
@@ -11,10 +12,14 @@
 - { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
 - { from: "‹r›: working", to: "‹r›: to do", by: [engine] } # failed run
 - { from: "‹r›: working", to: "‹r›: asking owner", by: [agent] } # escalation
+- { from: "‹r›: to do", to: "‹gate›: asking owner", by: [engine] } # back to a gate the issue skipped
+- { from: "‹r›: to do", to: "‹r›: asking owner", by: [engine] } # too many unfinished runs
 - { from: "‹r›: asking owner", to: "‹r›: to do", by: [resume, owner] } # the owner answered
+- { from: "‹gated›: asking owner", to: "‹next›: to do", by: [resume, owner] } # the owner signed off
 - { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff, never to backlog
 - { from: "pm: working", to: "‹next›: backlog", by: [agent] } # triage of a new P2 or P3
-- { from: "developer: working", to: "in review", by: [agent] } # PR opened
+- { from: "developer: working", to: "in review", by: [agent, engine] } # PR opened
+- { from: none, to: "in review", by: [engine] } # the status sweep finds an issue with an open PR
 - { from: "in review", to: "‹any›: to do", by: [owner] } # PR closed without merging
 - { from: "*", to: "‹r›: blocked", by: [agent, owner] }
 - { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }

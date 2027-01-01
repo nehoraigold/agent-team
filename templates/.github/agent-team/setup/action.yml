@@ -1,0 +1,11 @@
+name: Agent setup
+description: >-
+  Implements agent-team's Setup interface (CONTRACT.md §5.5): installs the toolchain at the repo's pinned
+  version and the dependencies, so the commands in config.yml's tools work. No inputs, no secrets, no services.
+
+runs:
+  using: composite
+  steps:
+    - name: Replace with this repo's toolchain setup
+      shell: bash
+      run: echo "No setup yet."

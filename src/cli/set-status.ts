@@ -1,5 +1,4 @@
 import { SetStatus } from "../commands/set-status.ts";
-import { GhIssueLabels } from "../github/gh-issue-labels.ts";
 import { StatusVocabulary } from "../status/status-vocabulary.ts";
 import { TransitionPolicy } from "../status/transition-policy.ts";
 import { UsageError, actorFrom, loadTeam } from "./environment.ts";
@@ -14,7 +13,7 @@ export function main(args: readonly string[], io: Io): Promise<number> {
     if (!Number.isInteger(issue) || issue <= 0 || !status || extra.length > 0) throw new UsageError(USAGE);
     const team = await loadTeam(io.env, io.cwd);
     const command = new SetStatus(
-      new GhIssueLabels(io.gh),
+      io.github.issueLabels,
       new StatusVocabulary(team),
       new TransitionPolicy(team, team.catalog.transitions),
     );

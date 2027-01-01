@@ -1,0 +1,35 @@
+name: Issue closed
+
+# Public. A closed issue is nowhere in the pipeline any more, so its status label goes. No Claude token.
+# Interface (CONTRACT.md §5.2): no inputs, no secrets; issues: write.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  team:
+    # Every status label has ": " or is "in review" / "on hold", so issues with none start no runner.
+    if: >-
+      contains(join(github.event.issue.labels.*.name, ','), ': ') ||
+      contains(github.event.issue.labels.*.name, 'in review') ||
+      contains(github.event.issue.labels.*.name, 'on hold')
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: none
+
+  clear-status:
+    needs: team
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: clear-status

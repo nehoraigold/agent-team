@@ -1,0 +1,52 @@
+import type { Team } from "../team/team.ts";
+
+/** How _agent.yml runs one role. */
+export interface AgentSettings {
+  readonly model: string;
+  readonly max_turns: number;
+  readonly timeout: number;
+  readonly setup: boolean;
+  /** For claude's --allowedTools: the catalog's tools, then the calling repo's config.tools. */
+  readonly allowed_tools: string;
+  /** The stage's task, when the agent works on a stage; otherwise the caller gives the task. */
+  readonly task: string;
+}
+
+/** oneOff: a routine run with a task the owner typed, which gets the higher limits. */
+export function agentSettings(team: Team, roleId: string, oneOff: boolean, stageId?: string): AgentSettings {
+  const role = team.ciRoles.find((candidate) => candidate.id === roleId);
+  if (!role) throw new Error(`"${roleId}" isn't a role that runs in CI in this repo.`);
+  const stage = stageId === undefined ? undefined : team.stageById(stageId);
+  if (stageId !== undefined && stage?.roleId !== roleId)
+    throw new Error(`"${stageId}" isn't the ${role.title}'s stage here.`);
+  const limits = oneOff ? team.catalog.limits.oneOff : role;
+  return {
+    model: role.model,
+    max_turns: limits.maxTurns,
+    timeout: limits.timeout,
+    setup: role.setup,
+    allowed_tools: [...team.catalog.tools, ...(team.config.tools ?? [])].join(","),
+    task: stage?.task ?? "",
+  };
+}
+
+/** The role and task a routine run does. An empty task means the role's own routine. */
+export function routineTask(
+  team: Team,
+  roleId: string,
+  task: string,
+): { role: string; task: string; one_off: boolean } {
+  const role = team.ciRoles.find((candidate) => candidate.id === roleId && candidate.routine !== undefined);
+  if (!role) throw new Error(`"${roleId}" has no routine in this repo.`);
+  return { role: role.id, task: task.trim() || role.routine!, one_off: task.trim() !== "" };
+}
+
+/** Who fixes a conflicting PR: the builder, merging the default branch into its branch. */
+export function fixConflictsPlan(team: Team, pr: number): { role: string; task: string } {
+  const builder = team.ciRoles.find((role) => role.builds);
+  if (!builder) throw new Error("No role in this repo builds, so nobody can fix conflicts.");
+  return {
+    role: builder.id,
+    task: `PR #${pr} conflicts with the default branch. Resolve it as your role file describes under "Merge conflicts", then address any open review feedback on the PR.`,
+  };
+}

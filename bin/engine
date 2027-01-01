@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs one engine step (src/cli/engine.ts). Workflows call it; agents don't have it as a tool.
+# AGENT_TEAM_NODE is agent-team's pinned Node, set by actions/prepare-engine, because a calling repo's
+# Setup action may put another Node first on PATH.
+exec "${AGENT_TEAM_NODE:-node}" "${BASH_SOURCE[0]%/*}/../src/cli/engine.ts" "$@"

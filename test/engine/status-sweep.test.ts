@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { StatusSweep } from "../../src/engine/status-sweep.ts";
+import { FakeGitHub } from "../support/fake-github.ts";
+import { BOT, engineFor } from "../support/engine.ts";
+
+describe("StatusSweep", () => {
+  it("gives a new issue pm: to do, an issue with an open PR in review, and leaves the rest", async () => {
+    const github = new FakeGitHub()
+      .addIssue({ number: 1, labels: ["type: bug"] })
+      .addIssue({ number: 2, author: BOT })
+      .addIssue({ number: 3, labels: ["qa: to do"] })
+      .addIssue({ number: 4 })
+      .addIssue({ number: 5, title: "Agent team status", author: BOT })
+      .addPr({ number: 9, closes: [4] });
+    const { context } = await engineFor("backend", github);
+    assert.equal(await new StatusSweep(context).run(), 3);
+    assert.deepEqual(
+      [1, 2, 3, 4, 5].map((n) => github.labelsOf(n)),
+      [["type: bug", "pm: to do"], ["pm: to do"], ["qa: to do"], ["in review"], []],
+    );
+  });
+
+  it("leaves an outsider's issue alone when the intake takes only the owner's", async () => {
+    const github = new FakeGitHub().addIssue({ number: 1, author: "stranger" });
+    const { context, io } = await engineFor("backend", github);
+    assert.equal(await new StatusSweep(context).run(), 0);
+    assert.match(io.lines[0]!, /#1 has no status and is from stranger/);
+  });
+
+  it("triages an outsider's issue when the intake takes anyone's", async () => {
+    const github = new FakeGitHub().addIssue({ number: 1, author: "stranger" });
+    const { context } = await engineFor("app", github);
+    await new StatusSweep(context).run();
+    assert.deepEqual(github.labelsOf(1), ["pm: to do"]);
+  });
+
+  it("reports an issue with two statuses and changes nothing", async () => {
+    const github = new FakeGitHub().addIssue({ number: 1, labels: ["qa: to do", "on hold"] });
+    const { context, io } = await engineFor("backend", github);
+    assert.equal(await new StatusSweep(context).run(), 0);
+    assert.deepEqual(io.lines, ["::warning::#1 has 2 statuses (qa: to do, on hold). Leave it one."]);
+  });
+
+  it("looks at only the issue it's given", async () => {
+    const github = new FakeGitHub().addIssue({ number: 1 }).addIssue({ number: 2 });
+    const { context } = await engineFor("backend", github);
+    assert.equal(await new StatusSweep(context).run(2), 1);
+    assert.deepEqual(github.labelsOf(1), []);
+  });
+});

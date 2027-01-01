@@ -1,0 +1,45 @@
+name: On merge
+
+# Public. A merge changes the default branch, so right away: run the pipeline (the merge may free a WIP place and
+# close issues others depend on), and send agent PRs that now conflict back to the builder. No Claude token.
+# Interface (CONTRACT.md §5.2): no inputs, no secrets; contents: read, pull-requests: read, actions: write.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  team:
+    if: github.event.pull_request.merged
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: none
+
+  run-pipeline:
+    needs: team
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: dispatch-pipeline
+
+  find-conflicts:
+    needs: team
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: find-conflicts
+      lock: agent-find-conflicts

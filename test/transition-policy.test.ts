@@ -35,9 +35,32 @@ for (const name of CONFIGS) {
       }
     });
 
-    it("never lets the engine or resume hand off or send to review", () =>
+    const isGated = (label: string) => team.gateMode(team.stageOf(role(label)!)!) !== "off";
+    const gatedBefore = (from: string, to: string) =>
+      isGated(to) && team.stagesBefore(team.stageOf(role(from)!)!).includes(team.stageOf(role(to)!)!);
+
+    it("lets the engine move work between roles only back to an earlier gate the issue skipped", () =>
       assert.deepEqual(
-        where((m) => ["engine", "resume"].includes(m.actor) && m.from !== "none" && role(m.from) !== role(m.to)),
+        where(
+          (m) =>
+            m.actor === "engine" &&
+            m.from !== "none" &&
+            m.to !== "in review" &&
+            role(m.from) !== role(m.to) &&
+            !(state(m.from) === "to do" && state(m.to) === "asking owner" && gatedBefore(m.from, m.to)),
+        ),
+        [],
+      ));
+
+    it("lets resume move work to another role only when the owner signs off a gated stage", () =>
+      assert.deepEqual(
+        where(
+          (m) =>
+            m.actor === "resume" &&
+            m.from !== "none" &&
+            role(m.from) !== role(m.to) &&
+            !(state(m.from) === "asking owner" && isGated(m.from) && state(m.to) === "to do"),
+        ),
         [],
       ));
 
@@ -64,13 +87,14 @@ for (const name of CONFIGS) {
       );
     });
 
-    it("sends to review only from the developer's or platform engineer's work", () =>
+    it("sends to review only from the builder's work, or from no status when the sweep finds a PR", () =>
       assert.deepEqual(
         where(
           (m) =>
             m.to === "in review" &&
             !["developer: working", "platform: working"].includes(m.from) &&
-            m.actor !== "owner",
+            m.actor !== "owner" &&
+            !(m.from === "none" && m.actor === "engine"),
         ),
         [],
       ));

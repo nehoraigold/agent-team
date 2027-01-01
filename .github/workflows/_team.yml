@@ -1,0 +1,93 @@
+name: Team
+
+# Internal. Finds the agent-team commit this run was called at, then plans what the calling public workflow runs
+# for this event (engine plan). Every public workflow starts here, so every later job uses the same commit.
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        description: "pipeline, review, routine, fix-conflicts, or none (only the pin)"
+        type: string
+        required: true
+      role:
+        type: string
+        default: ""
+      task:
+        type: string
+        default: ""
+      pr:
+        type: string
+        default: ""
+    outputs:
+      repo:
+        description: agent-team's repository, such as nehoraigold/agent-team
+        value: ${{ jobs.resolve.outputs.repo }}
+      sha:
+        description: The agent-team commit the calling entry point pinned
+        value: ${{ jobs.resolve.outputs.sha }}
+      plan:
+        description: The plan, as JSON
+        value: ${{ jobs.resolve.outputs.plan }}
+
+permissions: {}
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+    outputs:
+      repo: ${{ steps.pin.outputs.repo }}
+      sha: ${{ steps.pin.outputs.sha }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      # Inline on purpose: it runs before agent-team is checked out, to find which commit to check out.
+      # job_workflow_ref and job_workflow_sha name this file at the commit the caller pinned (CONTRACT.md §4.2).
+      - name: Find the pinned agent-team commit
+        id: pin
+        run: |
+          set -euo pipefail
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=agent-team" | jq -r .value)
+          claims=$(cut -d. -f2 <<< "$token" | tr '_-' '/+')
+          while (( ${#claims} % 4 )); do claims+="="; done
+          claims=$(base64 -d <<< "$claims")
+          sha=$(jq -r .job_workflow_sha <<< "$claims")
+          ref=$(jq -r .job_workflow_ref <<< "$claims")
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ || "$ref" != */.github/workflows/_team.yml@* ]]; then
+            echo "::error::The OIDC token doesn't name agent-team's commit (job_workflow_ref: $ref)."
+            exit 1
+          fi
+          echo "agent-team at ${ref%%/.github/*}@$sha"
+          printf 'repo=%s\nsha=%s\n' "$(cut -d/ -f1,2 <<< "$ref")" "$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEFAULT_BRANCH }}
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.pin.outputs.repo }}
+          ref: ${{ steps.pin.outputs.sha }}
+          path: .agent-team
+          persist-credentials: false
+
+      - uses: ./.agent-team/actions/prepare-engine
+
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ inputs.plan }}
+          ROUTINE_ROLE: ${{ inputs.role }}
+          ROUTINE_TASK: ${{ inputs.task }}
+          PR: ${{ inputs.pr }}
+        run: .agent-team/bin/engine plan "$PLAN"
