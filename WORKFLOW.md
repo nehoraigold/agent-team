@@ -124,7 +124,7 @@ The owner should understand a comment, and decide, from its first lines alone. T
 **Which parts to write** (any other comment, such as a review, needs none):
 - **`Needs human`:** all four. With several decisions, write parts 1 to 3 once, then number the decisions. The 3-line limits in "Asking the owner" and "Owner sign-off: gates" cover only part 4.
 - **Designs, tech plans, specs you write, and PR descriptions:** only **In short**, at the top. It doesn't count toward a PR description's 5 bullets.
-- **Triage comments and digests:** only **In short**, in one line under the header. The rest keeps the format your role's instructions give. A spec kept as written gets no summary in its body: the triage comment has it.
+- **Triage comments:** only **In short**, in one line under the header. The rest keeps the format your role's instructions give. A spec kept as written gets no summary in its body: the triage comment has it.
 
 **Offer `approved` as a reply only when you ask for sign-off of a design or plan you already posted,** as "Owner sign-off: gates" describes. On a gated stage that word signs the stage off whatever you asked, so after an earlier question it would move the issue on with no design or plan.
 
@@ -140,7 +140,7 @@ Technical detail (files, functions, labels, tables, code) comes after the summar
 | Code structure, tech choices, security | architect, unless the repo reserves them for the owner | owner |
 | Whether quality is good enough to ship | QA | owner |
 
-Disagreements get one round of discussion on the issue. After that, the coordinator asks the owner.
+Disagreements get one round of discussion on the issue. After that, the agent that still disagrees asks the owner, with both positions and its recommendation.
 
 ## Conventions
 

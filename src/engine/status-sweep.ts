@@ -1,5 +1,4 @@
 import type { IssueSummary } from "../github/issues.ts";
-import { DIGEST_TITLE } from "../protocol/protocol.ts";
 import { formatStatus } from "../status/status.ts";
 import type { EngineContext } from "./context.ts";
 import { Intake } from "./intake.ts";
@@ -29,7 +28,6 @@ export class StatusSweep {
 
   private async check(issue: IssueSummary, inPr: ReadonlySet<number>): Promise<boolean> {
     const { log, statuses, vocabulary, team, owner } = this.context;
-    if (issue.title === DIGEST_TITLE) return false;
     const found = vocabulary.find(issue.labels);
     if (found.length > 1) {
       log(

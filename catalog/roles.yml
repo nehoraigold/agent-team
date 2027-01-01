@@ -58,12 +58,3 @@ platform-engineer:
   handle: platform
   title: platform engineer
   local: true
-
-coordinator:
-  handle: coordinator
-  title: coordinator
-  model: claude-sonnet-5-6
-  max_turns: 80
-  timeout: 30
-  setup: false
-  routine: Do your daily run and post the digest.

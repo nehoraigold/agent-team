@@ -8,13 +8,12 @@ on:
     - cron: "0 3 * * *" # qa-engineer: nightly run
     - cron: "0 5 * * 4" # architect: weekly sweep, Thursdays
     - cron: "0 6 * * *" # product-manager: daily grooming
-    - cron: "0 7 * * *" # coordinator: daily digest
   workflow_dispatch:
     inputs:
       role:
         description: Agent to run now
         type: choice
-        options: [coordinator, qa-engineer, product-manager, architect]
+        options: [qa-engineer, product-manager, architect]
       task:
         description: Optional one-off task that replaces the routine (runs with higher limits)
         type: string
@@ -37,6 +36,5 @@ jobs:
         ${{ inputs.role
           || (github.event.schedule == '0 3 * * *' && 'qa-engineer')
           || (github.event.schedule == '0 5 * * 4' && 'architect')
-          || (github.event.schedule == '0 6 * * *' && 'product-manager')
-          || 'coordinator' }}
+          || 'product-manager' }}
       task: ${{ inputs.task }}
