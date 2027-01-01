@@ -8,11 +8,11 @@ Every open issue has **exactly one** status label. It names the role that holds 
 
 | State | Meaning |
 |---|---|
-| `<role>: backlog` | Waits until there's room under the WIP limits. Only triage sends an issue here. |
+| `<role>: backlog` | Waits until there's room under the WIP limits. Only triage, or an agent filing a new issue, puts an issue here. A handoff never does. |
 | `<role>: to do` | The role picks it up, in priority order, once its `Depends on:` issues are closed. |
 | `<role>: working` | The role's agent is working on it now. |
 | `<role>: asking owner` | The role asked the owner, and waits for the answer. |
-| `<role>: blocked` | Waits on something outside the repo. Only a human clears it. |
+| `<role>: blocked` | Waits on something outside the repo. Only the owner clears it. |
 | `on hold` | The owner said to wait. The automation leaves it alone. |
 | `in review` | Its PR is open. The issue closes when the PR merges. |
 
@@ -38,9 +38,11 @@ pm ─▶ designer (if the repo has design on and the change has UI) ─▶ arch
 
 **Handing off.** When you finish your stage, post your output headed `**[Role] <Output>**` (for example `**[Architect] Tech plan**`), then run `set-status <N> "<next role>: to do"`. A handoff always goes to `to do`, never to `backlog`. The rules allow only the next stages your stage may hand to.
 
-**Triage** sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`. An issue whose whole change is platform work gets `area: platform` and goes straight to `to do`. The automation moves `backlog` issues to `to do` when there's room. Never count the work in progress yourself.
+**Triage** sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`. An issue whose whole change is platform work gets `area: platform` and goes straight to `architect: to do`: the architect marks the platform part, and the developer posts it as a patch. The automation moves `backlog` issues to `to do` when there's room. Never count the work in progress yourself.
 
 **Dependencies.** If an issue can't start until others are closed, its body gets a line `Depends on: #3, #4`. The automation won't hand it to any stage until every listed issue is closed, and each merge runs the pipeline at once. Whoever first notices a dependency adds the line. Don't use `blocked` for dependencies.
+
+**Waiting on another issue.** If you find mid-stage that your issue can't go on until another issue closes, add that issue to `Depends on:`, then give the issue back to your stage's queue with the reason: `set-status <N> "<your role>: to do" --reason "<why>"`. `set-status` posts the reason on the issue, and refuses the move without a reason or without an open issue in `Depends on:`. The automation picks the issue up again once that issue closes. This is the only way to give an issue back; any other unfinished run counts against the limit below.
 
 **Never skip a stage,** except: the PM may send an issue with no UI past design, or a small, obvious bug straight to the developer.
 

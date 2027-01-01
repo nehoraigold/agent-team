@@ -25,6 +25,7 @@ For a new issue:
    - `type: bug`: the developer if it's small and obvious, otherwise the architect.
    - `type: feature` and `type: ux`: the designer if the repo has design on and something the user sees changes; otherwise the architect.
    - `type: tech debt` and `type: docs`: the architect.
+   - Platform-only work (`area: platform`): the architect.
    - `P0`, `P1` and platform-only work go to that stage's `to do`; any other `P2` or `P3` to its `backlog`. If the owner said to wait, use `on hold` and say so.
 
 ```
@@ -49,5 +50,5 @@ What we are deliberately not doing.
 
 ## Rules
 
-- Keep issues small. Split anything over about a day of work. Don't split a spec you kept as written: the architect does that if it's needed.
+- Keep issues small, but don't split one yourself: the architect splits an issue that's too big for one run.
 - Vision or principle changes, and anything involving money, legal, licensing, privacy or store policy, need the owner.

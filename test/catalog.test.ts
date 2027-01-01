@@ -13,6 +13,15 @@ describe("the real catalog", async () => {
   const stageIds = catalog.stages.map((stage) => stage.id);
   const roleIds = catalog.roles.map((role) => role.id);
 
+  it("gives every role a unique comment header", () => {
+    const headers = catalog.roles.map((role) => role.header);
+    assert.ok(
+      headers.every((header) => /^[A-Z][A-Za-z ]+$/.test(header)),
+      headers.join(", "),
+    );
+    assert.equal(new Set(headers).size, headers.length);
+  });
+
   it("gives every role a unique handle", () => {
     const handles = catalog.roles.map((role) => role.handle);
     assert.equal(new Set(handles).size, handles.length);
@@ -95,6 +104,7 @@ describe("loadCatalog", () => {
       {
         id: "solo",
         handle: "solo",
+        header: undefined,
         title: "soloist",
         reviews: undefined,
         builds: false,

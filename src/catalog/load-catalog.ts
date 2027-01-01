@@ -26,6 +26,7 @@ function toRole(id: string, raw: Raw): Role {
   return {
     id,
     handle: raw.handle,
+    header: raw.header,
     title: raw.title,
     reviews: raw.reviews,
     builds: raw.builds === true,

@@ -1,4 +1,4 @@
-import type { Actor, Stage, TransitionRule } from "../catalog/catalog.ts";
+import type { Actor, Requirement, Stage, TransitionRule } from "../catalog/catalog.ts";
 import type { Team } from "../team/team.ts";
 import { matchFrom, matchTo, parsePattern, type StatusPattern } from "./status-pattern.ts";
 import { formatStatus, type Status } from "./status.ts";
@@ -7,9 +7,13 @@ interface CompiledRule {
   readonly from: StatusPattern;
   readonly to: StatusPattern;
   readonly by: readonly string[];
+  readonly requires: readonly Requirement[];
 }
 
-export type Verdict = { readonly allowed: true } | { readonly allowed: false; readonly reason: string };
+/** An allowed move lists what it requires first (catalog/transitions.yml). */
+export type Verdict =
+  | { readonly allowed: true; readonly requires: readonly Requirement[] }
+  | { readonly allowed: false; readonly reason: string };
 
 /** Decides whether an actor may move an issue from one status to another (catalog/transitions.yml). */
 export class TransitionPolicy {
@@ -18,12 +22,20 @@ export class TransitionPolicy {
 
   constructor(team: Team, rules: readonly TransitionRule[]) {
     this.team = team;
-    this.rules = rules.map((rule) => ({ from: parsePattern(rule.from), to: parsePattern(rule.to), by: rule.by }));
+    this.rules = rules.map((rule) => ({
+      from: parsePattern(rule.from),
+      to: parsePattern(rule.to),
+      by: rule.by,
+      requires: rule.requires ?? [],
+    }));
   }
 
   check(current: Status | undefined, target: Status, actor: Actor): Verdict {
     const shape = this.rules.filter((rule) => this.fits(rule, current, target));
-    if (shape.some((rule) => rule.by.includes(actor) || rule.by.includes("any"))) return { allowed: true };
+    const allowing = shape.filter((rule) => rule.by.includes(actor) || rule.by.includes("any"));
+    // Where several rules allow the move, the one that asks least applies.
+    const easiest = allowing.sort((a, b) => a.requires.length - b.requires.length)[0];
+    if (easiest) return { allowed: true, requires: easiest.requires };
     const from = current ? `"${formatStatus(current)}"` : "no status";
     const move = `from ${from} to "${formatStatus(target)}"`;
     if (shape.length === 0) return { allowed: false, reason: `No rule allows a move ${move}.` };

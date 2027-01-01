@@ -4,6 +4,8 @@
 # next), ‹any› (any active role), ‹gate› (the role of a gated stage before ‹r›'s), or, on the "from" side only,
 # ‹gated› (‹r›, when its stage is gated in this repo).
 # by: who may make the change: engine, agent, resume, owner, platform, or any.
+# requires: what set-status checks first. reason: --reason "<why>", which it posts on the issue. open dependency:
+#   the issue's "Depends on:" line names an open issue, so the engine won't claim it again until that one closes.
 
 - { from: none, to: "pm: to do", by: [any] } # a new issue
 - { from: none, to: "‹any›: to do", by: [agent, owner] } # filed straight into a stage, e.g. an obvious bug
@@ -11,6 +13,7 @@
 - { from: "‹r›: backlog", to: "‹r›: to do", by: [engine, owner] } # room under the WIP limits
 - { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
 - { from: "‹r›: working", to: "‹r›: to do", by: [engine] } # failed run
+- { from: "‹r›: working", to: "‹r›: to do", by: [agent], requires: [reason, open dependency] } # waits on another issue
 - { from: "‹r›: working", to: "‹r›: asking owner", by: [agent] } # escalation
 - { from: "‹r›: to do", to: "‹gate›: asking owner", by: [engine] } # back to a gate the issue skipped
 - { from: "‹r›: to do", to: "‹r›: asking owner", by: [engine] } # too many unfinished runs
