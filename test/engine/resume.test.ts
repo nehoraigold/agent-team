@@ -69,7 +69,7 @@ describe("Resume on an issue", () => {
       number: 2,
       labels: ["designer: asking owner", "gate: design signed off"],
     });
-    await reply("app", github, { issue: 2, body: "Approved!" });
+    await reply("app", github, { issue: 2, body: "Approved" });
     assert.deepEqual(github.labelsOf(2), ["gate: design signed off", "architect: to do"]);
     const signOff = github.eventsOf(2).filter((event) => event.label === "gate: design signed off");
     assert.deepEqual(
@@ -80,7 +80,7 @@ describe("Resume on an issue", () => {
 
   it("signs off with changes, and sends it back to the designer to apply them", async () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["designer: asking owner"] });
-    await reply("app", github, { issue: 2, body: "Approved, but make it smaller" });
+    await reply("app", github, { issue: 2, body: "Approved\nBut make it smaller." });
     assert.deepEqual(github.labelsOf(2), ["gate: design signed off with changes", "designer: to do"]);
   });
 
@@ -93,9 +93,9 @@ describe("Resume on an issue", () => {
     assert.deepEqual(github.labelsOf(2), ["designer: to do"]);
   });
 
-  it("AC-3: signs off a flagged tech plan with changes when numbered answers end in approved", async () => {
+  it('signs off a flagged tech plan with changes when numbered answers follow "approved"', async () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
-    await reply("backend", github, { issue: 2, body: "1. A, 2. B, approved" });
+    await reply("backend", github, { issue: 2, body: "Approved\n1. A\n2. B" });
     assert.deepEqual(github.labelsOf(2), ["gate: tech plan signed off with changes", "architect: to do"]);
   });
 
@@ -118,7 +118,7 @@ describe("Resume on an issue", () => {
 
   it("AC-6: adds no gate label to numbered answers where the repo doesn't gate the tech plan", async () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
-    await reply("app", github, { issue: 2, body: "1. A, 2. B, approved" });
+    await reply("app", github, { issue: 2, body: "Approved\n1. A\n2. B" });
     assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
   });
 

@@ -594,7 +594,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 | `when-flagged` | The role decides. If its output includes an owner decision, it posts `Needs human` and sets `<role>: asking owner`, and the issue waits for `gate: <stage> signed off`. Otherwise it hands off. The engine can't tell a decision from a clarifying question, so **any** question the role asked the owner at that stage makes the issue need a sign-off before the next stage starts. |
 | `always` | Every issue waits for `gate: <stage> signed off` (or `gate: <stage> minor`, which the role may use for trivial changes, as with design today). |
 
-Sign-off comes from an owner's reply that starts by approving (`WORKFLOW.md` says which do), which `resume.yml` turns into the label, as it does for designs now. One question may list several numbered decisions, and any decision the signing reply doesn't answer takes the role's recommendation.
+Sign-off comes from an owner's reply whose first line is exactly "approved", which `resume.yml` turns into the label, as it does for designs now. One question may list several numbered decisions, and any decision the signing reply doesn't answer takes the role's recommendation.
 
 **Decision (adopted), backend:** `tech-plan: when-flagged` matches its CLAUDE.md ("routine implementation details don't need a question"). With `always`, the owner approves every plan, even for a one-line fix. It's one line in the backend's config, so it can change any time.
 
@@ -688,7 +688,7 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
 | 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` and `WORKFLOW.md` |
 | 11 | Who releases versions and moves pins (§9, §10, #40) | Only the owner, with local skills (§10). No bot opens pin PRs. | Reopen #9 (automatic releases) and #18 (pin PRs from a bot), and give the skills another way to ship |
-| 12 | Which replies sign off a gated stage (§8, #30) | Only one that starts by approving, after any option answers. After a comment on the last numbered answer, "approved" must start a new paragraph | Restore the old rule in `src/engine/reply.ts` |
+| 12 | Which replies sign off a gated stage (§8, #30) | Only one whose first line is exactly "approved" (any case, at most a period). Lines after it are the changes. Replaced #49's rule, which read many forms of "starts by approving", for one the owner can't get wrong and the engine can't misread | Change `src/engine/reply.ts` and "Owner sign-off: gates" in `WORKFLOW.md` |
 | 13 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

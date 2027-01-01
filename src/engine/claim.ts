@@ -75,8 +75,8 @@ export class Claim {
     await github.issues.comment(
       issue,
       `${header(AUTOMATION, "Needs human")} Do you approve the latest ${words} above? The issue reached ${stage.id} ` +
-        `without your sign-off, so it's back with the ${team.roleOf(gated).title}. Reply "Approved" (with any changes ` +
-        `to apply) to continue, or say what to change.`,
+        `without your sign-off, so it's back with the ${team.roleOf(gated).title}. To continue, reply with ` +
+        `"approved" on the first line, and any changes to apply on the lines below it. Any other reply says what to change.`,
     );
     return false;
   }
