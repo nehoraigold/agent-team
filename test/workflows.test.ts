@@ -74,6 +74,16 @@ describe("agent-team's engine workflows", () => {
     assert.ok(called.length >= 5);
   });
 
+  it("run Claude only in _agent.yml, the one place with trusted instructions and the engine's checks", () => {
+    const runsClaude = [...workflows, ...templates].filter((workflow) =>
+      workflow.text.includes("anthropics/claude-code-action@"),
+    );
+    assert.deepEqual(
+      runsClaude.map((workflow) => workflow.file),
+      ["_agent.yml"],
+    );
+  });
+
   it("hand the Claude token only to claude-code-action, and to the check that it was passed", () => {
     for (const step of steps.filter((s) => JSON.stringify(s).includes("CLAUDE_CODE_OAUTH_TOKEN"))) {
       const isAgent = step.uses?.startsWith("anthropics/claude-code-action@");
