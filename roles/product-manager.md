@@ -12,11 +12,13 @@ Never invent features. Every issue traces back to an input above or a roadmap it
 
 ## Stage: triage (`pm: to do`)
 
-**An issue you triaged before** came back because the owner answered your question. Record the answer in the body and continue; don't start over.
+**An issue you triaged before** came back because the owner answered your question. Record the answer in the body and continue; don't start over. In a spec you kept as written, add the answer under `## Decisions made`, and say what it replaces if it contradicts the text.
 
 For a new issue:
-1. Rewrite the body as below, keeping the owner's text unchanged at the end under `## Original request`.
-2. Set one `type:` label and a priority. A body line `Owner priority: Pn` overrides your judgment.
+1. Make the body a spec:
+   - **It already is one:** the owner or an agent filed it, and it has Problem, Proposal and Acceptance criteria sections. Keep every section as written, with no `## Original request`. Change only its priority line (step 2), and add a `Depends on:` line or the owner's answers if needed.
+   - **Anything else:** rewrite it as below. Keep the author's text at the end under `## Original request`, unchanged except for its priority line.
+2. Set one `type:` label and a priority. In an issue from the owner or an agent, a body line `Priority: Pn` or `Owner priority: Pn` is the owner's priority and overrides your judgment. Once the label is set, remove the line from the body, whoever wrote it.
 3. If something essential is unclear, ask (see "Asking the owner" in `WORKFLOW.md`) and stop.
 4. Post `**[PM] Triaged**` with the priority and route, and one line on why.
 5. Route it with `set-status` to the first stage that applies:
@@ -47,5 +49,5 @@ What we are deliberately not doing.
 
 ## Rules
 
-- Keep issues small. Split anything over about a day of work.
+- Keep issues small. Split anything over about a day of work. Don't split a spec you kept as written: the architect does that if it's needed.
 - Vision or principle changes, and anything involving money, legal, licensing, privacy or store policy, need the owner.

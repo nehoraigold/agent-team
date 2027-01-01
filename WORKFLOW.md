@@ -30,7 +30,7 @@ pm ─▶ designer (if the repo has design on and the change has UI) ─▶ arch
 
 | Stage | Role | Output, as an issue comment | Then |
 |---|---|---|---|
-| triage | PM | The issue rewritten as a spec, with a type and a priority; the owner's text kept | the first stage that applies |
+| triage | PM | The issue as a spec (rewritten unless it already is one), with a type and a priority; the owner's text kept | the first stage that applies |
 | design | designer | Flow, states, layout, tokens, accessibility, mockups | the architect, once the owner signs it off |
 | tech plan | architect | Interfaces, components, wiring, risks, platform work | QA (after the owner's sign-off, if the repo gates tech plans) |
 | test plan | QA | Numbered acceptance cases in Given/When/Then form | the developer |
