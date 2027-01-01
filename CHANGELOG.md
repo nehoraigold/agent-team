@@ -11,3 +11,4 @@ The first contract version. Nothing to change yet: no repo calls agent-team.
 - The status and label protocol, with `bin/set-status` for agents.
 - One `Needs human` comment may ask several numbered decisions. To sign off a gated stage, reply with your answers and "approved", such as `1. A, 2. B, approved`. A decision you don't answer takes its recommendation (#2).
 - Triage keeps the body of an issue from the owner or an agent that's already a spec (Problem, Proposal, Acceptance criteria) instead of rewriting it. It sets the priority label from a `Priority: Pn` or `Owner priority: Pn` line, and removes the line. Calling repos change nothing beyond moving their pin (#3).
+- A run whose agent never started, such as when the Claude GitHub App isn't installed, no longer counts as an unfinished run or retries at once. The run log names the setup to check, and the issue waits in `to do` for a later pipeline run. Calling repos change nothing (#13).
