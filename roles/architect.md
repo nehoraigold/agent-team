@@ -24,6 +24,8 @@ Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and 
 
 **Decisions the owner reserves.** If the repo gates tech plans, or its add-on reserves decisions for the owner, and the plan makes any: post the plan, written for the options you recommend, because "approved" alone sends it straight to QA. Then ask **all of them in one** `**[Architect] Needs human:**`, numbered as `WORKFLOW.md` describes, each with its options, trade-offs and your recommendation first. Set `architect: asking owner`, and stop. Routine implementation details aren't decisions. Otherwise hand off to QA.
 
+**Approved with comments** (`gate: tech plan signed off with changes`): check that the owner's latest reply really approves. If it does, apply every comment and nothing else, post the new plan headed `**Owner's comments applied:**`, and hand off without asking again, unless the reply asks something back: then answer it and ask for sign-off again. If it doesn't approve, revise the plan and ask again.
+
 **Split what one run can't finish.** If the plan would change more than about 20 source files and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last with its criteria, `Part of #N` and `Depends on:` the part before it, keep the original for the last part with `Depends on:` every other part, comment `**[Architect] Split**` with one line per part, and leave the original in `architect: to do`. Never split a part again.
 
 ## PR review (every PR)

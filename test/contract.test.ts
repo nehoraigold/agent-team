@@ -6,7 +6,7 @@ import { parse } from "yaml";
 import { loadConfig } from "../src/config/load-config.ts";
 import { ENTRY_POINTS, fixConflictsTitle } from "../src/protocol/protocol.ts";
 import { assertGolden } from "./support/golden.ts";
-import { ROOT, SCHEMA, textSource } from "./support/team.ts";
+import { ROOT, SCHEMA, realCatalog, textSource } from "./support/team.ts";
 import {
   TEMPLATES,
   WORKFLOWS,
@@ -161,6 +161,19 @@ describe("the /open-issue skill", () => {
     const unexpected = frontmatter["allowed-tools"].split(/,\s*/).filter((tool: string) => !READ_ONLY.includes(tool));
     assert.deepEqual(unexpected, []);
   });
+});
+
+// The engine reads only how a reply starts, so the role's own check is the last one before a handoff (#30).
+describe("the roles with a gated stage", async () => {
+  const gated = (await realCatalog()).stages.filter((stage) => stage.gate);
+
+  it("exist", () => assert.ok(gated.length > 0));
+
+  for (const { roleId } of gated)
+    it(`AC-12: roles/${roleId}.md says to check that the owner's reply approves`, async () => {
+      const role = await readFile(join(ROOT, "roles", `${roleId}.md`), "utf8");
+      assert.match(role, /check that the owner's latest reply really approves/);
+    });
 });
 
 it("matches the reviewed list of interfaces: every public workflow, and every entry point's triggers", () => {

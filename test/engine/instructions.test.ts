@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { LoadInstructions } from "../../src/engine/instructions.ts";
 import { ROOT } from "../../src/root.ts";
-import { teamFor } from "../support/team.ts";
+import { CONFIGS, teamFor } from "../support/team.ts";
 
 const files = (entries: Record<string, string>) => ({ read: async (path: string) => entries[path] });
 
@@ -52,9 +52,10 @@ describe("base roles", async () => {
 
   it("name only statuses and labels the protocol has", async () => {
     const known = /`((?:pm|designer|architect|qa|developer|platform|review|gate|type|area): [^`]+)`/g;
-    const team = await teamFor("app");
     const { desiredLabels } = await import("../../src/labels/desired-labels.ts");
-    const labels = new Set(desiredLabels(team).map((label) => label.name));
+    // No single config has every label: each gate's labels exist only where its stage is gated.
+    const teams = await Promise.all(CONFIGS.map(teamFor));
+    const labels = new Set(teams.flatMap((team) => desiredLabels(team).map((label) => label.name)));
     const texts = await Promise.all(
       [...catalog.roles.filter((role) => !role.local).map((role) => `roles/${role.id}.md`), "WORKFLOW.md"].map((path) =>
         readFile(join(ROOT, path), "utf8"),

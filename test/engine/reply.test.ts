@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { classifyReply } from "../../src/engine/reply.ts";
+import { classifyReply, type ReplyKind } from "../../src/engine/reply.ts";
+import { REPLY_ON_17 } from "../support/owner-replies.ts";
 
 describe("classifyReply", () => {
   const cases: [string, string][] = [
@@ -48,4 +49,60 @@ describe("classifyReply", () => {
   for (const reply of unsignedAnswers)
     it(`AC-2: doesn't sign off on the numbered answer ${JSON.stringify(reply)}`, () =>
       assert.equal(classifyReply(reply), "other"));
+});
+
+describe("classifyReply approves only a reply that starts by approving (#30)", () => {
+  function reads(acceptanceCase: string, kind: ReplyKind, replies: readonly string[]) {
+    for (const reply of replies)
+      it(`${acceptanceCase}: reads ${JSON.stringify(reply)} as ${kind}`, () =>
+        assert.equal(classifyReply(reply), kind));
+  }
+
+  it("AC-1: reads the owner's reply on #17 as other", () => assert.equal(classifyReply(REPLY_ON_17), "other"));
+
+  reads("AC-5", "other", [
+    "Rework this. Release only once the release PR is approved.",
+    "Please get the design approved first",
+    "Looks good, approved",
+    "OK, approved",
+    "**Approved**",
+    "> Do you approve this plan?\n\nApproved",
+    "No\nApproved",
+    "A, but not approved",
+  ]);
+
+  reads("AC-6", "approved", ["\n\nApproved\n\n"]);
+  reads("AC-6", "approved with changes", [
+    "I approve",
+    "I approved",
+    "option B, approved",
+    "yes, approved",
+    "Approved 👍",
+    "Approved. 1. A, but smaller, 2. B",
+  ]);
+
+  reads("AC-7", "approved with changes", [
+    "1. A - but configurable\n2. A\nApproved",
+    "1. A, but rename it, 2. B, approved",
+    "1. A\n2. B, but smaller\n\nApproved",
+    "1. A\r\n2. B, but smaller\r\n\r\nApproved",
+    "1. A\n2. B, but smaller\n   \nApproved",
+    "1. No, keep it\n\nApproved",
+    "1) A, 2) B, approved",
+  ]);
+
+  reads("AC-8", "approved with changes", ["1. A, but ship it in 1.2.0, 2. B, approved"]);
+
+  reads("AC-9", "other", [
+    "1. A\n2. B, but smaller\nApproved",
+    "1. A\n2. B, but smaller\n\nAnd rename it\n\nApproved",
+    "1. A, 2. B, but smaller, approved",
+    "1. A, 2. B, once that PR is approved, tag it",
+    "1. A\n2. B, but I have not\napproved this",
+    "1. A, 2. No, approved",
+    "1. Rework this, 2. B, approved",
+    "1. I don't want this\n2. B\n\nApproved",
+  ]);
+
+  reads("AC-10", "other", [" \n\t ", "👍", "1.", "1. A, 2."]);
 });
