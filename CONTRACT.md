@@ -77,20 +77,26 @@ CLAUDE.md, docs/   ◀── repo rules ─────────────�
 
 ### 4.1 Layout of agent-team
 
+✅ marks what's built. The rest follows once the open decisions are settled.
+
 ```
 .github/workflows/            # GitHub requires reusable workflows here
   pipeline.yml  review.yml  routine.yml  resume.yml        # public
   on-merge.yml  fix-conflicts.yml  issue-closed.yml  mention.yml
   _team.yml  _agent.yml  _find-conflicts.yml               # internal
-  ci.yml                      # agent-team's own CI
+  ci.yml                      # ✅ agent-team's own CI
 actions/                      # composite actions used by the engine
-scripts/                      # claim, route, wip … each with tests
-catalog/roles.yml  catalog/stages.yml
+bin/                          # ✅ set-status, sync-labels: what workflows and agents call
+src/                          # ✅ the logic, in TypeScript, behind interfaces
+test/                         # ✅ hermetic tests, golden files, fixtures, a fake gh
+catalog/                      # ✅ roles.yml, stages.yml, transitions.yml, labels.yml
 roles/<role>.md               # base roles
-schema/config.v1.json
+schema/config.v1.json         # ✅
 WORKFLOW.md  CONTRACT.md  CHANGELOG.md
 templates/                    # entry points and config to start a new calling repo
 ```
+
+**Logic lives in TypeScript, not in YAML or shell.** A workflow step only calls a `bin/` command. That keeps the workflows thin, and puts every decision where a test can reach it (§12).
 
 ### 4.2 Loading agent-team at the pinned commit
 
@@ -174,57 +180,20 @@ design:
 
 ### 5.4 Catalog (agent-team): roles and stages
 
-Roles and stages are data. Each public workflow builds its jobs from the catalog plus the config, so adding a stage changes no workflow.
+Roles and stages are data. Each public workflow builds its jobs from the catalog plus the config, so adding a stage changes no workflow. The files themselves are the reference, each commented at the top:
 
-```yaml
-# catalog/stages.yml: order is pipeline order
-# Status labels ("<handle>: to do", "<handle>: working", …) use the stage's role handle from roles.yml (§5.8).
-- id: triage
-  role: product-manager
-  next: [design, tech-plan, develop]
-  task: Triage the issue above, then hand off.
-- id: design
-  role: designer
-  optional: true                 # the only kind of change a calling repo can make in v1
-  gate: design                   # the owner signs off before the next stage
-  next: [tech-plan]
-  task: Write or revise the design spec for the issue above …
-- id: tech-plan
-  role: architect
-  gate: config                   # the calling repo sets it under gates.tech-plan
-  next: [test-plan]
-  task: Write the tech plan for the issue above, then hand off.
-- id: test-plan
-  role: qa-engineer
-  next: [develop]
-  task: Write the acceptance test plan for the issue above, then hand off.
-- id: develop
-  role: developer
-  wip_limit: 3
-  next: [platform]               # or "in review" when the PR opens
-  task: Implement the issue above and open a pull request.
-- id: platform
-  role: platform-engineer
-  local: true                    # run by the owner through /platform, never in CI
-  next: []
-  task: Apply the platform part of the issue above and open the PR.
-```
+| File | Defines |
+|---|---|
+| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels and comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
+| [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, and its `gate` (`always`, or `config` for the calling repo to decide) |
+| [`catalog/transitions.yml`](catalog/transitions.yml) | Every status change allowed, and who may make it (§5.8) |
+| [`catalog/labels.yml`](catalog/labels.yml) | Each label group's colors and description templates |
 
-```yaml
-# catalog/roles.yml: handle is the short name in status labels, review labels and comment prefixes
-product-manager:   { handle: pm,        model: claude-sonnet-5-6, max_turns: 40,  timeout: 30, setup: false, routine: "Do your daily grooming." }
-designer:          { handle: designer,  model: claude-sonnet-5-6, max_turns: 100, timeout: 30, setup: true,  reviews: true }
-architect:         { handle: architect, model: claude-opus-5-6,   max_turns: 80,  timeout: 30, setup: true,  reviews: true, routine: "Do your weekly sweep of main." }
-qa-engineer:       { handle: qa,        model: claude-sonnet-5-6, max_turns: 60,  timeout: 30, setup: true,  reviews: true, routine: "Do your nightly run on main." }
-developer:         { handle: developer, model: claude-opus-5-6,   max_turns: 300, timeout: 90, setup: true }
-platform-engineer: { handle: platform,  local: true }   # runs on the owner's machine through /platform, never in CI
-coordinator:       { handle: coordinator, model: claude-sonnet-5-6, max_turns: 80, timeout: 30, setup: false, routine: "Do your daily run and post the digest." }
-base_tools: "Read,Edit,Write,Glob,Grep,Bash(gh:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(.agent-team/bin/set-status:*)"
-```
+**Rules the tests enforce on the catalog:** every handle is unique, no role owns two stages, every `next` names a later stage that exists, and every transition pattern and actor is valid.
 
 A role is active when a stage that uses it is on, or when it has a routine. A switched-off stage takes its role's reviews and labels with it, so the backend has no designer, no `designer: *` statuses and no `review: designer approved`.
 
-**Room to grow:** the schema reserves `roles:` and `stages:` keys with custom entries (a repo's own role, or a stage inserted after another). v1 rejects them with "custom roles and stages are not supported yet". Supporting them later adds a new kind of entry and changes no existing one.
+**Room to grow:** the schema reserves a `roles:` key, and `stages:` accepts only the catalog's optional stages, so custom roles and stages are rejected today. Supporting them later adds a new kind of entry and changes no existing one.
 
 ### 5.5 Setup interface: `.github/agent-team/setup/action.yml`
 
@@ -301,11 +270,12 @@ Labels with spaces need quotes in GitHub search, for example `label:"developer: 
 
 #### Changing status: `set-status`
 
-Agents and the engine change status **only** through one agent-team script, `.agent-team/bin/set-status <issue> "<status>"`. Agents get it as an allowed tool.
+Agents and the engine change status **only** through one agent-team command, `.agent-team/bin/set-status <issue> "<status>"`. Agents get it as an allowed tool. Who is acting comes from the `AGENT_TEAM_ACTOR` environment variable (default `agent`), which the engine sets for its own steps. It isn't a flag, so an agent's allowed command can't claim to be the engine.
 
 - **One place for the rules:** the allowed transitions are catalog data (below), so the script checks each change against them. An agent can't skip a stage, and an issue never ends up with two statuses or none.
 - **Atomic:** it replaces the old status with the new one in a single request, so the status is never missing between two edits.
 - **Gates stay inline:** a status change toward a stage after a gate still needs the gate label. The engine's inline check refuses to start that stage without it, as it does for designs now.
+- **Not a security boundary:** agents also have `gh`, so one could edit labels directly. `set-status` keeps honest work correct. The guardrails in §7 stop dishonest work.
 
 A sweep in `pipeline.yml` reports any open issue whose status labels break "exactly one" and fixes what it safely can. The coordinator's digest lists the rest.
 
@@ -368,23 +338,16 @@ stateDiagram-v2
 
 #### Transitions as data
 
+[`catalog/transitions.yml`](catalog/transitions.yml) lists every allowed change as a `from`, a `to` and who may make it (`by`). Patterns use `‹r›` for the current status's role, `‹next›` for a role whose stage may come next, and `‹any›` for any active role. For example:
+
 ```yaml
-# catalog/transitions.yml: the only status changes set-status allows.
-# ‹r› is a role's handle; ‹next› is the handle of a role whose stage may come next (stages.yml).
-- { from: "‹r›: to do",         to: "‹r›: working",      by: engine }    # claim
-- { from: "‹r›: backlog",       to: "‹r›: to do",        by: engine }    # room under the WIP limits
-- { from: "‹r›: working",       to: "‹r›: to do",        by: engine }    # failed run
-- { from: "‹r›: working",       to: "‹r›: asking owner", by: agent }     # escalation
-- { from: "‹r›: asking owner",  to: "‹r›: to do",        by: resume }    # the owner answered
-- { from: "‹r›: working",       to: "‹next›: to do",     by: agent }     # handoff, never to backlog
-- { from: "pm: working",        to: "‹next›: backlog",   by: agent }     # triage of a new P2 or P3
-- { from: "developer: working", to: "in review",         by: agent }     # PR opened
-- { from: "developer: working", to: "platform: to do",   by: agent }     # patch posted for the platform engineer
-- { from: "platform: working",  to: "in review",         by: platform }  # platform PR opened
-- { from: "*",                  to: "on hold",           by: owner }
-- { from: "*",                  to: "‹r›: blocked",      by: agent }
-- { from: "‹r›: blocked",       to: "‹r›: to do",        by: owner }
+- { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
+- { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff, never to backlog
+- { from: "pm: working", to: "‹next›: backlog", by: [agent] } # triage of a new P2 or P3
+- { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }
 ```
+
+**The readable, complete list.** `test/golden/transitions.<repo>.txt` spells out every move the rules allow, one per line, for a repo like the app, one like the backend, and a minimal one. For example: `architect: working → qa: to do  (agent)`. The tests compare the rules against it, so any rule change shows up in the PR as a diff of plain-English moves. `test/golden/labels.<repo>.txt` does the same for every label, with its color and description.
 
 Each stage in `stages.yml` lists its possible `next` stages, for example triage → design, tech plan or develop. A switched-off stage is removed from every `next`, so the backend's triage can't send anything to the designer.
 
@@ -672,8 +635,30 @@ Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into 
 
 ## 12. agent-team's own engineering
 
-- **CI:** `actionlint`, `shellcheck`, schema validation of the templates and of every config example in this document, and unit tests for scripts and stage planning (catalog + config + event → stages).
-- **An end-to-end check:** a sandbox calling repo, whose pipeline runs against a release candidate before it's tagged.
+### Testing without Claude
+
+An agent's *judgment* can only be tested by running it, which spends tokens. Everything *around* the agent is deterministic, and that's where a broken guardrail or lost issue would come from. So the design keeps the two apart, and tests the deterministic part hermetically: no network, no GitHub, no Claude.
+
+| Layer | What's tested | How |
+|---|---|---|
+| **Rules** (catalog) | Catalog invariants; every transition and label for each kind of repo | Unit tests on the real catalog files. Golden files list **every** (status, target, actor) combination: 3,780 for a repo like the backend and 5,280 for one like the app, all checked. |
+| **Logic** (`src/`) | Status parsing, transition policy, label generation, config validation, the use cases | Unit tests, with in-memory fakes for the `IssueLabels` and `RepoLabels` interfaces |
+| **Adapters** (`gh`, `git`) | The exact `gh api` calls and request bodies; reading the config from `origin/<default>`, never the checkout | A fake `gh` function; a throwaway git repo whose checkout was changed to differ from `origin/main` |
+| **Commands** (`bin/`) | What an agent or workflow really runs: arguments, exit codes, output | End-to-end runs of the real scripts, with a fake `gh` program first on `PATH` that keeps issues and labels in a JSON file |
+| **Workflows** | Guardrails on every workflow file: SHA pins, top-level `permissions:`, no persisted credentials, no `${{ github.event.* }}` in `run:`, a timeout on every job | Static tests that parse each YAML file |
+
+**The rule that makes this work:** a workflow step holds no logic. It calls a `bin/` command, so each decision a workflow makes has a unit test.
+
+**Coverage:** 100% of lines, branches, functions and statements in `src/`, enforced in CI by `c8`, including code that runs in child processes. Interface-only files are checked to stay free of runtime code.
+
+**What's left, and how it's covered:**
+- **Agent judgment** (did the architect write a good plan?): the owner's review, as today. A later option is a small, opt-in, token-spending smoke suite against a sandbox repo, run by hand before a release.
+- **GitHub's real behavior** (that the API matches what the fake `gh` assumes): a sandbox calling repo, whose pipeline runs against a release candidate before it's tagged.
+
+### The rest
+
+- **CI:** `npm run check`: Prettier, TypeScript, and every test with coverage. `actionlint` joins it once real workflows exist.
+- **Changing a rule:** edit the catalog, run `UPDATE_GOLDEN=1 npm test`, and read the golden diff. It's the plain-English record of what changed.
 - **Who changes it:** only the owner merges. The platform engineer works on it locally, and no agent runs on agent-team itself in v1.
 
 ## 13. Open decisions

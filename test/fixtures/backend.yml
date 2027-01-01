@@ -1,0 +1,11 @@
+# Like scaredy-cat-backend: no UI, and the owner signs off tech plans that make a decision.
+version: 1
+stages:
+  design: false
+gates:
+  tech-plan: when-flagged
+intake:
+  authors: owner
+ci:
+  workflow: ci.yml
+tools: ["Bash(npm ci)", "Bash(npm run check)"]

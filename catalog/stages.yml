@@ -1,0 +1,45 @@
+# The pipeline, in order. Each stage belongs to one role, and no role owns two stages,
+# so a status label ("<handle>: <state>") always names exactly one stage.
+# doing: completes "The <title> is …" in the working label's description.
+# next: the stages a handoff may go to. A switched-off stage is dropped from every next.
+# gate: always (the owner signs off every issue) or config (the calling repo's gates.<id> decides).
+
+- id: triage
+  role: product-manager
+  doing: triaging it
+  next: [design, tech-plan, develop]
+  task: Triage the issue above, then hand off.
+
+- id: design
+  role: designer
+  optional: true
+  gate: always
+  doing: designing it
+  next: [tech-plan]
+  task: Write or revise the design spec for the issue above, then ask the owner to approve it, or hand off if it's a minor change.
+
+- id: tech-plan
+  role: architect
+  gate: config
+  doing: writing the tech plan
+  next: [test-plan]
+  task: Write the tech plan for the issue above, then hand off.
+
+- id: test-plan
+  role: qa-engineer
+  doing: writing the test plan
+  next: [develop]
+  task: Write the acceptance test plan for the issue above, then hand off.
+
+- id: develop
+  role: developer
+  wip_limit: 3
+  doing: building it
+  next: [platform]
+  task: Implement the issue above and open a pull request.
+
+- id: platform
+  role: platform-engineer
+  doing: making the platform change
+  next: []
+  task: Apply the platform part of the issue above and open the PR.

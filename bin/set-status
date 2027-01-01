@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Runs src/cli/set-status.ts with the Node that agent-team pins. See CONTRACT.md §5.8.
+exec node "${BASH_SOURCE[0]%/*}/../src/cli/set-status.ts" "$@"

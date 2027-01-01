@@ -1,0 +1,61 @@
+import type { Catalog, Role, Stage } from "../catalog/catalog.ts";
+import type { TeamConfig } from "../config/team-config.ts";
+
+export class CatalogError extends Error {}
+
+/** The catalog as one calling repo uses it: only its active stages and roles. */
+export class Team {
+  readonly catalog: Catalog;
+  readonly config: TeamConfig;
+  readonly stages: readonly Stage[];
+
+  constructor(catalog: Catalog, config: TeamConfig) {
+    this.catalog = catalog;
+    this.config = config;
+    this.stages = catalog.stages.filter((stage) => !stage.optional || this.isSwitchedOn(stage.id));
+  }
+
+  /** Roles that hold issues: each active stage's role, in pipeline order. */
+  get stageRoles(): readonly Role[] {
+    return this.stages.map((stage) => this.roleById(stage.roleId));
+  }
+
+  get reviewers(): readonly Role[] {
+    const active = new Set(this.stageRoles.map((role) => role.id));
+    return this.catalog.roles.filter((role) => role.reviews && active.has(role.id));
+  }
+
+  /** Stages the owner signs off, whether always or because the repo's config gates them. */
+  get gatedStages(): readonly Stage[] {
+    return this.stages.filter((stage) => stage.gate === "always" || (stage.gate === "config" && this.gateIsOn(stage)));
+  }
+
+  stageOf(handle: string): Stage | undefined {
+    return this.stages.find((stage) => this.roleById(stage.roleId).handle === handle);
+  }
+
+  roleOf(stage: Stage): Role {
+    return this.roleById(stage.roleId);
+  }
+
+  /** Handles of the roles a handoff from this handle's stage may go to. */
+  nextHandles(handle: string): readonly string[] {
+    const next = this.stageOf(handle)?.next ?? [];
+    return this.stages.filter((stage) => next.includes(stage.id)).map((stage) => this.roleOf(stage).handle);
+  }
+
+  private isSwitchedOn(stageId: string): boolean {
+    return (this.config.stages as Record<string, boolean> | undefined)?.[stageId] === true;
+  }
+
+  private gateIsOn(stage: Stage): boolean {
+    const mode = (this.config.gates as Record<string, string> | undefined)?.[stage.id] ?? "off";
+    return mode !== "off";
+  }
+
+  private roleById(id: string): Role {
+    const role = this.catalog.roles.find((candidate) => candidate.id === id);
+    if (!role) throw new CatalogError(`No role "${id}" in the catalog.`);
+    return role;
+  }
+}
