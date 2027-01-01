@@ -152,6 +152,18 @@ describe("engine PR steps", () => {
     assert.equal((await runEngine(["check-paths", "developer", "10"], { github })).code, 0);
   });
 
+  it("require-token passes only when the entry point passed the token, and says how to set it", async () => {
+    assert.equal((await runEngine(["require-token"], { env: { HAS_TOKEN: "true" } })).code, 0);
+    for (const env of [{ HAS_TOKEN: "false" }, {}]) {
+      const { code, io } = await runEngine(["require-token"], { env });
+      assert.equal(code, 1);
+      assert.deepEqual(io.errors, [
+        "::error::The entry point didn't pass CLAUDE_CODE_OAUTH_TOKEN. Set it with: gh secret set CLAUDE_CODE_OAUTH_TOKEN",
+      ]);
+    }
+    assert.deepEqual((await runEngine(["require-token", "extra"])).io.errors, ["Usage: engine require-token"]);
+  });
+
   it("check-verdict passes only when the reviewer's structured output approves, whatever the labels say", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: qa approved"] });
     const check = (env: Record<string, string>) => runEngine(["check-verdict", "qa-engineer", "9"], { github, env });
