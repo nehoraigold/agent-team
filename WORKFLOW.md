@@ -50,17 +50,19 @@ Ask instead of guessing whenever requirements are unclear or contradict each oth
 
 Post `**[Role] Needs human:**` with **one specific question** and the options you see, your recommendation first. Then run `set-status <N> "<your role>: asking owner"` and stop. The owner's reply moves the issue back to your `to do`, and the next run continues from the answer.
 
+**Several decisions go in one comment.** Number them, each in 3 lines or fewer, with lettered options and your recommendation as A, so the owner can reply `1. A, 2. B`. Anything that isn't a decision, such as an unclear requirement, stays one question per comment. If the reply leaves a decision open, ask only that one again, unless the reply signs off a gate (below).
+
 A comment that starts with a `**[Role]` header is never the owner's answer, even from their account.
 
 ## Owner sign-off: gates
 
 A **gated stage** waits for the owner's approval before the next stage starts. Design is always gated. A repo may also gate the tech plan (`when-flagged`: only when the plan makes a decision the owner reserves; `always`: every plan).
 
-1. The role posts its output, then `**[Role] Needs human:** Do you approve this <design or plan>?` with what needs deciding in 3 lines or fewer, and sets `<role>: asking owner`.
+1. The role posts its output, written for its recommended options, then `**[Role] Needs human:** Do you approve this <design or plan>?` with what needs deciding in 3 lines or fewer, or as a numbered list if there are several decisions. It sets `<role>: asking owner`. A list ends with: `To sign off, reply with your answers and "approved", such as "1. A, 2. B, approved". A decision you don't answer takes its recommendation.`
 2. The owner replies:
-   - **"Approved" alone:** the automation adds `gate: <stage> signed off` and moves the issue to the next stage.
-   - **Approved with comments** ("Approved, but smaller"): the automation adds `gate: <stage> signed off with changes`, and the issue comes back to the role, which applies every comment, posts the new version headed with `**Owner's comments applied:**`, and hands off without asking again.
-   - **Anything else:** the role revises and asks again.
+   - **"Approved" alone** accepts every recommendation: the automation adds `gate: <stage> signed off` and moves the issue to the next stage.
+   - **Approved with comments** ("Approved, but smaller" or "1. A, 2. B, approved"): the automation adds `gate: <stage> signed off with changes`, and the issue comes back to the role, which applies every comment, posts the new version headed with `**Owner's comments applied:**`, and hands off without asking again. A decision the reply doesn't answer takes its recommendation. If the reply asks something back about a decision, that decision is still open: answer it and ask for sign-off again.
+   - **Anything else,** including answers without "approved": the role revises and asks again.
 3. **A minor change** (designer only: a change of color, spacing or copy to something that exists) needs no approval: end the spec with `**Minor change:** <why>`, add `gate: design minor`, and hand off.
 
 **Never add or remove `gate: … signed off` labels.** The automation adds them from the owner's replies, and ignores them from anyone else. The automation won't start a later stage on an issue that went through a gated stage without a sign-off since. It sends such an issue back to the owner.

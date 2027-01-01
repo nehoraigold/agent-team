@@ -31,4 +31,21 @@ describe("classifyReply", () => {
   ];
   for (const [reply, kind] of cases)
     it(`reads ${JSON.stringify(reply)} as ${kind}`, () => assert.equal(classifyReply(reply), kind));
+
+  const signingAnswers = [
+    "1. A, 2. B, approved",
+    "1. A\n2. B\n\nApproved",
+    "1. A\r\n2. B\r\n\r\nApproved",
+    "1. B, not A\n2. A\n\napproved",
+    "2. B, approved",
+    "1. Approved",
+  ];
+  for (const reply of signingAnswers)
+    it(`AC-1: signs off with changes on the numbered answer ${JSON.stringify(reply)}`, () =>
+      assert.equal(classifyReply(reply), "approved with changes"));
+
+  const unsignedAnswers = ["1. A, 2. B", "1. A, 2. B, not approved", "1. A\n2. B\n\nnot yet approved"];
+  for (const reply of unsignedAnswers)
+    it(`AC-2: doesn't sign off on the numbered answer ${JSON.stringify(reply)}`, () =>
+      assert.equal(classifyReply(reply), "other"));
 });
