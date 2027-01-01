@@ -83,6 +83,12 @@ describe("agent-team's engine workflows", () => {
     assert.doesNotMatch(engineFile.text, /CLAUDE_CODE_OAUTH_TOKEN/);
   });
 
+  it("give the token check only whether the token is set, never the token itself", () => {
+    const check = steps.filter((step) => step.name === "Require the Claude token");
+    assert.equal(check.length, 1);
+    assert.deepEqual(check[0]!.env, { HAS_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}" });
+  });
+
   it("name the agents' and the engine's accounts exactly as catalog/trust.yml does", () => {
     const bots = new Set(
       [...engine, ...templates].flatMap((w) => [...w.text.matchAll(/'([\w-]+\[bot\])'/g)].map((m) => m[1]!)),
