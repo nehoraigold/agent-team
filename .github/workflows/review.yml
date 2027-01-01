@@ -1,0 +1,63 @@
+name: Review
+
+# Public. Each new commit on a PR runs its reviewers in parallel, each clearing its own earlier approval first.
+# require-reviews is the check branch protection requires, so an unreviewed commit never looks green.
+# Interface (CONTRACT.md §5.2): no inputs; one secret; the agent permissions.
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  team:
+    if: ${{ !github.event.pull_request.draft }}
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: review
+
+  reviewer:
+    needs: team
+    if: fromJSON(needs.team.outputs.plan).reviewers[0] != null
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.team.outputs.plan).reviewers }}
+    uses: ./.github/workflows/_agent.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+      actions: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      role: ${{ matrix.job.role }}
+      pr: ${{ fromJSON(needs.team.outputs.plan).pr }}
+      review: true
+      cancel_in_progress: true
+      task: Review PR #${{ fromJSON(needs.team.outputs.plan).pr }} as your role file describes under "PR review".
+
+  # GitHub counts a skipped job as passed, so this runs whatever happened to the reviewers.
+  require-reviews:
+    needs: [team, reviewer]
+    if: ${{ always() && needs.team.result == 'success' }}
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: require-reviews
+      args: '["${{ fromJSON(needs.team.outputs.plan).pr }}", "${{ needs.reviewer.result }}"]'

@@ -1,0 +1,128 @@
+# Team rules
+
+These rules are the same in every repo the team works on. agent-team serves them at the pinned commit, and they win wherever a repo's `CLAUDE.md` or role add-on contradicts them. Agents coordinate only through GitHub issues, PRs, labels and comments. Each agent starts with no memory, so everything the next one needs must be written in the issue or PR.
+
+## Where an issue is: its status
+
+Every open issue has **exactly one** status label. It names the role that holds the issue and what that role is doing:
+
+| State | Meaning |
+|---|---|
+| `<role>: backlog` | Waits until there's room under the WIP limits. Only triage sends an issue here. |
+| `<role>: to do` | The role picks it up, in priority order, once its `Depends on:` issues are closed. |
+| `<role>: working` | The role's agent is working on it now. |
+| `<role>: asking owner` | The role asked the owner, and waits for the answer. |
+| `<role>: blocked` | Waits on something outside the repo. Only a human clears it. |
+| `on hold` | The owner said to wait. The automation leaves it alone. |
+| `in review` | Its PR is open. The issue closes when the PR merges. |
+
+The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos with a UI), `architect` (tech plan), `qa` (test plan), `developer` (build), and `platform` (the platform engineer, run by the owner on their own machine).
+
+**Change a status only with `.agent-team/bin/set-status <issue> "<status>"`.** It swaps the old status for the new one in one request, and refuses a move the rules don't allow, such as skipping a stage. Never add or remove a status label any other way.
+
+What an issue *is* lives in other labels: `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs` or `type: idea`; a priority, `P0` (broken or unsafe) to `P3` (nice to have); and `area: platform` when the whole change is under `.github/` or `.claude/`.
+
+## The pipeline
+
+```
+pm ─▶ designer (if the repo has design on and the change has UI) ─▶ architect ─▶ qa ─▶ developer ─▶ PR ─▶ merged
+```
+
+| Stage | Role | Output, as an issue comment | Then |
+|---|---|---|---|
+| triage | PM | The issue rewritten as a spec, with a type and a priority; the owner's text kept | the first stage that applies |
+| design | designer | Flow, states, layout, tokens, accessibility, mockups | the architect, once the owner signs it off |
+| tech plan | architect | Interfaces, components, wiring, risks, platform work | QA (after the owner's sign-off, if the repo gates tech plans) |
+| test plan | QA | Numbered acceptance cases in Given/When/Then form | the developer |
+| build | developer | A PR that says `Closes #N` | `in review` |
+
+**Handing off.** When you finish your stage, post your output headed `**[Role] <Output>**` (for example `**[Architect] Tech plan**`), then run `set-status <N> "<next role>: to do"`. A handoff always goes to `to do`, never to `backlog`. The rules allow only the next stages your stage may hand to.
+
+**Triage** sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`. An issue whose whole change is platform work gets `area: platform` and goes straight to `to do`. The automation moves `backlog` issues to `to do` when there's room. Never count the work in progress yourself.
+
+**Dependencies.** If an issue can't start until others are closed, its body gets a line `Depends on: #3, #4`. The automation won't hand it to any stage until every listed issue is closed, and each merge runs the pipeline at once. Whoever first notices a dependency adds the line. Don't use `blocked` for dependencies.
+
+**Never skip a stage,** except: the PM may send an issue with no UI past design, or a small, obvious bug straight to the developer.
+
+## Asking the owner
+
+Ask instead of guessing whenever requirements are unclear or contradict each other, a decision belongs to the owner (scope, money, legal, privacy, deleting data, or anything the repo's rules reserve for them), you'd need a secret, an account or production access, or you've hit the same problem twice.
+
+Post `**[Role] Needs human:**` with **one specific question** and the options you see, your recommendation first. Then run `set-status <N> "<your role>: asking owner"` and stop. The owner's reply moves the issue back to your `to do`, and the next run continues from the answer.
+
+A comment that starts with a `**[Role]` header is never the owner's answer, even from their account.
+
+## Owner sign-off: gates
+
+A **gated stage** waits for the owner's approval before the next stage starts. Design is always gated. A repo may also gate the tech plan (`when-flagged`: only when the plan makes a decision the owner reserves; `always`: every plan).
+
+1. The role posts its output, then `**[Role] Needs human:** Do you approve this <design or plan>?` with what needs deciding in 3 lines or fewer, and sets `<role>: asking owner`.
+2. The owner replies:
+   - **"Approved" alone:** the automation adds `gate: <stage> signed off` and moves the issue to the next stage.
+   - **Approved with comments** ("Approved, but smaller"): the automation adds `gate: <stage> signed off with changes`, and the issue comes back to the role, which applies every comment, posts the new version headed with `**Owner's comments applied:**`, and hands off without asking again.
+   - **Anything else:** the role revises and asks again.
+3. **A minor change** (designer only: a change of color, spacing or copy to something that exists) needs no approval: end the spec with `**Minor change:** <why>`, add `gate: design minor`, and hand off.
+
+**Never add or remove `gate: … signed off` labels.** The automation adds them from the owner's replies, and ignores them from anyone else. The automation won't start a later stage on an issue that went through a gated stage without a sign-off since. It sends such an issue back to the owner.
+
+## PR review
+
+When a PR opens or gets new commits, its reviewers run in parallel. QA and the architect review every PR. The designer reviews PRs that change the repo's design paths.
+
+Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Changes requested**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <role> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`.
+
+**Review items.** Each item starts with its kind:
+- **blocking:** must be fixed in this PR. Any blocking item means `review: changes requested`.
+- **follow-up:** worth doing, not in this PR. Before posting, file an issue with its type label and `pm: to do` (or comment on an existing one), and link it. A follow-up without a link isn't allowed.
+- **nit:** optional polish that nobody tracks.
+
+**A stale PR description is always blocking.** It's the record of what was decided.
+
+**Re-reviews** check only whether your own earlier blocking items were fixed, and the diff since the commit you last reviewed. New blocking items are allowed only for problems the new commits introduced, or for a real bug or security issue. A reviewer whose area the new commits didn't touch approves again.
+
+`review: changes requested` sends the PR back to its builder, at most 3 times before the owner decides. The builder fixes every blocking item, applies small in-scope nits, updates the description, pushes, replies with one line per item, and removes `review: changes requested`. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
+
+**A PR is ready for the owner** when CI is green and it has every approval that applies. The builder turns on auto-merge right after opening the PR (`gh pr merge <N> --auto --squash`), so the owner's approval merges it. Agents never approve or merge a PR.
+
+## Platform changes
+
+`.github/` and `.claude/` belong to the **platform engineer**, who runs on the owner's machine with the owner's credentials. No other agent changes them: the automation stops any agent's work on a PR that touches them. When an issue needs such a change, the architect's plan marks the platform part, the developer does everything else, pushes the branch, posts the platform part as a patch in a `**[Developer] Needs platform**` comment, and sets `platform: to do` without opening a PR.
+
+## Limits and recovery
+
+The numbers are in agent-team's `catalog/limits.yml`, and the automation enforces them:
+- **Open agent PRs:** the developer starts no new issue while the limit is reached.
+- **WIP:** the developer's work (its `to do` and `working` issues plus open agent PRs) and each planning stage have caps. Only backlog issues wait for room; handoffs, `P0`, `P1` and platform work always go in.
+- **Unfinished runs:** a run that ends with its issue still in `working` sends it back to `to do` and runs again, up to the limit, when the automation asks the owner. Push your work as you go, so the next run continues from it.
+- **Failed PR runs** (reviews, feedback, conflict fixes) are re-run by the sweep, up to the limit.
+- **Conflicts:** the automation starts a conflict fix for each agent PR that conflicts with the default branch, at most once per version of it.
+
+## Writing style
+
+Agents and the owner read everything, so each extra word costs time.
+- **Lead with the outcome,** or with what the reader must do.
+- **Write only what the next reader needs to act.** Link an earlier comment instead of restating it.
+- **Approvals:** the header, one line on what you checked, then any items.
+- **Review items:** the problem, its effect and the fix, in 3 sentences or fewer.
+- **Replies to reviews:** one line per item: fixed, skipped (why) or disagreed (why).
+- **PR descriptions:** a summary of 5 bullets or fewer, then decisions, departures from the plan and anything unverified.
+- **Specs and plans:** cover every required section, writing "none" where nothing applies.
+- **Never cut** a decision, a risk, an unverified claim or an acceptance case to save words.
+
+## Who decides
+
+| Topic | Decides | Can veto |
+|---|---|---|
+| What to build, priority, scope | PM | owner |
+| New UI | owner, through the design gate | |
+| Other UX and visual design | designer | owner |
+| Code structure, tech choices, security | architect, unless the repo reserves them for the owner | owner |
+| Whether quality is good enough to ship | QA | owner |
+
+Disagreements get one round of discussion on the issue. After that, the coordinator asks the owner.
+
+## Conventions
+
+- Branches: `claude/<issue number>-<short slug>`.
+- Commits: imperative mood, one logical change each.
+- PR description: `Closes #N`, a summary, and the acceptance cases covered.

@@ -1,0 +1,22 @@
+export type Mergeable = "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
+
+export interface PullRequestSummary {
+  readonly number: number;
+  /** A GitHub App's login ends in "[bot]", as in the REST API. */
+  readonly author: string;
+  readonly draft: boolean;
+  readonly fromFork: boolean;
+  readonly headRef: string;
+  readonly headSha: string;
+  readonly labels: readonly string[];
+  readonly mergeable: Mergeable;
+  /** The issues it closes when it merges. */
+  readonly closes: readonly number[];
+}
+
+export interface PullRequests {
+  listOpen(): Promise<readonly PullRequestSummary[]>;
+  get(pr: number): Promise<PullRequestSummary>;
+  /** Every path the PR changes, including the old path of a moved file. */
+  files(pr: number): Promise<readonly string[]>;
+}

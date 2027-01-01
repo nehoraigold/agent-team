@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { parse } from "yaml";
+import { loadConfig } from "../src/config/load-config.ts";
+import { ENTRY_POINTS, fixConflictsTitle } from "../src/protocol/protocol.ts";
+import { assertGolden } from "./support/golden.ts";
+import { ROOT, SCHEMA, textSource } from "./support/team.ts";
+import {
+  TEMPLATES,
+  WORKFLOWS,
+  callInterface,
+  describePermissions,
+  grants,
+  readWorkflows,
+  requiredPermissions,
+  type Job,
+  type Workflow,
+} from "./support/workflow-files.ts";
+
+// The calling repo's workflow YAML is its API to the team (CONTRACT.md §5). These tests hold both sides to it.
+const workflows = await readWorkflows(WORKFLOWS);
+const templates = await readWorkflows(TEMPLATES);
+const byFile = new Map(workflows.map((workflow) => [workflow.file, workflow]));
+const publicWorkflows = workflows.filter((w) => !w.file.startsWith("_") && w.file !== "ci.yml");
+/** agent-team is a SHA-256 repo, so its commit IDs have 64 characters. */
+const REMOTE = /^nehoraigold\/agent-team\/\.github\/workflows\/([\w-]+\.yml)@[0-9a-f]{64}$/;
+
+/** Checks a job that calls a reusable workflow against that workflow's interface. */
+function checkCall(caller: string, job: Job, called: Workflow, granted: Workflow["permissions"]) {
+  const { inputs, secrets } = callInterface(called);
+  const given = Object.keys(job.with ?? {});
+  for (const key of given) assert.ok(key in inputs, `${caller} passes ${key}, which ${called.file} doesn't take`);
+  for (const [name, input] of Object.entries(inputs)) {
+    if (input.required) assert.ok(given.includes(name), `${caller} doesn't pass ${name} to ${called.file}`);
+  }
+  for (const key of Object.keys(job.secrets ?? {})) assert.ok(key in secrets, `${caller} passes secret ${key}`);
+  if (called.file === "_engine.yml") assert.ok(job.permissions, `${caller} must grant _engine.yml its permissions`);
+  else
+    assert.deepEqual(
+      grants(granted ?? {}, requiredPermissions(called)),
+      [],
+      `${caller} grants too little to ${called.file}`,
+    );
+}
+
+describe("calls inside agent-team", () => {
+  for (const workflow of workflows) {
+    for (const [name, job] of Object.entries(workflow.jobs).filter(([, j]) => j.uses?.startsWith("./"))) {
+      it(`${workflow.file} / ${name} matches ${job.uses}`, () => {
+        const called = byFile.get(job.uses!.replace("./.github/workflows/", ""));
+        assert.ok(called, `${job.uses} doesn't exist`);
+        checkCall(`${workflow.file} / ${name}`, job, called, job.permissions ?? workflow.permissions);
+      });
+    }
+  }
+
+  it("calls each internal workflow only from agent-team", () => {
+    for (const template of templates) assert.doesNotMatch(template.text, /workflows\/_/);
+  });
+
+  it("makes every public workflow reusable, and every internal one too", () => {
+    for (const workflow of workflows.filter((w) => w.file !== "ci.yml"))
+      assert.ok(workflow.on.workflow_call !== undefined, workflow.file);
+  });
+});
+
+describe("the entry point templates", () => {
+  for (const template of templates) {
+    describe(template.file, () => {
+      const jobs = Object.values(template.jobs);
+      const target = REMOTE.exec(jobs[0]?.uses ?? "")?.[1];
+
+      it("calls exactly one public workflow, at a pinned commit", () => {
+        assert.equal(jobs.length, 1);
+        assert.ok(target && publicWorkflows.some((w) => w.file === target), jobs[0]?.uses);
+      });
+
+      it("grants exactly what the public workflow needs, and passes only its inputs and secrets", () => {
+        const called = byFile.get(target!)!;
+        assert.deepEqual(template.permissions, requiredPermissions(called));
+        checkCall(template.file, jobs[0]!, called, template.permissions);
+        assert.deepEqual(Object.keys(jobs[0]!.secrets ?? {}), Object.keys(callInterface(called).secrets));
+      });
+    });
+  }
+
+  it("cover every public workflow", () => {
+    const called = templates.map((t) => REMOTE.exec(Object.values(t.jobs)[0]!.uses!)![1]).sort();
+    assert.deepEqual(called, publicWorkflows.map((w) => w.file).sort());
+  });
+
+  it("include every entry point the engine starts by name", () => {
+    for (const file of Object.values(ENTRY_POINTS))
+      assert.ok(
+        templates.some((t) => t.file === file),
+        file,
+      );
+  });
+
+  it("keep agent-fix-conflicts.yml's run-name in step with the title the engine reads", () => {
+    const runName = templates.find((t) => t.file === ENTRY_POINTS.fixConflicts)!["run-name"]!;
+    assert.equal(runName.replace("${{ inputs.pr }}", "42"), fixConflictsTitle(42));
+  });
+
+  it("start with a config that the schema accepts", async () => {
+    const text = await readFile(join(ROOT, "templates/.github/agent-team/config.yml"), "utf8");
+    assert.equal((await loadConfig(textSource(text), SCHEMA)).version, 1);
+  });
+
+  it("start with a Setup action that takes no inputs", async () => {
+    const setup = parse(await readFile(join(ROOT, "templates/.github/agent-team/setup/action.yml"), "utf8"));
+    assert.equal(setup.runs.using, "composite");
+    assert.equal(setup.inputs, undefined);
+  });
+});
+
+it("matches the reviewed list of interfaces: every public workflow, and every entry point's triggers", () => {
+  const lines = publicWorkflows.flatMap((workflow) => {
+    const { inputs, secrets } = callInterface(workflow);
+    const inputText =
+      Object.entries(inputs)
+        .map(([n, i]) => `${n}${i.required ? "" : "?"}: ${i.type}`)
+        .join(", ") || "none";
+    return [
+      `${workflow.file}`,
+      `  inputs: ${inputText}`,
+      `  secrets: ${Object.keys(secrets).join(", ") || "none"}`,
+      `  permissions: ${describePermissions(requiredPermissions(workflow))}`,
+    ];
+  });
+  const entries = templates.map((template) => {
+    const on = Object.entries(template.on).map(([event, spec]) =>
+      spec?.types ? `${event} (${spec.types.join(", ")})` : event,
+    );
+    return `${template.file} → ${REMOTE.exec(Object.values(template.jobs)[0]!.uses!)![1]}: ${on.join(", ")}`;
+  });
+  assertGolden("interfaces.txt", ["Public workflows", ...lines, "", "Entry points", ...entries].join("\n") + "\n");
+});

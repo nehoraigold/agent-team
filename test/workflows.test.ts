@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { parse } from "yaml";
+import { COMMANDS } from "../src/cli/engine.ts";
+import { ROOT, realCatalog } from "./support/team.ts";
+import { TEMPLATES, WORKFLOWS, readWorkflows, type Step } from "./support/workflow-files.ts";
+
+// The guardrails every workflow keeps (CONTRACT.md §7), checked statically on agent-team's workflows, the
+// calling-repo templates, and the engine's composite action.
+const workflows = await readWorkflows(WORKFLOWS);
+const templates = await readWorkflows(TEMPLATES);
+const action = {
+  file: "actions/prepare-engine/action.yml",
+  text: await readFile(join(ROOT, "actions/prepare-engine/action.yml"), "utf8"),
+};
+const catalog = await realCatalog();
+
+/** Steps a branch can't change that hold logic on purpose, because they run before agent-team is checked out. */
+const INLINE_STEPS = ["Find the pinned agent-team commit", "Require the Claude token"];
+
+for (const workflow of [...workflows, ...templates]) {
+  const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
+  describe(workflow.file, () => {
+    it("sets top-level permissions, except _engine.yml, whose one job inherits its caller's", () => {
+      if (workflow.file === "_engine.yml") {
+        assert.equal(workflow.permissions, undefined);
+        assert.ok(Object.values(workflow.jobs).every((job) => job.permissions === undefined));
+      } else assert.ok(workflow.permissions !== undefined);
+    });
+
+    it("never passes secrets: inherit", () => assert.doesNotMatch(workflow.text, /secrets:\s*inherit/));
+
+    it("never persists the checkout's credentials", () => {
+      for (const step of steps.filter((s) => s.uses?.startsWith("actions/checkout@"))) {
+        assert.equal(step.with?.["persist-credentials"], false);
+      }
+    });
+
+    it("never expands event text into a shell script", () => {
+      for (const step of steps.filter((s) => s.run)) assert.doesNotMatch(step.run!, /\$\{\{\s*github\.event\./);
+    });
+
+    it("gives every job that runs steps a timeout", () => {
+      for (const [name, job] of Object.entries(workflow.jobs)) {
+        if (job.steps) assert.ok(job["timeout-minutes"], `${name} has no timeout-minutes`);
+      }
+    });
+  });
+}
+
+for (const file of [...workflows, ...templates, action]) {
+  it(`${file.file} pins every remote action and workflow to a full commit ID, with its version in a comment`, () => {
+    // 40 characters in a SHA-1 repo, 64 in a SHA-256 one such as agent-team.
+    for (const line of file.text.split("\n").filter((l) => /^\s*(- )?uses: [^.]/.test(l))) {
+      assert.match(line, /uses: [\w.-]+\/[\w./-]+@([0-9a-f]{40}|[0-9a-f]{64}) # v\d+\.\d+\.\d+$/, line.trim());
+    }
+  });
+}
+
+describe("agent-team's engine workflows", () => {
+  const engine = workflows.filter((workflow) => workflow.file !== "ci.yml");
+  const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
+
+  it("hold no logic in run steps: each calls bin/engine, except the steps that must run before it exists", () => {
+    const inline = steps.filter((step: Step) => step.run && !step.run.includes(".agent-team/bin/engine"));
+    assert.deepEqual(inline.map((step) => step.name).sort(), [...INLINE_STEPS].sort());
+  });
+
+  it("call only engine commands that exist", () => {
+    const called = steps.flatMap((step) => [...(step.run ?? "").matchAll(/bin\/engine ([a-z-]+)/g)].map((m) => m[1]!));
+    for (const command of called) assert.ok(command in COMMANDS, command);
+    assert.ok(called.length >= 5);
+  });
+
+  it("hand the Claude token only to claude-code-action, and to the check that it was passed", () => {
+    for (const step of steps.filter((s) => JSON.stringify(s).includes("CLAUDE_CODE_OAUTH_TOKEN"))) {
+      const isAgent = step.uses?.startsWith("anthropics/claude-code-action@");
+      assert.ok(isAgent || step.name === "Require the Claude token", step.name ?? step.uses);
+    }
+    const engineFile = engine.find((workflow) => workflow.file === "_engine.yml")!;
+    assert.doesNotMatch(engineFile.text, /CLAUDE_CODE_OAUTH_TOKEN/);
+  });
+
+  it("name the agents' and the engine's accounts exactly as catalog/trust.yml does", () => {
+    const bots = new Set(
+      [...engine, ...templates].flatMap((w) => [...w.text.matchAll(/'([\w-]+\[bot\])'/g)].map((m) => m[1]!)),
+    );
+    assert.deepEqual([...bots].sort(), [catalog.trust.bot, catalog.trust.engine].sort());
+  });
+
+  it("check out agent-team only at the pinned commit", () => {
+    for (const step of steps.filter((s) => s.with?.path === ".agent-team")) {
+      assert.match(
+        String(step.with!.ref),
+        /^\$\{\{ (inputs\.team_sha|needs\.team\.outputs\.sha|steps\.pin\.outputs\.sha) \}\}$/,
+      );
+    }
+  });
+
+  it("re-check out agent-team after the agent, before any check runs", () => {
+    const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
+    const at = agent.findIndex((step) => step.uses?.startsWith("anthropics/claude-code-action@"));
+    const after = agent.slice(at + 1);
+    assert.equal(after[0]!.with?.path, ".agent-team");
+    assert.ok(after.slice(2).every((step) => step.run?.includes(".agent-team/bin/engine")));
+  });
+});
+
+it("the engine's composite action parses and installs only runtime dependencies", () => {
+  const parsed = parse(action.text) as { runs: { using: string; steps: Step[] } };
+  assert.equal(parsed.runs.using, "composite");
+  assert.ok(parsed.runs.steps.some((step) => step.run?.includes("npm ci --omit=dev --ignore-scripts")));
+});

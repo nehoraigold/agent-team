@@ -1,0 +1,6 @@
+# actionlint 1.7.12 doesn't know concurrency's queue key yet. GitHub accepts it (scaredy-cat's workflows use it),
+# and without it a third run in a group cancels the waiting second one, so a claim or WIP decision is lost.
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

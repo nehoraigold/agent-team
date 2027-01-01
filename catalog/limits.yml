@@ -1,0 +1,12 @@
+# The numbers the engine enforces. Inline in no workflow: the engine reads them at the pinned commit,
+# so an agent's branch can't raise them.
+
+open_agent_prs: 3 # the developer starts no new issue while this many agent PRs are open
+developer: 5 # issues in "developer: to do" or "developer: working" plus open agent PRs; an issue and its PR count once
+planning: 3 # issues in "to do" or "working" at each stage with wip: planning
+ready_minimum: 2 # a sweep lets backlog issues in only while fewer than this many wait in "developer: to do"
+review_rounds: 3 # times "review: changes requested" sends a PR back before the owner decides
+unfinished_runs: 3 # runs that end without a handoff before the engine asks the owner
+retries: 3 # re-runs of a failed review, feedback or conflict-fix run
+retry_lookback_days: 7 # failed runs older than this are left alone
+one_off: { max_turns: 200, timeout: 120 } # a routine run with a task the owner typed

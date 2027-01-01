@@ -1,0 +1,61 @@
+name: Fix conflicts
+
+# Public. The builder merges the default branch into a conflicting agent PR. Started by find-conflicts through
+# the calling repo's agent-fix-conflicts.yml, whose run-name tells the engine which PR a run was for.
+# Interface (CONTRACT.md §5.2): input pr; one secret; the agent permissions.
+
+on:
+  workflow_call:
+    inputs:
+      pr:
+        type: string
+        required: true
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  team:
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: fix-conflicts
+      pr: ${{ inputs.pr }}
+
+  fix:
+    needs: team
+    uses: ./.github/workflows/_agent.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+      actions: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      role: ${{ fromJSON(needs.team.outputs.plan).role }}
+      pr: ${{ inputs.pr }}
+      task: ${{ fromJSON(needs.team.outputs.plan).task }}
+
+  # The default branch can move while the fix runs, and checks skip a PR whose fix is still running.
+  find-conflicts:
+    needs: [team, fix]
+    if: ${{ !cancelled() && needs.team.result == 'success' }}
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: find-conflicts
+      lock: agent-find-conflicts

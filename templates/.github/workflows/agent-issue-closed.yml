@@ -1,0 +1,17 @@
+name: Agent issue closed
+
+# A closed issue drops its status label. No Claude token.
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  id-token: write
+
+jobs:
+  issue-closed:
+    uses: nehoraigold/agent-team/.github/workflows/issue-closed.yml@0000000000000000000000000000000000000000000000000000000000000000 # v1.0.0

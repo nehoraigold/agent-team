@@ -1,0 +1,43 @@
+pm: backlog                              #d4d4d8  The PM gets it when there's room
+pm: to do                                #93c5fd  The PM picks it up next, in priority order
+pm: working                              #facc15  The PM is triaging it
+pm: asking owner                         #f97316  The PM asked the owner and waits for an answer
+pm: blocked                              #52525b  Blocked outside the repo at the PM's stage; a human clears it
+architect: backlog                       #d4d4d8  The architect gets it when there's room
+architect: to do                         #93c5fd  The architect picks it up next, in priority order
+architect: working                       #facc15  The architect is writing the tech plan
+architect: asking owner                  #f97316  The architect asked the owner and waits for an answer
+architect: blocked                       #52525b  Blocked outside the repo at the architect's stage; a human clears it
+qa: backlog                              #d4d4d8  The QA engineer gets it when there's room
+qa: to do                                #93c5fd  The QA engineer picks it up next, in priority order
+qa: working                              #facc15  The QA engineer is writing the test plan
+qa: asking owner                         #f97316  The QA engineer asked the owner and waits for an answer
+qa: blocked                              #52525b  Blocked outside the repo at the QA engineer's stage; a human clears it
+developer: backlog                       #d4d4d8  The developer gets it when there's room
+developer: to do                         #93c5fd  The developer picks it up next, in priority order
+developer: working                       #facc15  The developer is building it
+developer: asking owner                  #f97316  The developer asked the owner and waits for an answer
+developer: blocked                       #52525b  Blocked outside the repo at the developer's stage; a human clears it
+platform: backlog                        #d4d4d8  The platform engineer gets it when there's room
+platform: to do                          #93c5fd  The platform engineer picks it up next, in priority order
+platform: working                        #facc15  The platform engineer is making the platform change
+platform: asking owner                   #f97316  The platform engineer asked the owner and waits for an answer
+platform: blocked                        #52525b  Blocked outside the repo at the platform engineer's stage; a human clears it
+on hold                                  #e4e4e7  The owner said to wait; the automation leaves it alone
+in review                                #a78bfa  Its PR is open; the PR's review labels say more
+P0                                       #b91c1c  Broken or unsafe: fix now
+P1                                       #ef4444  Next up
+P2                                       #fca5a5  Soon
+P3                                       #fee2e2  Nice to have
+type: feature                            #86efac  New behavior
+type: bug                                #86efac  Something isn't working
+type: tech debt                          #86efac  Code quality or architecture improvement
+type: ux                                 #86efac  Visual or UX change with no new behavior
+type: docs                               #86efac  Documentation only
+type: idea                               #86efac  Rough idea from the owner; the PM specs or declines it
+area: platform                           #5eead4  Changes .github/ or .claude/: the platform engineer's work
+review: architect approved               #7dd3fc  The architect approved this PR
+review: qa approved                      #7dd3fc  The QA engineer approved this PR
+review: changes requested                #7dd3fc  A reviewer requested changes
+review: asking owner                     #7dd3fc  A reviewer asked the owner and waits for an answer
+review: skip                             #7dd3fc  Skip the agent reviewers

@@ -1,0 +1,25 @@
+name: Prepare the engine
+description: >-
+  Installs agent-team's pinned Node and its runtime dependencies for .agent-team/bin, points AGENT_TEAM_NODE at
+  that Node (a calling repo's Setup action may put another one first on PATH), and keeps .agent-team out of the
+  calling repo's git. Expects agent-team checked out at the pinned commit in .agent-team.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .agent-team/.nvmrc
+        cache: npm
+        cache-dependency-path: .agent-team/package-lock.json
+
+    - name: Install agent-team's dependencies
+      shell: bash
+      working-directory: .agent-team
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+    - name: Point the engine at its Node
+      shell: bash
+      run: |
+        echo "AGENT_TEAM_NODE=$(command -v node)" >> "$GITHUB_ENV"
+        if [[ -d .git ]]; then echo ".agent-team/" >> .git/info/exclude; fi

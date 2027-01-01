@@ -1,0 +1,51 @@
+name: Routine
+
+# Public. Runs one role's scheduled routine, or a one-off task the owner typed (with higher limits).
+# Interface (CONTRACT.md §5.2): inputs role and task; one secret; the agent permissions.
+
+on:
+  workflow_call:
+    inputs:
+      role:
+        description: A catalog role with a routine, such as qa-engineer
+        type: string
+        required: true
+      task:
+        description: A one-off task that replaces the routine. Empty runs the routine.
+        type: string
+        default: ""
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  team:
+    uses: ./.github/workflows/_team.yml
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    with:
+      plan: routine
+      role: ${{ inputs.role }}
+      task: ${{ inputs.task }}
+
+  routine:
+    needs: team
+    uses: ./.github/workflows/_agent.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      id-token: write
+      actions: write
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      role: ${{ fromJSON(needs.team.outputs.plan).role }}
+      task: ${{ fromJSON(needs.team.outputs.plan).task }}
+      one_off: ${{ fromJSON(needs.team.outputs.plan).one_off }}

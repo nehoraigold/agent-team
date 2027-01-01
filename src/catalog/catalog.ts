@@ -1,0 +1,91 @@
+export interface Role {
+  readonly id: string;
+  readonly handle: string;
+  readonly title: string;
+  /** Whether it reviews PRs: all of them, or only those that change the calling repo's design.paths. */
+  readonly reviews?: "always" | "design-paths";
+  /** Writes the code and opens the PR. */
+  readonly builds: boolean;
+  readonly routine?: string;
+  /** Runs on the owner's machine through /platform, never in CI. */
+  readonly local: boolean;
+  readonly model: string;
+  readonly maxTurns: number;
+  /** Minutes. */
+  readonly timeout: number;
+  /** Whether the engine runs the calling repo's Setup action before the agent. */
+  readonly setup: boolean;
+}
+
+export type WipGroup = "planning" | "developer";
+
+export interface Stage {
+  readonly id: string;
+  readonly roleId: string;
+  readonly doing: string;
+  readonly task: string;
+  readonly next: readonly string[];
+  readonly optional: boolean;
+  readonly gate?: "always" | "config";
+  readonly wip?: WipGroup;
+}
+
+export type Actor = "engine" | "agent" | "resume" | "owner" | "platform";
+
+export interface TransitionRule {
+  readonly from: string;
+  readonly to: string;
+  readonly by: readonly (Actor | "any")[];
+}
+
+export interface LabelStyle {
+  readonly color: string;
+  readonly description: string;
+}
+
+export interface ValueGroup {
+  readonly color: string;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+export interface LabelStyles {
+  readonly statuses: Readonly<Record<string, LabelStyle>>;
+  readonly fixedStatuses: Readonly<Record<string, LabelStyle>>;
+  readonly priorities: Readonly<Record<string, LabelStyle>>;
+  readonly types: ValueGroup;
+  readonly areas: ValueGroup;
+  readonly gates: ValueGroup;
+  readonly reviews: ValueGroup & { readonly approved: string };
+}
+
+/** catalog/limits.yml. */
+export interface Limits {
+  readonly openAgentPrs: number;
+  readonly developer: number;
+  readonly planning: number;
+  readonly readyMinimum: number;
+  readonly reviewRounds: number;
+  readonly unfinishedRuns: number;
+  readonly retries: number;
+  readonly retryLookbackDays: number;
+  readonly oneOff: { readonly maxTurns: number; readonly timeout: number };
+}
+
+/** catalog/trust.yml. */
+export interface Trust {
+  readonly bot: string;
+  readonly engine: string;
+  readonly delegates: readonly { readonly login: string; readonly id: number }[];
+}
+
+/** Everything agent-team defines about the team, independent of any calling repo. */
+export interface Catalog {
+  readonly roles: readonly Role[];
+  readonly stages: readonly Stage[];
+  readonly transitions: readonly TransitionRule[];
+  readonly labels: LabelStyles;
+  readonly limits: Limits;
+  readonly trust: Trust;
+  /** catalog/tools.yml: every CI agent's tools, before the calling repo's config.tools. */
+  readonly tools: readonly string[];
+}

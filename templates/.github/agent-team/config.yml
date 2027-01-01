@@ -1,0 +1,21 @@
+# This repo's implementation of the agent-team contract (CONTRACT.md §5.3). Read from the default branch only.
+version: 1
+
+stages:
+  design: false # true if the repo has a UI the owner approves designs for; then list design.paths below
+
+# design:
+#   paths: ["src/ui/"] # changes here call the designer to review
+
+gates:
+  tech-plan: when-flagged # off | when-flagged | always (CONTRACT.md §8)
+
+intake:
+  authors: owner # owner | anyone: whose issues the team may take
+
+ci:
+  workflow: ci.yml # the check reviewers and the status report wait for
+
+tools: # added to every agent's tools; no shell, no network tool, no bare interpreter
+  - "Bash(npm ci)"
+  - "Bash(npm run check)"

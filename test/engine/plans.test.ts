@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { agentSettings, fixConflictsPlan, routineTask } from "../../src/engine/agent-settings.ts";
+import { housekeepingScope, planPipeline } from "../../src/engine/pipeline-plan.ts";
+import { Team } from "../../src/team/team.ts";
+import { OWNER } from "../support/engine.ts";
+import { realCatalog, teamFor } from "../support/team.ts";
+
+const issueEvent = (action: string, label?: string) => ({
+  name: "issues",
+  payload: { action, issue: { number: 7 }, ...(label ? { label: { name: label } } : {}) },
+});
+const prLabeled = (label: string, labels: string[] = []) => ({
+  name: "pull_request",
+  payload: {
+    action: "labeled",
+    label: { name: label },
+    pull_request: { number: 9, labels: labels.map((name) => ({ name })), user: { login: "claude[bot]" } },
+  },
+});
+const ownerReview = (state: string, reviewer = OWNER, author = "claude[bot]") => ({
+  name: "pull_request_review",
+  payload: {
+    review: { state, user: { login: reviewer } },
+    pull_request: { number: 9, labels: [], user: { login: author } },
+  },
+});
+
+describe("planPipeline", async () => {
+  const backend = await teamFor("backend");
+  const app = await teamFor("app");
+  const plan = (event: { name: string; payload: Record<string, any> }, team = backend) =>
+    planPipeline(team, event, OWNER);
+
+  it("runs every stage that runs in CI, and housekeeping, in a sweep", () => {
+    for (const name of ["schedule", "workflow_dispatch"]) {
+      const sweep = plan({ name, payload: {} });
+      assert.deepEqual(
+        sweep.stages.map((job) => job.stage),
+        ["triage", "tech-plan", "test-plan", "develop"],
+      );
+      assert.equal(sweep.housekeeping, true);
+      assert.equal(sweep.issue, "");
+    }
+    assert.deepEqual(plan({ name: "schedule", payload: {} }, app).stages[1], { stage: "design", role: "designer" });
+  });
+
+  it("runs one stage for its to do label, with the issue", () =>
+    assert.deepEqual(plan(issueEvent("labeled", "qa: to do")), {
+      stages: [{ stage: "test-plan", role: "qa-engineer" }],
+      issue: "7",
+      housekeeping: false,
+      feedback_pr: "",
+      feedback_role: "",
+      owner_review: false,
+    }));
+
+  it("runs nothing for other labels, a local stage, or a stage the repo doesn't have", () => {
+    for (const label of ["qa: working", "type: bug", "platform: to do", "designer: to do", "in review"]) {
+      assert.deepEqual(plan(issueEvent("labeled", label)).stages, [], label);
+    }
+    assert.deepEqual(plan({ name: "issues", payload: { action: "labeled", issue: { number: 7 } } }).stages, []);
+  });
+
+  it("routes a backlog label and fixes a new issue's status, through housekeeping", () => {
+    assert.equal(plan(issueEvent("labeled", "qa: backlog")).housekeeping, true);
+    assert.equal(plan(issueEvent("opened")).housekeeping, true);
+    assert.equal(plan(issueEvent("closed")).housekeeping, false);
+  });
+
+  it("sends review feedback back to the builder", () => {
+    const feedback = plan(prLabeled("review: changes requested"));
+    assert.deepEqual([feedback.feedback_pr, feedback.feedback_role, feedback.owner_review], ["9", "developer", false]);
+    assert.equal(plan(prLabeled("review: qa approved")).feedback_pr, "");
+  });
+
+  it("never sends feedback on a platform PR to the builder", () =>
+    assert.equal(plan(prLabeled("review: changes requested", ["area: platform"])).feedback_pr, ""));
+
+  it("sends the owner's 'request changes' review on an agent PR back to the builder", () => {
+    assert.equal(plan(ownerReview("changes_requested")).owner_review, true);
+    assert.equal(plan(ownerReview("commented")).feedback_pr, "");
+    assert.equal(plan(ownerReview("changes_requested", "stranger")).feedback_pr, "");
+    assert.equal(plan(ownerReview("changes_requested", OWNER, OWNER)).feedback_pr, "");
+  });
+
+  it("plans nothing for other events", () => {
+    assert.deepEqual(plan({ name: "push", payload: {} }).stages, []);
+    assert.equal(
+      plan({ name: "pull_request_review", payload: { pull_request: { number: 1, labels: [], user: { login: "x" } } } })
+        .feedback_pr,
+      "",
+    );
+  });
+
+  it("sends no feedback in a team with no builder", async () => {
+    const catalog = await realCatalog();
+    const noBuilder = new Team(
+      { ...catalog, roles: catalog.roles.map((role) => ({ ...role, builds: false })) },
+      backend.config,
+    );
+    assert.equal(planPipeline(noBuilder, prLabeled("review: changes requested"), OWNER).feedback_pr, "");
+    assert.throws(() => fixConflictsPlan(noBuilder, 9), /nobody can fix conflicts/);
+  });
+});
+
+describe("housekeepingScope", () => {
+  it("is everything in a sweep, one issue for a new issue or a backlog label, and nothing otherwise", () => {
+    assert.deepEqual(housekeepingScope({ name: "schedule", payload: {} }), { kind: "all" });
+    assert.deepEqual(housekeepingScope(issueEvent("opened")), { kind: "status", issue: 7 });
+    assert.deepEqual(housekeepingScope(issueEvent("labeled", "developer: backlog")), { kind: "backlog", issue: 7 });
+    assert.deepEqual(housekeepingScope(issueEvent("labeled", "developer: to do")), { kind: "none" });
+    assert.deepEqual(housekeepingScope({ name: "issues", payload: { action: "labeled", issue: { number: 7 } } }), {
+      kind: "none",
+    });
+    assert.deepEqual(housekeepingScope({ name: "pull_request", payload: {} }), { kind: "none" });
+  });
+});
+
+describe("agentSettings", async () => {
+  const backend = await teamFor("backend");
+
+  it("takes the role's catalog limits and the stage's task, and adds the repo's tools after the catalog's", () => {
+    const settings = agentSettings(backend, "architect", false, "tech-plan");
+    assert.equal(settings.model, "claude-opus-5-6");
+    assert.deepEqual([settings.max_turns, settings.timeout, settings.setup], [80, 30, true]);
+    assert.match(
+      settings.allowed_tools,
+      /^Read,Edit,.*,Bash\(\.agent-team\/bin\/set-status:\*\),Bash\(npm ci\),Bash\(npm run check\)$/,
+    );
+    assert.match(settings.task, /^Write the tech plan/);
+  });
+
+  it("raises the limits for a one-off task, and gives no task without a stage", () => {
+    const settings = agentSettings(backend, "coordinator", true);
+    assert.deepEqual([settings.max_turns, settings.timeout, settings.task], [200, 120, ""]);
+  });
+
+  it("uses only the catalog's tools when the repo adds none", async () => {
+    assert.doesNotMatch(agentSettings(await teamFor("minimal"), "developer", false).allowed_tools, /npm/);
+  });
+
+  it("refuses a role that doesn't run in CI here, or a stage that isn't the role's", () => {
+    assert.throws(() => agentSettings(backend, "designer", false), /"designer" isn't a role that runs in CI/);
+    assert.throws(() => agentSettings(backend, "platform-engineer", false), /isn't a role that runs in CI/);
+    assert.throws(() => agentSettings(backend, "architect", false, "develop"), /"develop" isn't the architect's stage/);
+    assert.throws(() => agentSettings(backend, "architect", false, "design"), /"design" isn't the architect's stage/);
+  });
+});
+
+describe("routineTask and fixConflictsPlan", async () => {
+  const backend = await teamFor("backend");
+
+  it("runs the role's routine, or the owner's task with higher limits", () => {
+    assert.deepEqual(routineTask(backend, "qa-engineer", " "), {
+      role: "qa-engineer",
+      task: "Do your nightly run on main.",
+      one_off: false,
+    });
+    assert.deepEqual(routineTask(backend, "qa-engineer", "Check #4"), {
+      role: "qa-engineer",
+      task: "Check #4",
+      one_off: true,
+    });
+  });
+
+  it("refuses a role without a routine", () => {
+    assert.throws(() => routineTask(backend, "developer", ""), /"developer" has no routine/);
+  });
+
+  it("gives conflict fixes to the builder", () => {
+    const plan = fixConflictsPlan(backend, 9);
+    assert.equal(plan.role, "developer");
+    assert.match(plan.task, /^PR #9 conflicts/);
+  });
+});

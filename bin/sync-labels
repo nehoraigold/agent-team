@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Runs src/cli/sync-labels.ts with the Node that agent-team pins. See CONTRACT.md §5.8.
+exec "${AGENT_TEAM_NODE:-node}" "${BASH_SOURCE[0]%/*}/../src/cli/sync-labels.ts" "$@"

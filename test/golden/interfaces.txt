@@ -1,0 +1,43 @@
+Public workflows
+fix-conflicts.yml
+  inputs: pr: string
+  secrets: CLAUDE_CODE_OAUTH_TOKEN
+  permissions: actions: write, contents: read, id-token: write, issues: write, pull-requests: write
+issue-closed.yml
+  inputs: none
+  secrets: none
+  permissions: contents: read, id-token: write, issues: write, pull-requests: read
+mention.yml
+  inputs: none
+  secrets: CLAUDE_CODE_OAUTH_TOKEN
+  permissions: actions: read, contents: read, id-token: write, issues: read, pull-requests: read
+on-merge.yml
+  inputs: none
+  secrets: none
+  permissions: actions: write, contents: read, id-token: write, pull-requests: read
+pipeline.yml
+  inputs: none
+  secrets: CLAUDE_CODE_OAUTH_TOKEN
+  permissions: actions: write, contents: read, id-token: write, issues: write, pull-requests: write
+resume.yml
+  inputs: none
+  secrets: none
+  permissions: actions: write, contents: read, id-token: write, issues: write, pull-requests: write
+review.yml
+  inputs: none
+  secrets: CLAUDE_CODE_OAUTH_TOKEN
+  permissions: actions: write, contents: read, id-token: write, issues: write, pull-requests: write
+routine.yml
+  inputs: role: string, task?: string
+  secrets: CLAUDE_CODE_OAUTH_TOKEN
+  permissions: actions: write, contents: read, id-token: write, issues: write, pull-requests: write
+
+Entry points
+agent-fix-conflicts.yml → fix-conflicts.yml: workflow_dispatch
+agent-issue-closed.yml → issue-closed.yml: issues (closed)
+agent-mention.yml → mention.yml: issue_comment (created), pull_request_review_comment (created), issues (opened, assigned), pull_request_review (submitted)
+agent-on-merge.yml → on-merge.yml: pull_request (closed)
+agent-pipeline.yml → pipeline.yml: issues (opened, labeled), pull_request (labeled), pull_request_review (submitted), schedule, workflow_dispatch
+agent-resume.yml → resume.yml: issue_comment (created)
+agent-review.yml → review.yml: pull_request (opened, synchronize, reopened, ready_for_review)
+agent-schedule.yml → routine.yml: schedule, workflow_dispatch

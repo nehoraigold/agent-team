@@ -1,0 +1,13 @@
+# Like scaredy-cat: a UI, so the design stage is on, and the design gate is the owner's checkpoint.
+version: 1
+stages:
+  design: true
+design:
+  paths: ["lib/ui/", "test/**/goldens/"]
+gates:
+  tech-plan: "off"
+intake:
+  authors: anyone
+ci:
+  workflow: ci.yml
+tools: ["Bash(flutter:*)", "Bash(dart:*)"]

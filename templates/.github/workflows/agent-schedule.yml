@@ -1,0 +1,42 @@
+name: Agent schedule
+
+# The repo chooses which routines run and when (UTC). The routines themselves are in agent-team's catalog.
+# Remove a role's cron line and its choice to stop its routine.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # qa-engineer: nightly run
+    - cron: "0 5 * * 4" # architect: weekly sweep, Thursdays
+    - cron: "0 6 * * *" # product-manager: daily grooming
+    - cron: "0 7 * * *" # coordinator: daily digest
+  workflow_dispatch:
+    inputs:
+      role:
+        description: Agent to run now
+        type: choice
+        options: [coordinator, qa-engineer, product-manager, architect]
+      task:
+        description: Optional one-off task that replaces the routine (runs with higher limits)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  id-token: write
+  actions: write
+
+jobs:
+  routine:
+    uses: nehoraigold/agent-team/.github/workflows/routine.yml@0000000000000000000000000000000000000000000000000000000000000000 # v1.0.0
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    with:
+      role: >-
+        ${{ inputs.role
+          || (github.event.schedule == '0 3 * * *' && 'qa-engineer')
+          || (github.event.schedule == '0 5 * * 4' && 'architect')
+          || (github.event.schedule == '0 6 * * *' && 'product-manager')
+          || 'coordinator' }}
+      task: ${{ inputs.task }}

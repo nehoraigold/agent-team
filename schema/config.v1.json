@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nehoraigold/agent-team/schema/config.v1.json",
+  "title": "agent-team config, version 1",
+  "description": "A calling repo's .github/agent-team/config.yml. See CONTRACT.md \u00a75.3.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "stages": {
+      "description": "Optional catalog stages, on or off.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "design": {
+          "type": "boolean"
+        }
+      }
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths"],
+      "properties": {
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tech-plan": {
+          "enum": ["off", "when-flagged", "always"]
+        }
+      }
+    },
+    "intake": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authors": {
+          "enum": ["owner", "anyone"]
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow"],
+      "properties": {
+        "workflow": {
+          "type": "string",
+          "pattern": "^[\\w.-]+\\.ya?ml$"
+        }
+      }
+    },
+    "tools": {
+      "description": "Commands added to every agent's tools. No shell, no network tool, nothing that could break the quoting of claude's --allowedTools.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^Bash\\([^*\"'`$\\\\\\n,][^\"'`$\\\\\\n,]*\\)$",
+        "allOf": [
+          {
+            "not": {
+              "pattern": "^Bash\\((bash|sh|zsh|curl|wget|eval|env|sudo|xargs)( |:|\\))"
+            },
+            "description": "No shell or network tool, in any form."
+          },
+          {
+            "not": {
+              "pattern": "^Bash\\((node|npx|npm exec|python3?|deno|bun)(:|\\))"
+            },
+            "description": "An interpreter only with a fixed command after it, such as Bash(npx vitest:*)."
+          }
+        ]
+      }
+    },
+    "roles": {
+      "not": {},
+      "description": "Reserved: custom roles are not supported yet."
+    }
+  },
+  "if": {
+    "required": ["stages"],
+    "properties": {
+      "stages": {
+        "type": "object",
+        "required": ["design"],
+        "properties": {
+          "design": {
+            "const": true
+          }
+        }
+      }
+    }
+  },
+  "then": {
+    "required": ["design"]
+  }
+}

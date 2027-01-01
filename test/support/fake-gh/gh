@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+// A stand-in for the gh CLI, so end-to-end tests never reach GitHub.
+// It keeps issues and repo labels in the JSON file named by FAKE_GH_STATE, and records every call there.
+// FAKE_GH_FAIL=1 makes it fail like gh does on an API error.
+import { readFileSync, writeFileSync } from "node:fs";
+
+const statePath = process.env.FAKE_GH_STATE;
+const state = JSON.parse(readFileSync(statePath, "utf8"));
+const [command, ...args] = process.argv.slice(2);
+const stdin = args.includes("--input") ? readFileSync(0, "utf8") : undefined;
+state.calls.push({ args: [command, ...args], stdin });
+
+function reply() {
+  if (process.env.FAKE_GH_FAIL === "1") return fail("HTTP 502: Bad Gateway");
+  const method = args.includes("--method") ? args[args.indexOf("--method") + 1] : "GET";
+  const path = args.find((arg) => arg.startsWith("repos/"));
+  const issue = /issues\/(\d+)\/labels$/.exec(path)?.[1];
+  if (issue && method === "GET") return print((state.issues[issue] ?? []).join("\n"));
+  if (issue && method === "PUT") return void (state.issues[issue] = JSON.parse(stdin).labels);
+  if (path.endsWith("/labels") && method === "GET") return print(state.labels.map((l) => JSON.stringify(l)).join("\n"));
+  if (path.endsWith("/labels") && method === "POST") return void state.labels.push(JSON.parse(stdin));
+  if (method === "POST" && path.endsWith("/dispatches")) return void (state.dispatches ??= []).push(JSON.parse(stdin));
+  if (method === "PATCH") return patch(decodeURIComponent(path.split("/labels/")[1]), JSON.parse(stdin));
+  return fail(`fake gh doesn't know ${method} ${path}`);
+}
+
+function patch(name, { new_name, ...fields }) {
+  const label = state.labels.find((l) => l.name.toLowerCase() === name.toLowerCase());
+  Object.assign(label, fields, { name: new_name });
+}
+
+function print(text) {
+  if (text) process.stdout.write(text + "\n");
+}
+
+function fail(message) {
+  process.stderr.write(message + "\n");
+  process.exitCode = 1;
+}
+
+reply();
+writeFileSync(statePath, JSON.stringify(state));
