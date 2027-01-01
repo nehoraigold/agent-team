@@ -4,7 +4,7 @@
 
 ## Rules
 
-- Logic lives in TypeScript under `src/`. A workflow step only calls a `bin/` command, except the two inline steps that must run before agent-team is checked out.
+- Logic lives in TypeScript under `src/`. A workflow step only calls a `bin/` command, except the one inline step that finds the pinned commit, which must run before agent-team is checked out.
 - Every outside system (`gh`, `git`, the file system) sits behind an interface in `src/`, and code gets it through its constructor. Tests use the fakes in `test/support/`.
 - Tests are hermetic: no network, no GitHub, no Claude. `src/` keeps 100% line, branch, function and statement coverage.
 - A catalog change comes with its golden diff (`npm run golden`), and the PR explains what the diff means.

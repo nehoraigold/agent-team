@@ -17,8 +17,8 @@ const action = {
 };
 const catalog = await realCatalog();
 
-/** Steps a branch can't change that hold logic on purpose, because they run before agent-team is checked out. */
-const INLINE_STEPS = ["Find the pinned agent-team commit", "Require the Claude token"];
+/** The one step that holds logic on purpose: it finds which agent-team commit to check out, so it runs first. */
+const INLINE_STEPS = ["Find the pinned agent-team commit"];
 
 for (const workflow of [...workflows, ...templates]) {
   const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
@@ -63,7 +63,7 @@ describe("agent-team's engine workflows", () => {
   const engine = workflows.filter((workflow) => workflow.file !== "ci.yml");
   const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
 
-  it("hold no logic in run steps: each calls bin/engine, except the steps that must run before it exists", () => {
+  it("hold no logic in run steps: each calls bin/engine, except the step that finds which commit to check out", () => {
     const inline = steps.filter((step: Step) => step.run && !step.run.includes(".agent-team/bin/engine"));
     assert.deepEqual(inline.map((step) => step.name).sort(), [...INLINE_STEPS].sort());
   });
