@@ -2,32 +2,32 @@ pm: backlog                              #d4d4d8  The PM gets it when there's ro
 pm: to do                                #93c5fd  The PM picks it up next, in priority order
 pm: working                              #facc15  The PM is triaging it
 pm: asking owner                         #f97316  The PM asked the owner and waits for an answer
-pm: blocked                              #52525b  Blocked outside the repo at the PM's stage; a human clears it
+pm: blocked                              #52525b  Blocked outside the repo at the PM's stage; the owner clears it
 designer: backlog                        #d4d4d8  The designer gets it when there's room
 designer: to do                          #93c5fd  The designer picks it up next, in priority order
 designer: working                        #facc15  The designer is designing it
 designer: asking owner                   #f97316  The designer asked the owner and waits for an answer
-designer: blocked                        #52525b  Blocked outside the repo at the designer's stage; a human clears it
+designer: blocked                        #52525b  Blocked outside the repo at the designer's stage; the owner clears it
 architect: backlog                       #d4d4d8  The architect gets it when there's room
 architect: to do                         #93c5fd  The architect picks it up next, in priority order
 architect: working                       #facc15  The architect is writing the tech plan
 architect: asking owner                  #f97316  The architect asked the owner and waits for an answer
-architect: blocked                       #52525b  Blocked outside the repo at the architect's stage; a human clears it
+architect: blocked                       #52525b  Blocked outside the repo at the architect's stage; the owner clears it
 qa: backlog                              #d4d4d8  The QA engineer gets it when there's room
 qa: to do                                #93c5fd  The QA engineer picks it up next, in priority order
 qa: working                              #facc15  The QA engineer is writing the test plan
 qa: asking owner                         #f97316  The QA engineer asked the owner and waits for an answer
-qa: blocked                              #52525b  Blocked outside the repo at the QA engineer's stage; a human clears it
+qa: blocked                              #52525b  Blocked outside the repo at the QA engineer's stage; the owner clears it
 developer: backlog                       #d4d4d8  The developer gets it when there's room
 developer: to do                         #93c5fd  The developer picks it up next, in priority order
 developer: working                       #facc15  The developer is building it
 developer: asking owner                  #f97316  The developer asked the owner and waits for an answer
-developer: blocked                       #52525b  Blocked outside the repo at the developer's stage; a human clears it
+developer: blocked                       #52525b  Blocked outside the repo at the developer's stage; the owner clears it
 platform: backlog                        #d4d4d8  The platform engineer gets it when there's room
 platform: to do                          #93c5fd  The platform engineer picks it up next, in priority order
 platform: working                        #facc15  The platform engineer is making the platform change
 platform: asking owner                   #f97316  The platform engineer asked the owner and waits for an answer
-platform: blocked                        #52525b  Blocked outside the repo at the platform engineer's stage; a human clears it
+platform: blocked                        #52525b  Blocked outside the repo at the platform engineer's stage; the owner clears it
 on hold                                  #e4e4e7  The owner said to wait; the automation leaves it alone
 in review                                #a78bfa  Its PR is open; the PR's review labels say more
 P0                                       #b91c1c  Broken or unsafe: fix now

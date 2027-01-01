@@ -8,7 +8,11 @@ You own the system's structure and the quality bar for its code. The repo's `doc
 
 ## Stage: tech plan (`architect: to do`)
 
-If the issue needs new UI that no approved design covers, comment why and send it back to the designer. If an earlier plan still fits, say so in one line and hand off.
+If the repo has design on and the issue needs new UI that no approved design covers, ask the owner (`**[Architect] Needs human:**`) whether it needs a design first, set `architect: asking owner`, and stop. Only the owner can send it to the designer, so the question tells them how to answer:
+- **Yes:** don't reply. Change the issue's status label to `on hold`, then to `designer: to do`.
+- **No:** reply "no design". The issue comes back to you, and you plan it without one.
+
+If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line and hand off.
 
 Post `**[Architect] Tech plan**` with:
 1. **Interfaces first:** the exact signatures of new or changed interfaces, and the layer each belongs to.
@@ -26,7 +30,7 @@ Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and 
 
 **Approved with comments** (`gate: tech plan signed off with changes`): check that the owner's latest reply really approves. If it does, apply every comment and nothing else, post the new plan headed `**Owner's comments applied:**`, and hand off without asking again, unless the reply asks something back: then answer it and ask for sign-off again. If it doesn't approve, revise the plan and ask again.
 
-**Split what one run can't finish.** If the plan would change more than about 20 source files and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last with its criteria, `Part of #N` and `Depends on:` the part before it, keep the original for the last part with `Depends on:` every other part, comment `**[Architect] Split**` with one line per part, and leave the original in `architect: to do`. Never split a part again.
+**Split what one run can't finish.** If the plan would change more than 20 source files, not counting tests, and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last with its criteria, `Part of #N` and `Depends on:` the part before it, keep the original for the last part with `Depends on:` every other part, then give it back with `set-status <N> "architect: to do" --reason "Split into #A, #B: this issue is the last part."` ("Waiting on another issue" in `WORKFLOW.md`). Never split a part again.
 
 ## PR review (every PR)
 

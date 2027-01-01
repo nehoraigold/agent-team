@@ -1,6 +1,8 @@
 export interface Role {
   readonly id: string;
   readonly handle: string;
+  /** How the role's comments start: **[<header>] <Kind>:** */
+  readonly header: string;
   readonly title: string;
   /** Whether it reviews PRs: all of them, or only those that change the calling repo's design.paths. */
   readonly reviews?: "always" | "design-paths";
@@ -32,10 +34,14 @@ export interface Stage {
 
 export type Actor = "engine" | "agent" | "resume" | "owner" | "platform";
 
+/** What a move needs before set-status makes it: a reason it posts, or an open issue the issue depends on. */
+export type Requirement = "reason" | "open dependency";
+
 export interface TransitionRule {
   readonly from: string;
   readonly to: string;
   readonly by: readonly (Actor | "any")[];
+  readonly requires?: readonly Requirement[];
 }
 
 export interface LabelStyle {

@@ -65,6 +65,11 @@ export class Team {
     return role;
   }
 
+  /** How the comments of the role with this status handle start, such as "QA" for qa. */
+  headerOf(handle: string): string {
+    return this.catalog.roles.find((role) => role.handle === handle)!.header;
+  }
+
   /** Handles of the roles a handoff from this handle's stage may go to. */
   nextHandles(handle: string): readonly string[] {
     const next = this.stageOf(handle)?.next ?? [];
