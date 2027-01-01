@@ -652,7 +652,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 | **Logic** (`src/`) | Status parsing, transition policy, label generation, config validation | Unit tests, with in-memory fakes |
 | **Adapters** (`gh`, `git`) | The exact `gh api` and GraphQL calls and their parsing; reading files from `origin/<default>`, never the checkout | A fake `gh` function; a throwaway git repo whose checkout differs from `origin/main` |
 | **Commands** (`bin/`) | What a workflow or agent really runs: arguments, outputs, exit codes | Every engine command through its `main`, with temporary event files; the real scripts end to end with a fake `gh` program first on `PATH` |
-| **Workflows** | Guardrails: SHA pins, permissions, no persisted credentials, no event text in `run:`, timeouts, no `secrets: inherit`, the token only in the agent step, agent-team checked out only at the pin and again after the agent, every `run:` step calling `bin/engine` except the two that must run first, bot names matching `catalog/trust.yml` | Static tests on each YAML file, and `actionlint` with shellcheck in CI |
+| **Workflows** | Guardrails: SHA pins, permissions, no persisted credentials, no event text in `run:`, timeouts, no `secrets: inherit`, the token only in the agent step, Claude run only by `_agent.yml`, agent-team checked out only at the pin and again after the agent, every `run:` step calling `bin/engine` except the two that must run first, bot names matching `catalog/trust.yml` | Static tests on each YAML file, and `actionlint` with shellcheck in CI |
 | **Contract** | Every call's inputs, secrets and permissions against the called workflow's interface; each template against its public workflow, granting exactly what it needs; the generated interface list | `test/contract.test.ts` and `test/golden/interfaces.txt` |
 | **The pin** | `_team.yml` resolves the commit it was called at | A CI job that calls it and compares |
 
@@ -678,7 +678,7 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 |---|---|---|---|
 | 1 | The token's default (§5.7) | Each calling repo stores it | Move the repos into an organization and share an org secret |
 | 2 | Finding the pin (§4.2) | `job_workflow_sha` from the OIDC token, probed in CI | Add a `team_ref` input to every public workflow and template |
-| 3 | Entry point granularity (§5.2) | One file per concern. The `@claude` mention workflow was removed (#11): it ran Claude outside `_agent.yml` and almost never did work | Merge templates that share triggers |
+| 3 | Entry point granularity (§5.2) | One file per concern. The `@claude` mention workflow was removed (#11): it ran Claude outside `_agent.yml` and almost never did work | Merge templates that share triggers. To bring mentions back, restore `mention.yml` and its template in a minor release; a test requires it to run Claude through `_agent.yml` |
 | 4 | The owner's delegate account (§7) | `catalog/trust.yml` in agent-team | Move it to `config.yml` with a schema entry |
 | 5 | Backend tech-plan gate (§8) | `when-flagged` | One line in the backend's config |
 | 6 | Migration order | The backend first, then the app | — |
