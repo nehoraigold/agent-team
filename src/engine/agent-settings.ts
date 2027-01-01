@@ -1,3 +1,4 @@
+import { VERDICT_SCHEMA } from "../protocol/protocol.ts";
 import type { Team } from "../team/team.ts";
 
 /** How _agent.yml runs one role. */
@@ -10,10 +11,20 @@ export interface AgentSettings {
   readonly allowed_tools: string;
   /** The stage's task, when the agent works on a stage; otherwise the caller gives the task. */
   readonly task: string;
+  /** More claude arguments. A reviewer gets --json-schema, so it must end with a verdict its job can read. */
+  readonly extra_args: string;
 }
 
-/** oneOff: a routine run with a task the owner typed, which gets the higher limits. */
-export function agentSettings(team: Team, roleId: string, oneOff: boolean, stageId?: string): AgentSettings {
+export interface RunKind {
+  /** A routine run with a task the owner typed, which gets the higher limits. */
+  readonly oneOff?: boolean;
+  /** The stage whose task the agent does. */
+  readonly stageId?: string | undefined;
+  /** The agent reviews a PR. */
+  readonly review?: boolean;
+}
+
+export function agentSettings(team: Team, roleId: string, { oneOff, stageId, review }: RunKind = {}): AgentSettings {
   const role = team.ciRoles.find((candidate) => candidate.id === roleId);
   if (!role) throw new Error(`"${roleId}" isn't a role that runs in CI in this repo.`);
   const stage = stageId === undefined ? undefined : team.stageById(stageId);
@@ -27,6 +38,7 @@ export function agentSettings(team: Team, roleId: string, oneOff: boolean, stage
     setup: role.setup,
     allowed_tools: [...team.catalog.tools, ...(team.config.tools ?? [])].join(","),
     task: stage?.task ?? "",
+    extra_args: review ? `--json-schema '${JSON.stringify(VERDICT_SCHEMA)}'` : "",
   };
 }
 

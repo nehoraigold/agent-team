@@ -94,6 +94,7 @@ jobs:
           ROLE: ${{ inputs.role }}
           STAGE: ${{ inputs.stage }}
           ONE_OFF: ${{ inputs.one_off }}
+          REVIEW: ${{ inputs.review }}
         run: .agent-team/bin/engine agent-settings "$ROLE"
 
       - name: Claim the next issue
@@ -199,6 +200,7 @@ jobs:
             --permission-mode acceptEdits
             --add-dir ${{ runner.temp }}/trusted
             --allowedTools "${{ fromJSON(needs.prepare.outputs.settings).allowed_tools }}"
+            ${{ fromJSON(needs.prepare.outputs.settings).extra_args }}
 
       # The agent could have changed .agent-team while it worked, so the checks below run from a fresh copy.
       # always(): a timed-out run must still send its issue back.
@@ -225,12 +227,13 @@ jobs:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
         run: .agent-team/bin/engine finish "$STAGE" "$ISSUE"
 
-      # A reviewer can end without a verdict. Failing lets the sweep's retry-failed-runs run it again.
-      - name: Require a verdict
+      # The required check trusts this job's result, not labels: it passes only if the reviewer's own structured
+      # output says "approved". A reviewer without a verdict fails too, so the sweep's retry-failed-runs runs it again.
+      - name: Require an approval
         if: ${{ !cancelled() && inputs.review }}
         env:
-          GH_TOKEN: ${{ github.token }}
           ROLE: ${{ inputs.role }}
           PR: ${{ inputs.pr }}
           AGENT_CONCLUSION: ${{ steps.agent.outputs.conclusion }}
+          STRUCTURED_OUTPUT: ${{ steps.agent.outputs.structured_output }}
         run: .agent-team/bin/engine check-verdict "$ROLE" "$PR"

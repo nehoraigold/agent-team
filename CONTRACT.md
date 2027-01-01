@@ -46,7 +46,7 @@ The decisions this needed were taken as proposed so the engine could be built. E
 | Product, design, architecture and testing docs | lists the docs a repo must have | ✅ writes them |
 | The team rules (`WORKFLOW.md`) | ✅ generic rules | `CLAUDE.md` for repo rules |
 | The Claude token | defines the secret's name | ✅ provides it (see §5.7) |
-| Local skills (`/status-report`, `/add-idea`, …) | the protocol facts they rely on | ✅ the skills themselves, in v1 (§10) |
+| Local skills (`/owner-inbox`, `/open-issue`, …) | ✅ the owner's shared skills (§10) | ✅ skills only it needs, such as `/design` |
 
 ## 4. Architecture
 
@@ -239,7 +239,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | **Priority** | `P0`, `P1`, `P2`, `P3` (kept short, with no group) | issues | exactly one after triage | the PM |
 | **Area** | `area: platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
 | **Gate** | `gate: <stage> signed off`, `gate: <stage> signed off with changes`, `gate: <stage> minor` | issues | zero or more | the owner or `resume.yml` (sign-offs); the role (`minor`) |
-| **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers; the owner (`review: skip`) |
+| **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the owner (`review: skip`, which counts only from the owner) |
 
 **Status** starts with the role that holds the issue and ends with its state, so one label says who has it and what it's waiting for. GitHub sorts labels alphabetically, so each agent's statuses sit together.
 
@@ -286,7 +286,7 @@ Between stages:
 ```mermaid
 flowchart LR
   file([Owner files an issue]) --> triage
-  idea(["/add-idea"]) --> triage
+  idea(["/open-issue"]) --> triage
   triage["triage · PM"] -->|UI change, design on| design
   triage -->|no UI| techplan
   triage -->|small, obvious bug| develop
@@ -405,7 +405,23 @@ Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same
 1. **`_team.yml`** reads `job_workflow_ref` and `job_workflow_sha` from the job's OIDC token, checks out agent-team at that commit, and runs `engine plan`, which reads the event, the catalog and the repo's config and decides what to run.
 2. **`_agent.yml` / prepare** computes the role's settings (`engine agent-settings`), then either claims an issue (`engine claim <stage>`: the event's issue or the queue's next, checking the intake, dependencies, the PR limit and earlier gates) or clears the reviewer's earlier approval (`engine start-review`).
 3. **`_agent.yml` / run** requires the token, stops a role that may not touch the PR's paths (`engine check-paths`), gathers the trusted instructions (`engine instructions`), runs the Setup action, then the agent.
-4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer that decided nothing. A run whose agent never started isn't counted or retried at once.
+4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer's job unless its verdict is `approved`. A run whose agent never started isn't counted or retried at once.
+
+**The review check.** Every agent can add any label, so the required check ignores labels. It trusts each reviewer job's result, which only that reviewer's own structured output (`claude --json-schema`) decides:
+
+```mermaid
+flowchart TD
+  C[New commit on a PR] --> J[Each reviewer's job, in parallel]
+  J --> A[Agent reviews, comments and labels.<br/>Labels show the verdict and start the developer.]
+  A --> V[Agent ends with its verdict as structured output]
+  V --> T{check-verdict:<br/>verdict is approved?}
+  T -- yes --> P[Job passes]
+  T -- "no, or none" --> F[Job fails]
+  P --> G{require-reviews:<br/>every reviewer job passed,<br/>or the owner added review: skip?}
+  F --> G
+  G -- yes --> OK[Check passes. The owner reviews.]
+  G -- no --> RED[Check fails]
+```
 
 ### 6.3 scaredy-cat-backend: entry points
 
@@ -555,6 +571,8 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 - Protected paths: no agent writes `.github/` or `.claude/`, and agents review platform PRs only as reviewers.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
+- Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
+- The review check trusts each reviewer's structured verdict from its own job, and `review: skip` only from the owner. It never trusts labels an agent can add (§6.2).
 - Untrusted text never reaches `run:` through `${{ }}`. The secret reaches only the agent step.
 - Least-privilege `permissions:` per job. Upper limits on turns and timeouts.
 
@@ -568,7 +586,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 
 ## 8. What needs a human
 
-**Always (agent-team):** merging, guardrail and platform changes, unclear requirements, disagreements between agents (escalated by the coordinator), and the review round limit.
+**Always (agent-team):** merging, releasing, moving pins, guardrail and platform changes, unclear requirements, disagreements between agents (escalated by the coordinator), and the review round limit.
 
 **Per repo, as gates.** A gate is an owner checkpoint after a stage. It's enforced inline by the engine, so the issue can't move on without the owner. The design gate the app uses today becomes the general mechanism:
 
@@ -584,28 +602,36 @@ Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into 
 
 ## 9. Versioning and upgrades
 
-- **Tags:** agent-team tags releases `vMAJOR.MINOR.PATCH`. **Major** is a breaking change to an entry point, a public interface, the config schema, the Setup interface or the protocol. **Minor** adds without breaking. **Patch** changes nothing that a repo relies on.
-- **Pins:** entry points pin the full SHA with the tag in a comment. Dependabot (`github-actions` ecosystem) or Renovate opens the bump PRs, and the owner reviews them, since the agent reviewers skip workflow changes.
+- **Tags:** only the owner releases, with the local `/release-new-version` (#17): they decide when and which number, and nothing is tagged before they approve the release PR. Releases are tagged `vMAJOR.MINOR.PATCH`. **Major** is a breaking change to an entry point, a public interface, the config schema, the Setup interface or the protocol. **Minor** adds without breaking. **Patch** changes nothing that a repo relies on.
+- **Pins:** entry points pin the full SHA with the tag in a comment. Only the owner moves a pin, with the local `/update-agent-team` (#38), and reviews that PR, since the agent reviewers skip workflow changes. No bot opens pin PRs, so a repo that runs Dependabot or Renovate on its actions ignores `nehoraigold/agent-team`. Before the first release, a pin is a commit on `main`.
 - **Contract version:** `config.yml` has `version:`. A major release that changes the schema ships `config.v2.json` and a migration note. The engine supports the current and previous version for one major release.
 - **`CHANGELOG.md`:** each release lists what calling repos must change.
 
-## 10. Local tooling
+## 10. How changes travel, and the owner's skills
 
-**v1:** local skills live in each calling repo. agent-team ships no local tooling, except `/platform`, which changes agent-team itself and calling repos' `.github/agent-team/`.
+agent-team is a personal tool with one user, the owner. Changes travel in three flows:
 
-**The boundary, using `/status-report`:** the report mixes two kinds of facts.
+1. **Changing agent-team** goes through the pipeline: PM, architect, QA, developer, review. Agents can't write `.github/`: it's a protected path, and the Claude GitHub App has no `workflows` permission. The public workflows have to live there, and the self-hosting test keeps agent-team's entry points equal to `templates/.github/workflows/`. So a change to either ends with a `**[Developer] Needs platform**` patch, which the owner applies locally with `/platform`.
+2. **Moving agent-team's own team** takes two steps, both the owner's: release a version (`/release-new-version`, #17), then adopt it (`/update-agent-team`, #38). Until then the team runs at its old pin, so a merged change to the engine, the catalog, the roles or `WORKFLOW.md` waits. What agent-team owns as a calling repo takes effect at the merge: its entry points, `.github/agent-team/`, `CLAUDE.md` and `docs/`.
+3. **Moving a calling repo** works the same way: the owner runs `/update-agent-team` in that repo. No bot opens pin PRs.
 
-| Status-report row | Kind of fact | Belongs to |
+Agents never release, tag or move a pin.
+
+**The skills** run on the owner's machine, with the owner's credentials:
+
+| Skill | Does | Runs in |
 |---|---|---|
-| Approve #N when CI is green and it has every review label | Protocol: which review labels exist | agent-team |
-| Answer #N: quotes the last `Needs human` | Protocol: comment prefixes | agent-team |
-| Run /platform for `platform: to do` | Protocol | agent-team |
-| Fix main when `ci.yml` failed | Repo: its CI workflow (already in `config.ci`) | calling repo |
-| Approve design #N, link the `/design` Artifact | Protocol (design gate) + repo tooling (`/design`) | split |
+| `/platform` (#41) | The platform engineer's two jobs (below) | every repo with a team |
+| `/update-agent-team` (#38) | Moves a repo's pin and makes the changes the new version requires | every repo with a team |
+| `/owner-inbox` (#36) | Lists what waits on the owner | every repo with a team |
+| `/open-issue` (#37) | Files the owner's idea as a spec | every repo with a team |
+| `/release-new-version` (#17) | Releases a version | agent-team only |
 
-**The rule for v1:** a local skill may restate *its own* repo's facts. For protocol facts, it reads the protocol and the repo's config instead of hardcoding label names, so a contract change can't silently break it.
+**`/platform` has two jobs:** applying a `Needs platform` patch, and any other change to a repo's own team under `.github/` or `.claude/`: config, role add-ons, the setup action, CI, Dependabot, CODEOWNERS.
 
-**Later:** agent-team ships the protocol part of shared skills (status, add-idea, open-issue) as a Claude Code plugin. Calling repos add their own rows or steps through a documented extension point. That waits until a second repo's skill shows what really is shared.
+**How they ship (#39):** the skills for every repo will be one Claude Code plugin from agent-team, installed once at user scope on the owner's machine. Nothing is copied into a calling repo. Until the plugin exists, a skill that's built lives in agent-team's `.claude/skills/` and runs only there. Where a skill doesn't exist yet or can't run, the owner does its job by hand, under the same rules.
+
+**The rule for every skill:** it reads protocol facts (labels, comment prefixes, allowed status moves) from agent-team at the repo's pin, and repo facts (such as its CI workflow) from the repo's config. It never hardcodes them, so a contract change can't silently break it. A calling repo keeps the skills only it needs, and they follow the same rule.
 
 ## 11. Onboarding a calling repo
 
@@ -644,7 +670,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 
 - **CI:** `npm run check` (Prettier, TypeScript, and every test with coverage), `actionlint` on the workflows and templates, and the pin probe.
 - **Changing a rule:** edit the catalog, run `UPDATE_GOLDEN=1 npm test`, and read the golden diff. It's the plain-English record of what changed.
-- **Who changes it:** only the owner merges. agent-team runs its own team as a calling repo (#6): its entry points are the templates pinned to one of its own commits, and `.github/agent-team/` describes it. The team runs at that pin, never at a branch, so a merged change reaches it only when the owner moves the pin. The platform engineer changes `.github/` locally, as in any repo.
+- **Who changes it:** only the owner merges. agent-team runs its own team as a calling repo (#6): its entry points are the templates pinned to one of its own commits, and `.github/agent-team/` describes it. How changes reach that team is in §10.
 
 ## 13. Decisions
 
@@ -660,7 +686,9 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 6 | Migration order | The backend first, then the app | — |
 | 7 | Status shape (§5.8) | One `<role>: <state>` label | Reshape the catalog's label groups and transitions |
 | 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
+| 9 | Where the review check reads verdicts (§6.2) | Each reviewer job's result, set by the reviewer's structured output. Labels stay the agents' display and triggers | Labels set only by a trusted step, with the builder started by dispatch |
 | 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
 | 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` and `WORKFLOW.md` |
+| 11 | Who releases versions and moves pins (§9, §10, #40) | Only the owner, with local skills (§10). No bot opens pin PRs. | Reopen #9 (automatic releases) and #18 (pin PRs from a bot), and give the skills another way to ship |
 
-**Not built yet:** the app's one-time label migration (§11), and the platform engineer's shared `/platform` skill (§10).
+**Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

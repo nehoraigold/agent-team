@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { before, describe, it } from "node:test";
 import { parse } from "yaml";
 import { loadConfig } from "../src/config/load-config.ts";
 import { ENTRY_POINTS, fixConflictsTitle } from "../src/protocol/protocol.ts";
@@ -117,6 +117,52 @@ describe("the entry point templates", () => {
   });
 });
 
+// A local skill reads protocol names instead of copying them (CONTRACT.md §10), and no test runs its prompt.
+describe("the /open-issue skill", () => {
+  const LABELS = "catalog/labels.yml";
+  const TRIAGE_ROLE = "roles/product-manager.md";
+  const READ_ONLY = [
+    "Bash(git fetch origin main)",
+    "Bash(gh api user --jq .login)",
+    "Bash(gh repo view:*)",
+    "Bash(gh issue list:*)",
+    "Bash(gh issue view:*)",
+  ];
+  const read = (path: string) => readFile(join(ROOT, path), "utf8");
+  let skill: string;
+  before(async () => {
+    skill = await read(".claude/skills/open-issue/SKILL.md");
+  });
+
+  it("AC-6: copies no priority, type label or section name", async () => {
+    const labels = parse(await read(LABELS));
+    const template = /^## Stage: triage[^]*?^```\n([^]*?)^```/m.exec(await read(TRIAGE_ROLE))![1]!;
+    const sections = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!);
+    const types = Object.keys(labels.types.values).map((key) => `type: ${key}`);
+    const priorities = Object.keys(labels.priorities);
+    for (const names of [sections, types, priorities]) assert.ok(names.length > 0);
+    const copied = [...sections, ...types, ...priorities].filter((name) => new RegExp(`\\b${name}\\b`).test(skill));
+    assert.deepEqual(copied, []);
+  });
+
+  it("AC-7: names the files it reads them from", () => {
+    for (const source of [LABELS, TRIAGE_ROLE, ENTRY_POINTS.pipeline]) assert.ok(skill.includes(source), source);
+  });
+
+  it("AC-11: looks for duplicates among every open issue", () => {
+    const command = /gh issue list .*?(?=`|$)/m.exec(skill)?.[0] ?? "";
+    assert.match(command, /--state open\b/);
+    assert.ok(Number(/--limit (\d+)/.exec(command)?.[1]) >= 1000, command);
+  });
+
+  it("AC-13: starts only when typed, and pre-approves only commands that read", () => {
+    const frontmatter = parse(/^---\n([^]*?)\n---\n/.exec(skill)![1]!);
+    assert.equal(frontmatter["disable-model-invocation"], true);
+    const unexpected = frontmatter["allowed-tools"].split(/,\s*/).filter((tool: string) => !READ_ONLY.includes(tool));
+    assert.deepEqual(unexpected, []);
+  });
+});
+
 it("matches the reviewed list of interfaces: every public workflow, and every entry point's triggers", () => {
   const lines = publicWorkflows.flatMap((workflow) => {
     const { inputs, secrets } = callInterface(workflow);
@@ -138,4 +184,12 @@ it("matches the reviewed list of interfaces: every public workflow, and every en
     return `${template.file} → ${REMOTE.exec(Object.values(template.jobs)[0]!.uses!)![1]}: ${on.join(", ")}`;
   });
   assertGolden("interfaces.txt", ["Public workflows", ...lines, "", "Entry points", ...entries].join("\n") + "\n");
+});
+
+// /platform runs with the owner's credentials; only a typed /platform may start it, never the model (#41).
+it("keeps /platform owner-only: its frontmatter parses and disables model invocation", async () => {
+  const skill = await readFile(join(ROOT, ".claude/skills/platform/SKILL.md"), "utf8");
+  const frontmatter = parse(/^---\n([^]*?)\n---\n/.exec(skill)![1]!);
+  assert.equal(frontmatter.name, "platform");
+  assert.equal(frontmatter["disable-model-invocation"], true);
 });
