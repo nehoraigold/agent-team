@@ -682,4 +682,4 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
 | 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` and `WORKFLOW.md` |
 
-**Not built yet:** the app's one-time label migration (§11), and the platform engineer's shared `/platform` skill (§10).
+**Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.
