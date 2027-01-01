@@ -16,7 +16,7 @@ async function setup(issues: Record<number, string[]>, github = new FakeGitHub()
     labels,
     new StatusVocabulary(team),
     new TransitionPolicy(team, team.catalog.transitions),
-    new MoveConditions(github.issues),
+    new MoveConditions(github),
     (handle) => team.headerOf(handle),
   );
   return { labels, command, github };
@@ -85,7 +85,33 @@ describe("SetStatus", () => {
       assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
     });
 
+    it("keeps the reason on record when the swap then fails", async () => {
+      const { labels, command, github } = await setup({ 7: ["developer: working"] }, waiting());
+      labels.replace = () => Promise.reject(new Error("HTTP 502"));
+      await assert.rejects(command.run(7, "developer: to do", "agent", "Needs #4."), new Error("HTTP 502"));
+      assert.deepEqual(github.commentsOn(7), ["**[Developer] Waiting:** Needs #4."]);
+      assert.deepEqual(labels.issues.get(7), ["developer: working"]);
+    });
+
+    const openDependencies: [string, FakeGitHub][] = [
+      ["an open issue beside one that doesn't exist", waiting().addIssue({ number: 7, body: "Depends on: #999, #4" })],
+      ["an open PR", new FakeGitHub().addIssue({ number: 7, body: "Depends on: #8" }).addPr({ number: 8 })],
+    ];
+    for (const [what, github] of openDependencies) {
+      it(`accepts ${what} as an open dependency, as Claim does`, async () => {
+        const { labels, command } = await setup({ 7: ["developer: working"] }, github);
+        await command.run(7, "developer: to do", "agent", "Waits.");
+        assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
+      });
+    }
+
     const refusals: [string, string | undefined, FakeGitHub, string][] = [
+      [
+        "when the only dependency doesn't exist",
+        "Waits on #999.",
+        new FakeGitHub().addIssue({ number: 7, body: "Depends on: #999" }),
+        "names an open issue",
+      ],
       ["without a reason", undefined, waiting(), 'this move needs --reason "<why>"'],
       ["with a blank reason", "  ", waiting(), 'this move needs --reason "<why>"'],
       [

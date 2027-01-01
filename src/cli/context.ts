@@ -23,7 +23,7 @@ export function contextFor(team: Team, io: Io): EngineContext & { writerFor(acto
     io.github.issueLabels,
     vocabulary,
     new TransitionPolicy(team, team.catalog.transitions),
-    new MoveConditions(io.github.issues),
+    new MoveConditions(io.github),
     (handle) => team.headerOf(handle),
   );
   const writerFor = (actor: Actor) => new ActorStatuses(setStatus, actor, io.out);

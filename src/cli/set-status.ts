@@ -20,7 +20,7 @@ export function main(args: readonly string[], io: Io): Promise<number> {
       io.github.issueLabels,
       new StatusVocabulary(team),
       new TransitionPolicy(team, team.catalog.transitions),
-      new MoveConditions(io.github.issues),
+      new MoveConditions(io.github),
       (handle) => team.headerOf(handle),
     );
     io.out(await command.run(issue, status, actorFrom(io.env), reason));

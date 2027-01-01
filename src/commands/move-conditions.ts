@@ -1,5 +1,5 @@
 import type { Requirement } from "../catalog/catalog.ts";
-import type { Issues } from "../github/issues.ts";
+import type { GitHub } from "../github/github.ts";
 import { dependenciesOf } from "../issues/issue-facts.ts";
 import { header } from "../protocol/protocol.ts";
 
@@ -10,10 +10,10 @@ export class MoveConditionError extends Error {}
  * on the issue first, so it's on record even if the label change then fails.
  */
 export class MoveConditions {
-  private readonly issues: Pick<Issues, "get" | "comment">;
+  private readonly github: Pick<GitHub, "issues" | "pulls">;
 
-  constructor(issues: Pick<Issues, "get" | "comment">) {
-    this.issues = issues;
+  constructor(github: Pick<GitHub, "issues" | "pulls">) {
+    this.github = github;
   }
 
   /** author is the comment header's name, such as "Architect". */
@@ -27,12 +27,14 @@ export class MoveConditions {
       throw new MoveConditionError(
         `#${issue}: this move needs a "Depends on:" line in the issue's body that names an open issue.`,
       );
-    if (why) await this.issues.comment(issue, `${header(author, "Waiting")} ${why}`);
+    if (why) await this.github.issues.comment(issue, `${header(author, "Waiting")} ${why}`);
   }
 
+  /** Counts as open what Claim does, so Claim holds back every issue given back here. */
   private async hasOpenDependency(issue: number): Promise<boolean> {
-    const dependencies = dependenciesOf((await this.issues.get(issue)).body);
-    const found = await Promise.all(dependencies.map((dependency) => this.issues.get(dependency)));
-    return found.some((dependency) => dependency.open);
+    const { issues, pulls } = this.github;
+    const [{ body }, openIssues, openPrs] = await Promise.all([issues.get(issue), issues.listOpen(), pulls.listOpen()]);
+    const open = new Set([...openIssues, ...openPrs].map((item) => item.number));
+    return dependenciesOf(body).some((dependency) => open.has(dependency));
   }
 }

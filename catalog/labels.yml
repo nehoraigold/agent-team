@@ -7,7 +7,7 @@ statuses:
   to do: { color: 93c5fd, description: "The {title} picks it up next, in priority order" }
   working: { color: facc15, description: "The {title} is {doing}" }
   asking owner: { color: f97316, description: "The {title} asked the owner and waits for an answer" }
-  blocked: { color: 52525b, description: "Blocked outside the repo at the {title}'s stage; a human clears it" }
+  blocked: { color: 52525b, description: "Blocked outside the repo at the {title}'s stage; the owner clears it" }
 
 fixed_statuses:
   on hold: { color: e4e4e7, description: "The owner said to wait; the automation leaves it alone" }

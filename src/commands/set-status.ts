@@ -1,5 +1,6 @@
 import type { Actor } from "../catalog/catalog.ts";
 import type { IssueLabels } from "../github/github.ts";
+import { AUTOMATION } from "../protocol/protocol.ts";
 import type { StatusVocabulary } from "../status/status-vocabulary.ts";
 import type { TransitionPolicy } from "../status/transition-policy.ts";
 import { formatStatus, type Status } from "../status/status.ts";
@@ -49,7 +50,7 @@ export class SetStatus {
 
   /** Whose reason it is: the role that holds the issue, or the automation. */
   private author(current: Status | undefined): string {
-    return current?.kind === "role" ? this.headerOf(current.handle) : "Automation";
+    return current?.kind === "role" ? this.headerOf(current.handle) : AUTOMATION;
   }
 
   private currentStatus(issue: number, labels: readonly string[]) {

@@ -184,12 +184,12 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 
 | File | Defines |
 |---|---|
-| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels and comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
+| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
 | [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, and its `gate` (`always`, or `config` for the calling repo to decide) |
 | [`catalog/transitions.yml`](catalog/transitions.yml) | Every status change allowed, and who may make it (§5.8) |
 | [`catalog/labels.yml`](catalog/labels.yml) | Each label group's colors and description templates |
 
-**Rules the tests enforce on the catalog:** every handle is unique, no role owns two stages, every `next` names a later stage that exists, and every transition pattern and actor is valid.
+**Rules the tests enforce on the catalog:** every handle and every header is unique, no role owns two stages, every `next` names a later stage that exists, and every transition pattern and actor is valid.
 
 A role is active when a stage that uses it is on, or when it has a routine. A switched-off stage takes its role's reviews and labels with it, so the backend has no designer, no `designer: *` statuses and no `review: designer approved`.
 
@@ -247,14 +247,14 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | `to do` | The agent will pick it up, in priority order, once its `Depends on:` issues are closed. Many issues can be `to do` at once. | `architect: to do` |
 | `working` | The agent is working on it now | `developer: working` |
 | `asking owner` | The agent asked the owner, and it waits for the answer | `designer: asking owner` |
-| `blocked` | Waiting on something outside the repo. Only a human clears it. | `developer: blocked` |
+| `blocked` | Waiting on something outside the repo. Only the owner clears it. | `developer: blocked` |
 
 **Who sets `backlog` and `to do`:**
 - **Only triage, or an agent filing a new issue, puts an issue in `backlog`.** The PM sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`.
 - **The automation moves `backlog` to `to do`** when there's room. Agents never count the work themselves.
 - **A handoff between stages always goes to `to do`,** never to `backlog`. When the designer finishes, it sets `architect: to do`.
 
-The role is each role's short `handle` from the catalog, the same one its comment prefix uses: `pm`, `designer`, `architect`, `qa`, `developer` and `platform` (the platform engineer, run locally). Each stage belongs to one role, so the role also says which stage the issue is in. The catalog enforces that no role owns two stages, so a status never has two meanings. Two statuses name no role:
+The role is each role's short `handle` from the catalog: `pm`, `designer`, `architect`, `qa`, `developer` and `platform` (the platform engineer, run locally). Each stage belongs to one role, so the role also says which stage the issue is in. The catalog enforces that no role owns two stages, so a status never has two meanings. Two statuses name no role:
 - **`on hold`:** the owner said to wait. The automation leaves it alone.
 - **`in review`:** its PR is open. The PR's `review:` labels and checks say more. The issue closes when the PR merges.
 
@@ -268,10 +268,11 @@ Labels with spaces need quotes in GitHub search, for example `label:"developer: 
 
 #### Changing status: `set-status`
 
-Agents and the engine change status **only** through one agent-team command, `.agent-team/bin/set-status <issue> "<status>"`. Agents get it as an allowed tool. Who is acting comes from the `AGENT_TEAM_ACTOR` environment variable (default `agent`), which the engine sets for its own steps. It isn't a flag, so an agent's allowed command can't claim to be the engine.
+Agents and the engine change status **only** through one agent-team command, `.agent-team/bin/set-status <issue> "<status>" [--reason "<why>"]`. Agents get it as an allowed tool. Who is acting comes from the `AGENT_TEAM_ACTOR` environment variable (default `agent`), which the engine sets for its own steps. It isn't a flag, so an agent's allowed command can't claim to be the engine.
 
 - **One place for the rules:** the allowed transitions are catalog data (below), so the script checks each change against them. An agent can't skip a stage, and an issue never ends up with two statuses or none.
 - **Atomic:** it replaces the old status with the new one in a single request, so the status is never missing between two edits.
+- **Some moves have requirements:** a rule can require a reason, an open dependency or both (`requires`, below). `set-status` refuses such a move without `--reason`, or when no `Depends on:` line in the issue's body names an open issue or PR. It posts the reason as `**[<Role>] Waiting:** <why>` before it changes the label, so the reason is on record even if the change fails. It refuses a `--reason` on a move that requires none.
 - **Gates stay inline:** a status change toward a stage after a gate still needs the gate label. The engine's inline check refuses to start that stage without it, as it does for designs now.
 - **Not a security boundary:** agents also have `gh`, so one could edit labels directly. `set-status` keeps honest work correct. The guardrails in §7 stop dishonest work.
 
@@ -337,11 +338,12 @@ stateDiagram-v2
 
 #### Transitions as data
 
-[`catalog/transitions.yml`](catalog/transitions.yml) lists every allowed change as a `from`, a `to` and who may make it (`by`). Patterns use `‹r›` for the current status's role, `‹next›` for a role whose stage may come next, and `‹any›` for any active role. For example:
+[`catalog/transitions.yml`](catalog/transitions.yml) lists every allowed change as a `from`, a `to`, who may make it (`by`) and, for some, what `set-status` checks first (`requires`: `reason`, `open dependency`). Where several rules allow a move, the one that requires least applies. Patterns use `‹r›` for the current status's role, `‹next›` for a role whose stage may come next, and `‹any›` for any active role. For example:
 
 ```yaml
 - { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
 - { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff, never to backlog
+- { from: "‹r›: working", to: "‹r›: to do", by: [agent], requires: [reason, open dependency] } # waits on another issue
 - { from: "pm: working", to: "‹next›: backlog", by: [agent] } # triage of a new P2 or P3
 - { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }
 ```
@@ -352,7 +354,7 @@ Each stage in `stages.yml` lists its possible `next` stages, for example triage 
 
 #### Other protocol
 
-- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. Kinds: `Needs human`, `Handoff`, `Applied`, `Artifact`, `Progress`.
+- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. `<Role>` is the role's `header` from the catalog (`QA`, not `qa`), or `Automation` for the engine. Kinds: `Needs human`, `Waiting`, `Handoff`, `Applied`, `Artifact`, `Progress`.
 - **Issue body lines:** `Depends on: #N`.
 
 Priority lives only in the `P0`–`P3` label. A `Priority: Pn` or `Owner priority: Pn` line in a new issue from the owner or an agent is the owner's priority: triage sets the label from it. Triage removes the line from every issue, so there's one source.

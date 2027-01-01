@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { TransitionRule } from "../src/catalog/catalog.ts";
 import { TransitionPolicy } from "../src/status/transition-policy.ts";
 import { parseStatus, type Status } from "../src/status/status.ts";
 import { assertGolden } from "./support/golden.ts";
@@ -136,6 +137,20 @@ describe("TransitionPolicy reasons", async () => {
 
   it("allows a rule open to any actor", () =>
     assert.deepEqual(policy.check(undefined, status("pm: to do"), "resume"), { allowed: true, requires: [] }));
+
+  it("applies the rule that requires least where several allow a move, in any order", () => {
+    const move: TransitionRule = { from: "qa: working", to: "qa: to do", by: ["agent"] };
+    const strict: TransitionRule = { ...move, requires: ["reason", "open dependency"] };
+    const lenient: TransitionRule = { ...move, requires: ["reason"] };
+    const orders = [
+      [strict, lenient],
+      [lenient, strict],
+    ];
+    for (const rules of orders) {
+      const verdict = new TransitionPolicy(team, rules).check(status("qa: working"), status("qa: to do"), "agent");
+      assert.deepEqual(verdict, { allowed: true, requires: ["reason"] });
+    }
+  });
 
   it("says no rule allows a skipped stage", () =>
     assert.deepEqual(policy.check(status("pm: working"), status("qa: to do"), "agent"), {
