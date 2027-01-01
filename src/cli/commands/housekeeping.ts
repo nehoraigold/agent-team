@@ -6,11 +6,10 @@ import { StatusSweep } from "../../engine/status-sweep.ts";
 import { ENTRY_POINTS } from "../../protocol/protocol.ts";
 import { engineContext, readEvent } from "../context.ts";
 import { positiveInt } from "../environment.ts";
-import { defaultBranch, type Io } from "../io.ts";
+import { defaultBranch } from "../io.ts";
+import { since } from "../since.ts";
 import { syncLabels } from "../sync-labels.ts";
 import { expectArgs, type Command } from "./command.ts";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * engine housekeeping: in a sweep, syncs labels, fixes statuses, routes the backlog and retries failed PR runs.
@@ -66,7 +65,3 @@ export const dispatchPipeline: Command = async (args, io) => {
   await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
   io.out(`Started ${ENTRY_POINTS.pipeline}.`);
 };
-
-function since(io: Io, days: number): string {
-  return new Date(io.now().getTime() - days * DAY_MS).toISOString().replace(/\.\d+Z$/, "Z");
-}

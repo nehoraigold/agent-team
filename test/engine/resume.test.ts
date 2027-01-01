@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { RerunReviews } from "../../src/engine/rerun-reviews.ts";
 import { Resume, type NewComment } from "../../src/engine/resume.ts";
+import type { WorkflowRun } from "../../src/github/actions.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
 import { OWNER, engineFor } from "../support/engine.ts";
 import { REPLY_ON_17 } from "../support/owner-replies.ts";
@@ -18,7 +20,8 @@ async function reply(name: ConfigName, github: FakeGitHub, comment: Partial<NewC
     authorId: 1,
     ...comment,
   };
-  const resumed = await new Resume(context, context.writerFor("resume")).run(full);
+  const reviews = new RerunReviews(context, "2026-01-01T00:00:00Z");
+  const resumed = await new Resume(context, context.writerFor("resume"), reviews).run(full);
   return { resumed, lines: io.lines };
 }
 
@@ -152,12 +155,51 @@ describe("Resume on a reply that says approved without approving (#30)", () => {
 });
 
 describe("Resume on a PR", () => {
+  const reviewRun = (fields: Partial<WorkflowRun> = {}) => ({
+    workflow: "agent-review.yml",
+    id: 50,
+    title: "Agent review",
+    event: "pull_request",
+    headBranch: "claude/9-work",
+    headSha: "a".repeat(40),
+    fromFork: false,
+    status: "completed",
+    conclusion: "failure",
+    attempt: 1,
+    createdAt: "2026-02-01T00:00:00Z",
+    ...fields,
+  });
+
   it("clears the reviewers' question when the owner answers, without running the pipeline", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner", "review: qa approved"] });
     const { resumed } = await reply("backend", github, { issue: 9, isPullRequest: true });
     assert.equal(resumed, false);
     assert.deepEqual(github.labelsOf(9), ["review: qa approved"]);
   });
+
+  it("re-runs the waiting reviewers at once, past the retry limit, since the answer isn't a retry", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
+    github.workflowRuns.push(reviewRun({ id: 49 }), reviewRun({ attempt: 7 }));
+    const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true });
+    assert.deepEqual(github.reruns, [50]);
+    assert.deepEqual(lines, [
+      "The owner answered on PR #9.",
+      "PR #9: re-ran the reviewers that were waiting (agent-review.yml run 50).",
+    ]);
+  });
+
+  const moot: [string, WorkflowRun & { workflow: string }, string][] = [
+    ["a newer commit", reviewRun({ headSha: "old" }), "the PR has newer commits"],
+    ["no failed run", reviewRun({ conclusion: "success" }), "no failed review run found"],
+  ];
+  for (const [what, run, why] of moot)
+    it(`re-runs nothing after ${what}, and says why`, async () => {
+      const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
+      github.workflowRuns.push(run);
+      const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true });
+      assert.deepEqual(github.reruns, []);
+      assert.equal(lines[1], `PR #9: the reviewers run again with its next commit (${why}).`);
+    });
 
   it("ignores the delegate on a PR", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });

@@ -134,7 +134,7 @@ Each public workflow takes the event from the GitHub context, so it has few inpu
 |---|---|---|---|
 | `pipeline.yml`, `review.yml`, `fix-conflicts.yml` | — (`fix-conflicts.yml`: `pr`) | yes | the **agent permissions**: `contents: read`, `issues: write`, `pull-requests: write`, `id-token: write`, `actions: write` |
 | `routine.yml` | `role` (a catalog role with a routine), `task` (optional) | yes | the agent permissions |
-| `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions and starts the pipeline) |
+| `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions, re-runs the reviewers who asked and starts the pipeline) |
 | `on-merge.yml` | — | no | `contents: read`, `pull-requests: read`, `id-token: write`, `actions: write` |
 | `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write` |
 
