@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { Resume, type NewComment } from "../../src/engine/resume.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
 import { OWNER, engineFor } from "../support/engine.ts";
+import { REPLY_ON_17 } from "../support/owner-replies.ts";
 import type { ConfigName } from "../support/team.ts";
 
 const DELEGATE_ID = 373415601;
@@ -125,6 +126,28 @@ describe("Resume on an issue", () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: asking owner"] });
     await reply("app", github, { issue: 2, body: "approved" });
     assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
+  });
+});
+
+describe("Resume on a reply that says approved without approving (#30)", () => {
+  it("AC-2, AC-4: sends a rejected tech plan back unsigned, and signs it off once the owner approves", async () => {
+    const github = new FakeGitHub().addIssue({
+      number: 2,
+      labels: ["architect: asking owner", "gate: tech plan signed off with changes"],
+    });
+    await reply("backend", github, { issue: 2, body: REPLY_ON_17 });
+    assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
+
+    await github.issueLabels.replace(2, ["architect: asking owner"]);
+    await reply("backend", github, { issue: 2, body: "Approved" });
+    assert.deepEqual(github.labelsOf(2), ["gate: tech plan signed off", "qa: to do"]);
+  });
+
+  it("AC-3: sends a rejected design back unsigned", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["designer: asking owner"] });
+    const body = "Drop the modal. Build it like the approved mockup on the other screen.";
+    await reply("app", github, { issue: 2, body });
+    assert.deepEqual(github.labelsOf(2), ["designer: to do"]);
   });
 });
 
