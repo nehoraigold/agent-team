@@ -13,4 +13,4 @@
 - agent-team's own entry points are the templates plus one pinned commit. They never call `./.github/workflows/`, which would run a branch's engine with the Claude token (why: #6).
 - The review check trusts only each reviewer job's structured verdict and the owner's `review: skip`, never a label an agent can add (why: #33).
 - Only the owner decides when agent-team is released and when a pin moves. Agents never release, tag or move a pin, and no bot opens pin PRs (why: #40).
-- When a reply doesn't clearly approve, the engine reads it as not approved: asking again is cheaper than a skipped gate (why: #30).
+- Only a reply whose first line is exactly "approved" signs off a gate; the engine reads anything else as not approved: asking again is cheaper than a skipped gate (why: #30).
