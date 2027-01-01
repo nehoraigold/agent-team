@@ -178,44 +178,51 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 
 ```yaml
 # catalog/stages.yml: order is pipeline order
+# Status labels (ready:<id>, working:<id>, …) are derived from id (§5.8).
 - id: triage
-  label: needs-triage
   role: product-manager
-  task: Triage the issue above (stage needs-triage), then hand off.
+  next: [design, tech-plan, develop]
+  task: Triage the issue above, then hand off.
 - id: design
-  label: needs-design
   role: designer
   optional: true                 # the only kind of change a calling repo can make in v1
   gate: design                   # the owner signs off before the next stage
-  task: Write or revise the design spec for the issue above (stage needs-design) …
+  next: [tech-plan]
+  task: Write or revise the design spec for the issue above …
 - id: tech-plan
-  label: needs-tech-plan
   role: architect
   gate: config                   # the calling repo sets it under gates.tech-plan
-  task: Write the tech plan for the issue above (stage needs-tech-plan), then hand off.
+  next: [test-plan]
+  task: Write the tech plan for the issue above, then hand off.
 - id: test-plan
-  label: needs-test-plan
   role: qa-engineer
-  task: Write the acceptance test plan for the issue above (stage needs-test-plan), then hand off.
+  next: [develop]
+  task: Write the acceptance test plan for the issue above, then hand off.
 - id: develop
-  label: ready-for-dev
   role: developer
   wip_limit: 3
-  task: Implement the issue above (stage ready-for-dev) and open a pull request.
+  next: [platform]               # or in-review when the PR opens
+  task: Implement the issue above and open a pull request.
+- id: platform
+  role: platform-engineer
+  local: true                    # run by the owner through /platform, never in CI
+  next: []
+  task: Apply the platform part of the issue above and open the PR.
 ```
 
 ```yaml
 # catalog/roles.yml
 product-manager: { model: claude-sonnet-5-6, max_turns: 40,  timeout: 30, setup: false, routine: "Do your daily grooming." }
-designer:        { model: claude-sonnet-5-6, max_turns: 100, timeout: 30, setup: true,  reviews: design-approved }
-architect:       { model: claude-opus-5-6,   max_turns: 80,  timeout: 30, setup: true,  reviews: arch-approved, routine: "Do your weekly sweep of main." }
-qa-engineer:     { model: claude-sonnet-5-6, max_turns: 60,  timeout: 30, setup: true,  reviews: qa-approved,   routine: "Do your nightly run on main." }
+designer:        { model: claude-sonnet-5-6, max_turns: 100, timeout: 30, setup: true,  reviews: review:designer-approved }
+architect:       { model: claude-opus-5-6,   max_turns: 80,  timeout: 30, setup: true,  reviews: review:architect-approved, routine: "Do your weekly sweep of main." }
+qa-engineer:     { model: claude-sonnet-5-6, max_turns: 60,  timeout: 30, setup: true,  reviews: review:qa-approved, routine: "Do your nightly run on main." }
 developer:       { model: claude-opus-5-6,   max_turns: 300, timeout: 90, setup: true }
+platform-engineer: { local: true }   # runs on the owner's machine through /platform, never in CI
 coordinator:     { model: claude-sonnet-5-6, max_turns: 80,  timeout: 30, setup: false, routine: "Do your daily run and post the digest." }
-base_tools: "Read,Edit,Write,Glob,Grep,Bash(gh:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*)"
+base_tools: "Read,Edit,Write,Glob,Grep,Bash(gh:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(.agent-team/bin/set-status:*)"
 ```
 
-A role is active when a stage that uses it is on, or when it has a routine. A switched-off stage takes its role's reviews and labels with it, so the backend has no designer, no `needs-design` and no `design-approved`.
+A role is active when a stage that uses it is on, or when it has a routine. A switched-off stage takes its role's reviews and labels with it, so the backend has no designer, no `*:design` statuses and no `review:designer-approved`.
 
 **Room to grow:** the schema reserves `roles:` and `stages:` keys with custom entries (a repo's own role, or a stage inserted after another). v1 rejects them with "custom roles and stages are not supported yet". Supporting them later adds a new kind of entry and changes no existing one.
 
@@ -250,15 +257,134 @@ The interface declares it `required: false`. A run that needs it and lacks it fa
 
 ### 5.8 Protocol
 
-The protocol is what the team leaves in GitHub, and what tools on either side may rely on. It's versioned with the contract:
+The protocol is what the team leaves in GitHub, and what tools on either side may rely on. It's versioned with the contract.
 
-- **Stage labels** from the catalog, plus `in-progress`, `needs-human`, `changes-requested`, `blocked`, `tech-debt`, `P0`–`P3`, `platform` and `needs-platform`.
-- **Review labels:** one `reviews` label for each active reviewing role.
-- **Gate labels:** `<gate>-signed-off`, `<gate>-signed-off-with-changes` and `<gate>-minor`, for example `design-signed-off`.
-- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. Kinds: `Needs human`, `Handoff`, `Applied`, `Artifact`.
-- **Issue body lines:** `Depends on: #N`, `Priority: Pn`.
+#### Labels
 
-An agent-team job (`labels`, run from `routine.yml` or by hand) creates or updates exactly the labels the repo's active catalog needs.
+Every label belongs to one group, and its prefix names the group. **What the issue is** (type, priority, area) is separate from **where it is now** (status). Each group has its own color family, so the list is easy to scan.
+
+| Group | Labels | On | How many | Set by |
+|---|---|---|---|---|
+| **Status** | `<state>:<stage>`, plus `on-hold` and `in-review` (below) | issues | **exactly one** while open | the engine and agents, only through `set-status` |
+| **Type** | `type:feature`, `type:bug`, `type:tech-debt`, `type:ux`, `type:docs`, `type:idea` | issues | exactly one | whoever files it; the PM at triage |
+| **Priority** | `priority:P0` … `priority:P3` | issues | exactly one after triage | the PM |
+| **Area** | `area:platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
+| **Gate** | `gate:<stage>-signed-off`, `gate:<stage>-signed-off-with-changes`, `gate:<stage>-minor` | issues | zero or more | the owner or `resume.yml` (sign-offs); the role (`-minor`) |
+| **Review** | `review:<role>-approved`, `review:changes-requested`, `review:needs-human`, `review:skip` | PRs | zero or more | reviewers; the owner (`review:skip`) |
+
+**Status** names the stage and its state in one label, so an issue's single status label says who has it and what it's waiting for.
+
+| State | Meaning | Example |
+|---|---|---|
+| `parked` | Waiting for room under the WIP limits | `parked:design` |
+| `ready` | Waiting for the stage's agent to pick it up (or for its `Depends on:` issues to close) | `ready:tech-plan` |
+| `working` | The stage's agent is working on it now | `working:develop` means the developer has it |
+| `needs-human` | The stage's agent asked the owner, and it waits for the answer | `needs-human:design` |
+| `blocked` | Waiting on something outside the repo. Only a human clears it. | `blocked:develop` |
+
+Stages come from the catalog: `triage`, `design`, `tech-plan`, `test-plan`, `develop`, and `platform` (the platform engineer's local stage). Two statuses have no stage:
+- **`on-hold`:** the owner said to wait. The automation leaves it alone.
+- **`in-review`:** its PR is open. The PR's `review:` labels and checks say more. The issue closes when the PR merges.
+
+Each label's description names the agent, so hovering over `working:tech-plan` says "The architect is writing the tech plan". The labels job generates exactly the status labels the repo's active stages need, with no `*:design` in the backend.
+
+**This replaces** `needs-<stage>`, `ready-for-dev`, `in-progress`, `parked:*`, `needs-platform` and issue `needs-human` with one status label each. It also replaces `P0`–`P3`, `bug`, `enhancement`, `tech-debt`, `ux`, `idea`, `platform`, the approval labels, `changes-requested` and `no-agent-review` with their prefixed versions. The labels job doesn't touch labels outside these groups, such as GitHub's defaults. Deleting those is the owner's choice.
+
+#### Changing status: `set-status`
+
+Agents and the engine change status **only** through one agent-team script, `.agent-team/bin/set-status <issue> <status>`. Agents get it as an allowed tool.
+
+- **One place for the rules:** the allowed transitions are catalog data (below), so the script checks each change against them. An agent can't skip a stage, and an issue never ends up with two statuses or none.
+- **Atomic:** it replaces the old status with the new one in a single request, so the status is never missing between two edits.
+- **Gates stay inline:** a status change toward a stage after a gate still needs the gate label. The engine's inline check refuses to start that stage without it, as it does for designs now.
+
+A sweep in `pipeline.yml` reports any open issue whose status labels break "exactly one" and fixes what it safely can. The coordinator's digest lists the rest.
+
+#### How an issue moves
+
+Between stages:
+
+```mermaid
+flowchart LR
+  file([Owner files an issue]) --> triage
+  idea([/add-idea]) --> triage
+  triage["triage · PM"] -->|UI change, design on| design
+  triage -->|no UI| techplan
+  triage -->|small, obvious bug| develop
+  triage -->|owner says wait| hold([on-hold])
+  design["design · Designer"] -->|owner signs off| techplan
+  techplan["tech-plan · Architect"] -->|gate passes| testplan
+  testplan["test-plan · QA"] --> develop
+  develop["develop · Developer"] -->|opens PR| review([in-review])
+  develop -.->|needs a .github/ or .claude/ change| platform["platform · Platform engineer, local"]
+  platform -.->|opens PR| review
+  review -->|owner merges| closed([closed])
+```
+
+Inside each stage:
+
+```mermaid
+stateDiagram-v2
+  state "parked:‹stage›" as parked
+  state "ready:‹stage›" as ready
+  state "working:‹stage›" as working
+  state "needs-human:‹stage›" as human
+  state "blocked:‹stage›" as blocked
+
+  [*] --> parked: new P2 or P3 issue
+  [*] --> ready: P0 or P1, or a handoff from the previous stage
+  parked --> ready: room under the WIP limits
+  ready --> working: the agent claims it
+  working --> ready: run failed, so the sweep retries
+  working --> human: the agent asks the owner
+  human --> ready: the owner answers
+  ready --> blocked: external dependency
+  blocked --> ready: a human clears it
+  working --> [*]: handoff to the next stage's ready (or in-review)
+```
+
+**Example:** a `P2` feature with UI in the app.
+
+| Step | Labels |
+|---|---|
+| Owner files it | `type:feature` `ready:triage` |
+| PM triages it | `type:feature` `priority:P2` `parked:design` |
+| Room opens up | `ready:design` |
+| Designer picks it up | `working:design` |
+| Designer asks for approval | `needs-human:design` |
+| Owner replies "approved" | `gate:design-signed-off` `ready:tech-plan` |
+| Architect picks it up | `working:tech-plan` |
+| … through test-plan and develop … | |
+| Developer opens the PR | `in-review` (the PR has `review:qa-approved` …) |
+
+#### Transitions as data
+
+```yaml
+# catalog/transitions.yml: the only status changes set-status allows (‹s› is a stage, ‹next› an allowed next stage)
+- { from: "ready:‹s›",       to: "working:‹s›",     by: engine }           # claim
+- { from: "parked:‹s›",      to: "ready:‹s›",       by: engine }           # room under WIP limits
+- { from: "working:‹s›",     to: "ready:‹s›",       by: engine }           # failed run
+- { from: "working:‹s›",     to: "needs-human:‹s›", by: agent }            # escalation
+- { from: "needs-human:‹s›", to: "ready:‹s›",       by: resume }           # owner answered
+- { from: "working:‹s›",     to: "ready:‹next›",    by: agent }            # handoff; ‹next› from stages.yml
+- { from: "working:develop", to: "in-review",       by: agent }            # PR opened
+- { from: "working:develop", to: "ready:platform",  by: agent }            # patch posted for the platform engineer
+- { from: "working:platform", to: "in-review",      by: platform }         # platform PR opened
+- { from: "*",               to: "on-hold",         by: owner }
+- { from: "*",               to: "blocked:‹s›",     by: agent }
+- { from: "blocked:‹s›",     to: "ready:‹s›",       by: owner }
+```
+
+Each stage in `stages.yml` lists its possible `next` stages, for example triage → design, tech-plan or develop. A switched-off stage is removed from every `next`, so the backend's triage can't send anything to design.
+
+#### Other protocol
+
+- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. Kinds: `Needs human`, `Handoff`, `Applied`, `Artifact`, `Progress`.
+- **Issue body lines:** `Depends on: #N`.
+
+Priority moves from the `Priority: Pn` body line to the `priority:` label, so there's one source for it.
+
+**Decision (status shape):** one `<state>:<stage>` label (proposed: an issue has exactly one, and a change is one swap), or two labels, `stage:<x>` plus `state:<y>`. Two labels need only 10 instead of about 30, but they have to be kept in step with each other. GitHub filters work with either, for example `label:working:develop` or `label:stage:develop label:state:working`.
 
 ## 6. Example files
 
@@ -291,7 +417,7 @@ jobs:
     with:
       team_sha: ${{ needs.team.outputs.sha }}
       role: ${{ matrix.stage.role }}
-      queue_label: ${{ matrix.stage.label }}
+      queue_label: ready:${{ matrix.stage.id }}
       task: ${{ matrix.stage.task }}
       gate: ${{ matrix.stage.gate }}
 ```
@@ -431,7 +557,7 @@ runs:
 # Architect in scaredy-cat-backend
 
 - Every architecture, infrastructure or API decision is the owner's. Present the options, trade-offs and a
-  recommendation as `**[Architect] Needs human:**`, add `needs-human`, and stop. Routine implementation details
+  recommendation as `**[Architect] Needs human:**`, set the status to `needs-human:tech-plan`, and stop. Routine implementation details
   aren't decisions.
 - When a decision creates a lasting rule, add one line to `docs/ARCHITECTURE.md` ending with `(why: #N)`.
 ```
@@ -471,7 +597,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 ## 7. Guardrails
 
 **Fixed in agent-team, the same for every repo:**
-- Owner-or-bot actor checks on every job that uses the token, plus the owner's delegate rule for answers to `needs-human`.
+- Owner-or-bot actor checks on every job that uses the token, plus the owner's delegate rule for answers to a `needs-human:*` question.
 - Protected paths: no agent writes `.github/` or `.claude/`, and agents review platform PRs only as reviewers.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
@@ -493,8 +619,8 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 | `gates.<stage>` | Effect |
 |---|---|
 | `off` | The stage hands off by itself. |
-| `when-flagged` | The role decides. If its output includes an owner decision, it posts `Needs human`, and the issue waits for `<stage>-signed-off`. Otherwise it hands off. |
-| `always` | Every issue waits for `<stage>-signed-off` (or `-minor`, which the role may use for trivial changes, as with design today). |
+| `when-flagged` | The role decides. If its output includes an owner decision, it posts `Needs human` and sets `needs-human:<stage>`, and the issue waits for `gate:<stage>-signed-off`. Otherwise it hands off. |
+| `always` | Every issue waits for `gate:<stage>-signed-off` (or `gate:<stage>-minor`, which the role may use for trivial changes, as with design today). |
 
 Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into the label, as it does for designs now.
 
@@ -517,7 +643,7 @@ Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into 
 |---|---|---|
 | Approve #N when CI is green and it has every review label | Protocol: which review labels exist | agent-team |
 | Answer #N: quotes the last `Needs human` | Protocol: comment prefixes | agent-team |
-| Run /platform for `needs-platform` | Protocol | agent-team |
+| Run /platform for `ready:platform` | Protocol | agent-team |
 | Fix main when `ci.yml` failed | Repo: its CI workflow (already in `config.ci`) | calling repo |
 | Approve design #N, link the `/design` Artifact | Protocol (design gate) + repo tooling (`/design`) | split |
 
@@ -530,7 +656,7 @@ Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into 
 1. Copy `templates/` into the repo: the entry points, `config.yml` and a stub `setup/action.yml`.
 2. Fill in the config, the setup action and the role add-ons. Make sure the docs the roles need exist (`CLAUDE.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`).
 3. `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, and install the Claude GitHub App without `workflows` permission.
-4. Run the `labels` job, then run the pipeline once on a test issue.
+4. Run the `labels` job, then run the pipeline once on a test issue. An existing repo (the app) also runs its one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels, and the migration reports anything it can't map.
 5. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes.
 
 ## 12. agent-team's own engineering
@@ -547,3 +673,4 @@ Sign-off comes from the owner's `approved` reply, which `resume.yml` turns into 
 4. **The owner's delegate account** (§7): agent-team config (proposed), or a per-repo setting.
 5. **Backend tech-plan gate** (§8): `when-flagged` (proposed) or `always`.
 6. **Migration order:** the backend first (proposed: it's new, so the engine proves itself without risk to the app's working pipeline), then the app.
+7. **Status shape** (§5.8): one `<state>:<stage>` label (proposed), or a `stage:` label plus a `state:` label.
