@@ -250,7 +250,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | `blocked` | Waiting on something outside the repo. Only a human clears it. | `developer: blocked` |
 
 **Who sets `backlog` and `to do`:**
-- **Only triage sends an issue to `backlog`.** The PM sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`.
+- **Only triage, or an agent filing a new issue, puts an issue in `backlog`.** The PM sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`.
 - **The automation moves `backlog` to `to do`** when there's room. Agents never count the work themselves.
 - **A handoff between stages always goes to `to do`,** never to `backlog`. When the designer finishes, it sets `architect: to do`.
 
@@ -313,10 +313,11 @@ stateDiagram-v2
   backlog --> todo: room under the WIP limits
   todo --> working: the architect claims it
   working --> todo: run failed, so the sweep retries
+  working --> todo: waits on another issue (the architect, with a reason)
   working --> asking: the architect asks the owner
   asking --> todo: the owner answers
   todo --> blocked: external dependency
-  blocked --> todo: a human clears it
+  blocked --> todo: the owner clears it
   working --> [*]: handoff to "qa: to do"
 ```
 
@@ -647,7 +648,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 
 | Layer | What's tested | How |
 |---|---|---|
-| **Rules** (catalog) | Catalog invariants; every transition and label for each kind of repo | Unit tests on the real catalog files. Golden files list **every** (status, target, actor) combination: 3,780 for a repo like the backend and 5,280 for one like the app, all checked, plus invariants over the whole space (only triage sends to backlog; the engine moves work between roles only back to a gate the issue skipped; resume moves it on only for a sign-off; no dead ends). |
+| **Rules** (catalog) | Catalog invariants; every transition and label for each kind of repo | Unit tests on the real catalog files. Golden files list **every** (status, target, actor) combination: 3,780 for a repo like the backend and 5,280 for one like the app, all checked, plus invariants over the whole space (only triage moves an issue that has a status to backlog; the engine moves work between roles only back to a gate the issue skipped; resume moves it on only for a sign-off; no dead ends). |
 | **Engine** (`src/engine/`) | Claiming, gates, resuming, finishing, WIP routing, the status sweep, review rounds, protected paths, conflicts, retries of failed runs, plans, settings, trusted instructions | Unit tests against `FakeGitHub`, one in-memory GitHub behind every interface, whose label changes land on a timeline, so the gate and round rules see what really happened |
 | **Logic** (`src/`) | Status parsing, transition policy, label generation, config validation | Unit tests, with in-memory fakes |
 | **Adapters** (`gh`, `git`) | The exact `gh api` and GraphQL calls and their parsing; reading files from `origin/<default>`, never the checkout | A fake `gh` function; a throwaway git repo whose checkout differs from `origin/main` |
@@ -690,5 +691,6 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 11 | Who releases versions and moves pins (§9, §10, #40) | Only the owner, with local skills (§10). No bot opens pin PRs. | Reopen #9 (automatic releases) and #18 (pin PRs from a bot), and give the skills another way to ship |
 | 12 | Which replies sign off a gated stage (§8, #30) | Only one that starts by approving, after any option answers. After a comment on the last numbered answer, "approved" must start a new paragraph | Restore the old rule in `src/engine/reply.ts` |
 | 13 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |
+| 14 | How an agent gives an issue back (§5.8) | `‹r›: working → ‹r›: to do` by an agent, only with a reason that `set-status` posts and an open issue in `Depends on:`, so the engine doesn't claim it again at once. Any other unfinished run counts against the limit | Remove the rule from `catalog/transitions.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

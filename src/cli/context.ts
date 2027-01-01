@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { Actor } from "../catalog/catalog.ts";
+import { MoveConditions } from "../commands/move-conditions.ts";
 import { SetStatus } from "../commands/set-status.ts";
 import type { EngineContext } from "../engine/context.ts";
 import type { GithubEvent } from "../engine/event.ts";
@@ -22,6 +23,8 @@ export function contextFor(team: Team, io: Io): EngineContext & { writerFor(acto
     io.github.issueLabels,
     vocabulary,
     new TransitionPolicy(team, team.catalog.transitions),
+    new MoveConditions(io.github.issues),
+    (handle) => team.headerOf(handle),
   );
   const writerFor = (actor: Actor) => new ActorStatuses(setStatus, actor, io.out);
   return {

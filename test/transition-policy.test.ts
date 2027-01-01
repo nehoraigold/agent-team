@@ -129,10 +129,13 @@ describe("TransitionPolicy reasons", async () => {
   const policy = new TransitionPolicy(team, team.catalog.transitions);
 
   it("allows a handoff by an agent", () =>
-    assert.deepEqual(policy.check(status("pm: working"), status("architect: to do"), "agent"), { allowed: true }));
+    assert.deepEqual(policy.check(status("pm: working"), status("architect: to do"), "agent"), {
+      allowed: true,
+      requires: [],
+    }));
 
   it("allows a rule open to any actor", () =>
-    assert.deepEqual(policy.check(undefined, status("pm: to do"), "resume"), { allowed: true }));
+    assert.deepEqual(policy.check(undefined, status("pm: to do"), "resume"), { allowed: true, requires: [] }));
 
   it("says no rule allows a skipped stage", () =>
     assert.deepEqual(policy.check(status("pm: working"), status("qa: to do"), "agent"), {

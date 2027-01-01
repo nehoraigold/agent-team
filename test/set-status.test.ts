@@ -1,20 +1,25 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { MoveConditionError, MoveConditions } from "../src/commands/move-conditions.ts";
 import { SetStatus, SetStatusError } from "../src/commands/set-status.ts";
 import { StatusVocabulary } from "../src/status/status-vocabulary.ts";
 import { TransitionPolicy } from "../src/status/transition-policy.ts";
+import { FakeGitHub } from "./support/fake-github.ts";
 import { FakeIssueLabels } from "./support/fakes.ts";
 import { teamFor } from "./support/team.ts";
 
-async function setup(issues: Record<number, string[]>) {
+/** github holds the issues' bodies and comments; labels, their status labels. */
+async function setup(issues: Record<number, string[]>, github = new FakeGitHub()) {
   const team = await teamFor("backend");
   const labels = new FakeIssueLabels(issues);
   const command = new SetStatus(
     labels,
     new StatusVocabulary(team),
     new TransitionPolicy(team, team.catalog.transitions),
+    new MoveConditions(github.issues),
+    (handle) => team.headerOf(handle),
   );
-  return { labels, command };
+  return { labels, command, github };
 }
 
 describe("SetStatus", () => {
@@ -62,4 +67,60 @@ describe("SetStatus", () => {
       assert.deepEqual(labels.replaced, []);
     });
   }
+
+  describe('a move back to the role\'s own "to do", which waits on another issue', () => {
+    const waiting = () =>
+      new FakeGitHub()
+        .addIssue({ number: 7, body: "Spec\nDepends on: #3, #4" })
+        .addIssue({ number: 3, open: false })
+        .addIssue({ number: 4 });
+
+    it("posts the reason first, as the role holding the issue, then swaps the status", async () => {
+      const { labels, command, github } = await setup({ 7: ["developer: working"] }, waiting());
+      assert.equal(
+        await command.run(7, "developer: to do", "agent", " Needs #4's API first. "),
+        '#7: "developer: working" → "developer: to do".',
+      );
+      assert.deepEqual(github.commentsOn(7), ["**[Developer] Waiting:** Needs #4's API first."]);
+      assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
+    });
+
+    const refusals: [string, string | undefined, FakeGitHub, string][] = [
+      ["without a reason", undefined, waiting(), 'this move needs --reason "<why>"'],
+      ["with a blank reason", "  ", waiting(), 'this move needs --reason "<why>"'],
+      [
+        "when no dependency is open",
+        "Waits on #3.",
+        waiting().addIssue({ number: 4, open: false }),
+        "names an open issue",
+      ],
+      ["when the body names no dependency", "Waits.", new FakeGitHub().addIssue({ number: 7 }), "names an open issue"],
+    ];
+    for (const [what, reason, github, message] of refusals) {
+      it(`refuses it ${what}, and posts nothing`, async () => {
+        const { labels, command } = await setup({ 7: ["developer: working"] }, github);
+        await assert.rejects(command.run(7, "developer: to do", "agent", reason), (error: Error) => {
+          assert.ok(error instanceof MoveConditionError);
+          assert.match(error.message, new RegExp(`^#7: .*${message.replace(/[()"<>]/g, ".")}`));
+          return true;
+        });
+        assert.deepEqual([labels.replaced, github.commentsOn(7)], [[], []]);
+      });
+    }
+
+    it("still lets the engine send back a failed run, with no reason", async () => {
+      const { labels, command } = await setup({ 7: ["developer: working"] });
+      await command.run(7, "developer: to do", "engine");
+      assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
+    });
+
+    it("refuses a reason on a move that takes none", async () => {
+      const { labels, command } = await setup({ 7: ["pm: working"] });
+      await assert.rejects(
+        command.run(7, "architect: to do", "agent", "Because."),
+        new MoveConditionError("#7: this move takes no --reason."),
+      );
+      assert.deepEqual(labels.replaced, []);
+    });
+  });
 });

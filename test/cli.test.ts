@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { main as setStatus } from "../src/cli/set-status.ts";
 import { main as syncLabels } from "../src/cli/sync-labels.ts";
+import { FakeGitHub } from "./support/fake-github.ts";
 import { fakeGh, fakeIo } from "./support/fakes.ts";
 import { repoWithTamperedCheckout } from "./support/git-repo.ts";
 import { FIXTURES } from "./support/team.ts";
@@ -15,6 +16,15 @@ describe("set-status", () => {
     const io = fakeIo(backend, labelsOf(["pm: working"]));
     assert.equal(await setStatus(["7", "architect: to do"], io), 0);
     assert.deepEqual(io.lines, ['#7: "pm: working" → "architect: to do".']);
+  });
+
+  it("passes --reason on, for a move that requires one", async () => {
+    const github = new FakeGitHub()
+      .addIssue({ number: 7, labels: ["qa: working"], body: "Depends on: #3" })
+      .addIssue({ number: 3 });
+    const io = fakeIo(backend, github);
+    assert.equal(await setStatus(["7", "qa: to do", "--reason", "Waits on #3."], io), 0);
+    assert.deepEqual([github.labelsOf(7), github.commentsOn(7)], [["qa: to do"], ["**[QA] Waiting:** Waits on #3."]]);
   });
 
   it("acts as the actor the environment names", async () => {
@@ -42,6 +52,9 @@ describe("set-status", () => {
     ["-1", "pm: to do"],
     ["1.5", "pm: to do"],
     ["7", "pm: to do", "extra"],
+    ["7", "pm: to do", "--reason"],
+    ["7", "pm: to do", "--why", "because"],
+    ["7", "pm: to do", "--reason", "because", "extra"],
   ];
   for (const args of badArguments) {
     it(`prints usage for ${JSON.stringify(args)}`, async () => {
