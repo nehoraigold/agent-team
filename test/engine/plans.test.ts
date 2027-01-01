@@ -121,7 +121,7 @@ describe("agentSettings", async () => {
   const backend = await teamFor("backend");
 
   it("takes the role's catalog limits and the stage's task, and adds the repo's tools after the catalog's", () => {
-    const settings = agentSettings(backend, "architect", false, "tech-plan");
+    const settings = agentSettings(backend, "architect", { stageId: "tech-plan" });
     assert.equal(settings.model, "claude-opus-5-6");
     assert.deepEqual([settings.max_turns, settings.timeout, settings.setup], [80, 30, true]);
     assert.match(
@@ -129,22 +129,35 @@ describe("agentSettings", async () => {
       /^Read,Edit,.*,Bash\(\.agent-team\/bin\/set-status:\*\),Bash\(npm ci\),Bash\(npm run check\)$/,
     );
     assert.match(settings.task, /^Write the tech plan/);
+    assert.equal(settings.extra_args, "");
+  });
+
+  it("makes a reviewer end with a verdict its job can read", () => {
+    const { extra_args } = agentSettings(backend, "qa-engineer", { review: true });
+    const schema = JSON.parse(/^--json-schema '(.*)'$/.exec(extra_args)![1]!);
+    assert.deepEqual(schema.properties.verdict.enum, ["approved", "changes requested", "asking owner"]);
   });
 
   it("raises the limits for a one-off task, and gives no task without a stage", () => {
-    const settings = agentSettings(backend, "coordinator", true);
+    const settings = agentSettings(backend, "coordinator", { oneOff: true });
     assert.deepEqual([settings.max_turns, settings.timeout, settings.task], [200, 120, ""]);
   });
 
   it("uses only the catalog's tools when the repo adds none", async () => {
-    assert.doesNotMatch(agentSettings(await teamFor("minimal"), "developer", false).allowed_tools, /npm/);
+    assert.doesNotMatch(agentSettings(await teamFor("minimal"), "developer").allowed_tools, /npm/);
   });
 
   it("refuses a role that doesn't run in CI here, or a stage that isn't the role's", () => {
-    assert.throws(() => agentSettings(backend, "designer", false), /"designer" isn't a role that runs in CI/);
-    assert.throws(() => agentSettings(backend, "platform-engineer", false), /isn't a role that runs in CI/);
-    assert.throws(() => agentSettings(backend, "architect", false, "develop"), /"develop" isn't the architect's stage/);
-    assert.throws(() => agentSettings(backend, "architect", false, "design"), /"design" isn't the architect's stage/);
+    assert.throws(() => agentSettings(backend, "designer"), /"designer" isn't a role that runs in CI/);
+    assert.throws(() => agentSettings(backend, "platform-engineer"), /isn't a role that runs in CI/);
+    assert.throws(
+      () => agentSettings(backend, "architect", { stageId: "develop" }),
+      /"develop" isn't the architect's stage/,
+    );
+    assert.throws(
+      () => agentSettings(backend, "architect", { stageId: "design" }),
+      /"design" isn't the architect's stage/,
+    );
   });
 });
 

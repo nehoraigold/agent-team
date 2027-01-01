@@ -1,6 +1,6 @@
 import { ProtectedPaths } from "../../engine/protected-paths.ts";
 import { ReviewRounds } from "../../engine/review-rounds.ts";
-import { missingReviews, reviewersFor, verdictOf } from "../../engine/reviews.ts";
+import { parseVerdict, reviewersFor, skippedByOwner } from "../../engine/reviews.ts";
 import { REVIEW } from "../../protocol/protocol.ts";
 import { engineContext } from "../context.ts";
 import { loadTeam, positiveInt, requireEnv } from "../environment.ts";
@@ -27,47 +27,46 @@ export const checkPaths: Command = async (args, io) => {
   return verdict.allowed ? 0 : 1;
 };
 
-/** engine check-verdict <role> <pr>: exits 1 if the reviewer ended without approving or requesting changes. */
+/**
+ * engine check-verdict <role> <pr>: passes the reviewer's job only if its structured output (STRUCTURED_OUTPUT)
+ * says "approved". require-reviews trusts the job's result, never the labels, which any agent can change.
+ */
 export const checkVerdict: Command = async (args, io) => {
   const [roleId, prText] = expectArgs(args, ["role", "pr"], "check-verdict");
-  if (!io.env.AGENT_CONCLUSION) {
-    io.out(
-      "The agent didn't run (claude-code-action skips PRs that change its workflow), so there's no verdict to check.",
-    );
-    return 0;
-  }
-  const team = await loadTeam(io.env, io.cwd);
+  const title = (await loadTeam(io.env, io.cwd)).role(roleId!).title;
   const pr = positiveInt(prText, "The PR");
-  const role = team.role(roleId!);
-  const verdict = verdictOf((await io.github.pulls.get(pr)).labels, role);
-  if (verdict) io.out(`PR #${pr}: the ${role.title} ${verdict === "approved" ? "approved" : "requested changes"}.`);
-  else
+  const verdict = parseVerdict(io.env.STRUCTURED_OUTPUT);
+  if (verdict === "approved") return void io.out(`PR #${pr}: the ${title} approved.`);
+  if (verdict)
+    io.out(`PR #${pr}: the ${title}'s verdict is "${verdict}", so this job fails and the PR can't merge yet.`);
+  else if (!io.env.AGENT_CONCLUSION)
     io.err(
-      `::error::The ${role.title} ended without approving PR #${pr} or requesting changes. A sweep runs it again.`,
+      `::error::The ${title} didn't run, so nobody reviewed PR #${pr}. The steps above say why. The owner can add "${REVIEW.skip}".`,
     );
-  return verdict ? 0 : 1;
+  else io.err(`::error::The ${title} ended without a verdict on PR #${pr}. A sweep runs it again.`);
+  return 1;
 };
 
 /**
- * engine require-reviews <pr> <result>: the required check. result is the reviewer jobs' result, so a reviewer
- * that didn't finish fails it, even on the owner's PR. The reviewers are planned again, the same way.
+ * engine require-reviews <pr> <result>: the required check. result is the reviewer jobs' result, and a reviewer
+ * job passes only when that reviewer approved. So it passes when every reviewer approved this commit, or when
+ * the PR needs none: a draft, or "review: skip" that the owner added. It never reads approval labels.
  */
 export const requireReviews: Command = async (args, io) => {
   const [prText, result] = expectArgs(args, ["pr", "result"], "require-reviews");
   const team = await loadTeam(io.env, io.cwd);
   const number = positiveInt(prText, "The PR");
-  const [pr, files] = await Promise.all([io.github.pulls.get(number), io.github.pulls.files(number)]);
-  const reviewers = reviewersFor(team, pr, files);
-  if (reviewers.length > 0 && result !== "success") {
-    io.err("::error::A reviewer didn't finish, so part of this commit wasn't reviewed. See its job in this run.");
-    return 1;
-  }
-  if (pr.author === requireEnv(io.env, "GITHUB_REPOSITORY_OWNER"))
-    return void io.out("The owner's PR: the owner merges it by hand.");
-  const missing = missingReviews(pr.labels, reviewers);
-  if (missing) io.err(`::error::${missing}`);
-  else io.out(`PR #${number} has every review it needs.`);
-  return missing ? 1 : 0;
+  const owner = requireEnv(io.env, "GITHUB_REPOSITORY_OWNER");
+  const [pr, files, events] = await Promise.all([
+    io.github.pulls.get(number),
+    io.github.pulls.files(number),
+    io.github.timeline.events(number),
+  ]);
+  const reviewers = reviewersFor(team, pr, files, skippedByOwner(events, owner));
+  if (reviewers.length === 0) return void io.out(`PR #${number} needs no review.`);
+  if (result === "success") return void io.out(`Every reviewer approved PR #${number} at this commit.`);
+  io.err("::error::A reviewer didn't approve this commit, or didn't finish. See the reviewer jobs in this run.");
+  return 1;
 };
 
 /** engine review-rounds <pr> <owner-review>: outputs allowed=true if the feedback may go back to the builder. */

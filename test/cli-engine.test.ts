@@ -152,43 +152,42 @@ describe("engine PR steps", () => {
     assert.equal((await runEngine(["check-paths", "developer", "10"], { github })).code, 0);
   });
 
-  it("check-verdict passes when the agent didn't run, and otherwise needs a verdict", async () => {
-    const github = new FakeGitHub()
-      .addPr({ number: 9, labels: ["review: changes requested"] })
-      .addPr({ number: 10 })
-      .addPr({ number: 11, labels: ["review: qa approved"] });
-    assert.equal((await runEngine(["check-verdict", "qa-engineer", "10"], { github })).code, 0);
-    const env = { AGENT_CONCLUSION: "success" };
-    assert.deepEqual((await runEngine(["check-verdict", "qa-engineer", "9"], { github, env })).io.lines, [
-      "PR #9: the QA engineer requested changes.",
-    ]);
-    assert.deepEqual((await runEngine(["check-verdict", "qa-engineer", "11"], { github, env })).io.lines, [
-      "PR #11: the QA engineer approved.",
-    ]);
-    const none = await runEngine(["check-verdict", "qa-engineer", "10"], { github, env });
+  it("check-verdict passes only when the reviewer's structured output approves, whatever the labels say", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: qa approved"] });
+    const check = (env: Record<string, string>) => runEngine(["check-verdict", "qa-engineer", "9"], { github, env });
+    const ran = { AGENT_CONCLUSION: "success" };
+    const approved = await check({ ...ran, STRUCTURED_OUTPUT: '{"verdict":"approved"}' });
+    assert.deepEqual([approved.code, approved.io.lines], [0, ["PR #9: the QA engineer approved."]]);
+    const changes = await check({ ...ran, STRUCTURED_OUTPUT: '{"verdict":"changes requested"}' });
+    assert.equal(changes.code, 1);
+    assert.match(changes.io.lines[0]!, /verdict is "changes requested", so this job fails/);
+    const none = await check(ran);
     assert.equal(none.code, 1);
-    assert.match(none.io.errors[0]!, /ended without approving PR #10/);
+    assert.match(none.io.errors[0]!, /ended without a verdict on PR #9/);
+    const skipped = await check({});
+    assert.equal(skipped.code, 1);
+    assert.match(
+      skipped.io.errors[0]!,
+      /didn't run, so nobody reviewed PR #9\. The steps above say why\. The owner can add "review: skip"/,
+    );
   });
 
-  it("require-reviews fails until every reviewer finished and approved, except on the owner's PR", async () => {
+  it("require-reviews trusts the reviewer jobs' result and the owner's review: skip, never approval labels", async () => {
     const github = new FakeGitHub()
-      .addPr({ number: 9, labels: ["review: qa approved"] })
-      .addPr({ number: 10, labels: ["review: qa approved", "review: architect approved"] })
-      .addPr({ number: 11, author: OWNER })
+      .addPr({ number: 9, labels: ["review: qa approved", "review: architect approved"] })
+      .addPr({ number: 10, labels: ["review: skip"] })
+      .addPr({ number: 11, labels: ["review: skip"] })
       .addPr({ number: 12, draft: true });
-    assert.match(
-      (await runEngine(["require-reviews", "9", "failure"], { github })).io.errors[0]!,
-      /A reviewer didn't finish/,
-    );
-    assert.match(
-      (await runEngine(["require-reviews", "9", "success"], { github })).io.errors[0]!,
-      /review: architect approved/,
-    );
-    assert.equal((await runEngine(["require-reviews", "10", "success"], { github })).code, 0);
-    assert.equal((await runEngine(["require-reviews", "11", "success"], { github })).code, 0);
-    assert.equal((await runEngine(["require-reviews", "11", "failure"], { github })).code, 1);
-    // A draft, or a PR the owner labeled "review: skip", needs no reviewer.
-    assert.equal((await runEngine(["require-reviews", "12", "skipped"], { github })).code, 0);
+    github.record(10, { kind: "labeled", label: "review: skip", actor: "claude[bot]" });
+    github.record(11, { kind: "labeled", label: "review: skip", actor: OWNER });
+    const require = (pr: string, result: string) => runEngine(["require-reviews", pr, result], { github });
+    const forged = await require("9", "failure");
+    assert.equal(forged.code, 1);
+    assert.match(forged.io.errors[0]!, /A reviewer didn't approve this commit/);
+    assert.deepEqual((await require("9", "success")).io.lines, ["Every reviewer approved PR #9 at this commit."]);
+    assert.equal((await require("10", "skipped")).code, 1);
+    assert.deepEqual((await require("11", "skipped")).io.lines, ["PR #11 needs no review."]);
+    assert.equal((await require("12", "skipped")).code, 0);
   });
 
   it("review-rounds outputs whether the builder may go again", async () => {

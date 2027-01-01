@@ -11,3 +11,4 @@
 - A guardrail check lives in agent-team (a `bin/` command, the engine or a pinned action), never in a calling repo's files.
 - Remote actions and workflows are pinned to a full commit ID with the version in a comment. agent-team's own commit IDs have 64 characters.
 - agent-team's own entry points are the templates plus one pinned commit. They never call `./.github/workflows/`, which would run a branch's engine with the Claude token (why: #6).
+- The review check trusts only each reviewer job's structured verdict and the owner's `review: skip`, never a label an agent can add (why: #33).
