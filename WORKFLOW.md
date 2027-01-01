@@ -90,6 +90,8 @@ Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Ch
 
 `.github/` and `.claude/` belong to the **platform engineer**, who runs on the owner's machine with the owner's credentials. No other agent changes them: the automation stops any agent's work on a PR that touches them. When an issue needs such a change, the architect's plan marks the platform part, the developer does everything else, pushes the branch, posts the platform part as a patch in a `**[Developer] Needs platform**` comment, and sets `platform: to do` without opening a PR.
 
+**In agent-team itself,** a change to a public workflow or to an entry point template (`templates/.github/workflows/`) always ends this way. The developer pushes the template, and the patch changes the public workflow and the entry points that must equal their templates. The owner applies it with `/platform`.
+
 ## Limits and recovery
 
 The numbers are in agent-team's `catalog/limits.yml`, and the automation enforces them:

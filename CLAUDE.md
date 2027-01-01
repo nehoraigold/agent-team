@@ -36,7 +36,7 @@ The rules are in `docs/ARCHITECTURE.md` and `CONTRACT.md` §4 and §12. In short
 
 ## Changing the team that runs here
 
-The team here runs at the commit its entry points pin, never at a branch. A merged change reaches it only when the owner moves the pin: a platform PR that changes the same SHA in all eight `.github/workflows/agent-*.yml` files. A test fails if they differ from `templates/` in anything but that pin.
+The team here runs at the commit its entry points pin, never at a branch. A merged change to the engine, the catalog, the roles or `WORKFLOW.md` reaches it only when the owner releases a version (`/release-new-version`, #17) and adopts it (`/update-agent-team`, #38). Agents never release, tag or move a pin. Until those skills exist, the owner moves the pin by hand: a platform PR that changes the same SHA in every `.github/workflows/agent-*.yml` file. A test fails if they differ from `templates/` in anything but that pin. CONTRACT.md §10 describes how every kind of change travels.
 
 ## This repo is public
 
