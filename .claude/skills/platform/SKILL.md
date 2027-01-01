@@ -61,6 +61,8 @@ A contract, guardrail or release decision belongs to the owner: present the opti
 1. `git apply --3way <patch>`. If it conflicts, resolve only what's mechanical and show the owner the result. Otherwise ask.
 2. Run the repo's checks. In agent-team that's `npm run check`, then `actionlint` if it's installed (say so if it isn't). In a calling repo, use the checks its `CLAUDE.md` names.
 3. Run every check the `Needs platform` comment asks for that can run before merging. List the rest as unverified.
+4. If a check is a dry run of a skill the patch adds, follow its `SKILL.md` step by step yourself: Claude Code doesn't load a skill added during the session. Take the owner's answers from the test plan's script if it has one, say so in the PR, and never do anything the dry run is meant to stop before, such as filing or pushing.
+5. In zsh, write a variable followed by `:` as `"${var}:path"`: `$var:c…` is read as a modifier.
 
 If something fails and the fix isn't obvious and inside the patch's scope, ask the owner. If they want to stop, post `**[Platform] Needs human:**` with the question on the issue, run `set-status <N> "platform: asking owner"`, and stop.
 
