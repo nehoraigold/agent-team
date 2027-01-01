@@ -10,6 +10,8 @@ import { teamFor } from "../support/team.ts";
 
 const pr = (labels: string[] = [], draft = false) => ({
   number: 9,
+  title: "t",
+  url: "https://github.com/o/r/pull/9",
   author: "claude[bot]",
   draft,
   fromFork: false,

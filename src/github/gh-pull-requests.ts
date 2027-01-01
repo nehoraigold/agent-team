@@ -2,7 +2,7 @@ import type { GhApi } from "./gh-cli.ts";
 import { ghList } from "./gh-pages.ts";
 import type { Mergeable, PullRequestSummary, PullRequests } from "./pull-requests.ts";
 
-const FIELDS = `number isDraft isCrossRepository headRefName headRefOid mergeable
+const FIELDS = `number title url isDraft isCrossRepository headRefName headRefOid mergeable
   author { login __typename } labels(first: 100) { nodes { name } }
   closingIssuesReferences(first: 50) { nodes { number } }`;
 
@@ -52,6 +52,8 @@ function toSummary(raw: any): PullRequestSummary {
   const author = raw.author?.__typename === "Bot" ? `${raw.author.login}[bot]` : (raw.author?.login ?? "ghost");
   return {
     number: raw.number,
+    title: raw.title,
+    url: raw.url,
     author,
     draft: raw.isDraft,
     fromFork: raw.isCrossRepository,

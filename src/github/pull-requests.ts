@@ -2,6 +2,9 @@ export type Mergeable = "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
 
 export interface PullRequestSummary {
   readonly number: number;
+  readonly title: string;
+  /** Its page on GitHub. */
+  readonly url: string;
   /** A GitHub App's login ends in "[bot]", as in the REST API. */
   readonly author: string;
   readonly draft: boolean;

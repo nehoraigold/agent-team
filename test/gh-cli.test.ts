@@ -18,6 +18,14 @@ describe("ghApi", () => {
     assert.deepEqual((await state()).issues["7"], ["x"]);
   });
 
+  it("returns more than Node's default 1 MB, as a page of workflow runs needs", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "long-gh-"));
+    await writeFile(join(folder, "gh"), "#!/bin/sh\nhead -c 3000000 /dev/zero | tr '\\0' x\n");
+    await chmod(join(folder, "gh"), 0o755);
+    const env = { ...process.env, PATH: `${folder}${delimiter}${process.env.PATH}` };
+    assert.equal((await ghApi(env)(["x"])).length, 3_000_000);
+  });
+
   it("fails with gh's own message", async () => {
     const { env } = await fakeGhEnvironment();
     await assert.rejects(

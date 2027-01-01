@@ -86,7 +86,7 @@ CLAUDE.md, docs/   ◀── repo rules ─────────────�
   _engine.yml   # internal: runs one engine command; inherits its caller's permissions
   ci.yml        # agent-team's own CI: checks, actionlint, the pin probe
 actions/prepare-engine/       # installs the pinned Node and the engine's dependencies
-bin/                          # set-status (agents and engine), sync-labels, engine (workflows only)
+bin/                          # set-status (agents and engine), sync-labels, engine (workflows only), owner-inbox (the owner, locally)
 src/                          # the logic, in TypeScript, behind interfaces
 test/                         # hermetic tests, golden files, fixtures, a fake gh and a fake GitHub
 catalog/                      # roles, stages, transitions, labels, limits, trust, tools

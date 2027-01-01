@@ -95,3 +95,19 @@ describe("bin/engine, end to end", () => {
     assert.match(result.stderr, /\/nonexistent\/node/);
   });
 });
+
+describe("bin/owner-inbox, end to end against a fake gh", () => {
+  it("AC-25: prints usage and exits 1 without an owner", async () => {
+    const result = await run("owner-inbox", [], { ...process.env });
+    assert.deepEqual([result.code, result.stdout], [1, ""]);
+    assert.match(result.stderr, /^Usage: owner-inbox /);
+  });
+
+  it("AC-25: exits 1 and prints no list when GitHub fails", async () => {
+    const { env } = await fakeGhEnvironment();
+    const withConfig = { ...env, FAKE_GH_FAIL: "1", AGENT_TEAM_CONFIG: join(FIXTURES, "backend.yml") };
+    const result = await run("owner-inbox", ["owner"], withConfig);
+    assert.deepEqual([result.code, result.stdout], [1, ""]);
+    assert.match(result.stderr, /HTTP 502: Bad Gateway/);
+  });
+});

@@ -29,8 +29,8 @@ export class GhActions implements Actions {
     return ghSend(this.gh, "POST", `${REPO}/actions/runs/${run}/rerun-failed-jobs`);
   }
 
-  async lastCommitAt(branch: string): Promise<string> {
-    return (await ghJson(this.gh, `${REPO}/commits/${encodeURIComponent(branch)}`)).commit.committer.date;
+  async lastCommitAt(ref: string): Promise<string> {
+    return (await ghJson(this.gh, `${REPO}/commits/${encodeURIComponent(ref)}`)).commit.committer.date;
   }
 }
 
@@ -38,6 +38,7 @@ function toRun(raw: any): WorkflowRun {
   return {
     id: raw.id,
     title: raw.display_title,
+    url: raw.html_url,
     event: raw.event,
     headBranch: raw.head_branch,
     headSha: raw.head_sha,

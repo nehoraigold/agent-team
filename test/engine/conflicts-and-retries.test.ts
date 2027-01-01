@@ -11,6 +11,7 @@ import { OWNER, engineFor } from "../support/engine.ts";
 const run = (fields: Partial<WorkflowRun>): WorkflowRun => ({
   id: 1,
   title: "t",
+  url: "https://github.com/o/r/actions/runs/1",
   event: "pull_request",
   headBranch: "claude/1-x",
   headSha: "s1",
@@ -23,6 +24,8 @@ const run = (fields: Partial<WorkflowRun>): WorkflowRun => ({
 });
 const pr = (fields: Partial<PullRequestSummary>): PullRequestSummary => ({
   number: 9,
+  title: "t",
+  url: "https://github.com/o/r/pull/9",
   author: "claude[bot]",
   draft: false,
   fromFork: false,
