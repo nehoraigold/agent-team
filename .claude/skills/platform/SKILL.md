@@ -68,7 +68,15 @@ A contract, guardrail or release decision belongs to the owner: present the opti
 
 ## 5. Check out the commit you reviewed
 
-Check out the developer's branch, tracking the remote, and confirm `HEAD` is the commit you reviewed. If it moved, go back to step 4. If the issue has no branch, create `claude/<N>-<slug>` from `origin/<default>`. Never work on the default branch, and never force-push.
+Put exactly the reviewed commit on disk, and nothing else first:
+- **No local `claude/<N>-<slug>`:** `git switch -c claude/<N>-<slug> <commit>`.
+- **A local one exists:** compare its commit (`git rev-parse claude/<N>-<slug>`) before switching. If it has commits the reviewed one doesn't, ask the owner. If it's behind:
+  - **It's the current branch:** `git merge --ff-only <commit>`.
+  - **Otherwise:** fast-forward it without checking it out, with `git fetch . <commit>:claude/<N>-<slug>`.
+
+  If the fast-forward fails, ask the owner. Then, if it isn't the current branch, `git switch claude/<N>-<slug>`, whether it was behind or already at the reviewed commit.
+
+Then `git branch --set-upstream-to=origin/claude/<N>-<slug> claude/<N>-<slug>` (naming the branch, so it never changes another one), and confirm `HEAD` is the reviewed commit. Run `git fetch origin`: if `origin/claude/<N>-<slug>` is no longer the reviewed commit, go back to step 4. If the issue has no branch, create `claude/<N>-<slug>` from `origin/<default>`. Never work on the default branch, and never force-push.
 
 ## 6. Apply and verify
 
