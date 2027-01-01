@@ -28,6 +28,17 @@ export const REVIEW = {
   approved: (handle: string): string => `review: ${handle} approved`,
 } as const;
 
+/** What a reviewer ends with, as its structured output. Only "approved" passes its job. */
+export const VERDICTS = ["approved", "changes requested", "asking owner"] as const;
+
+/** The JSON schema for claude's --json-schema, which makes a reviewer end with one of the verdicts. */
+export const VERDICT_SCHEMA = {
+  type: "object",
+  properties: { verdict: { enum: VERDICTS } },
+  required: ["verdict"],
+  additionalProperties: false,
+};
+
 export const AREA_PLATFORM = "area: platform";
 
 export type GateKind = "signed off" | "signed off with changes" | "minor";

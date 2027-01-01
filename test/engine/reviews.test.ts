@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ProtectedPaths } from "../../src/engine/protected-paths.ts";
 import { ReviewRounds } from "../../src/engine/review-rounds.ts";
-import { missingReviews, reviewRounds, reviewersFor, verdictOf } from "../../src/engine/reviews.ts";
+import { parseVerdict, reviewRounds, reviewersFor, skippedByOwner } from "../../src/engine/reviews.ts";
 import type { TimelineEvent } from "../../src/github/issues.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
 import { ENGINE, OWNER, engineFor } from "../support/engine.ts";
@@ -26,37 +26,49 @@ describe("reviewersFor", async () => {
   const ids = (roles: readonly { id: string }[]) => roles.map((role) => role.id);
 
   it("asks QA and the architect on every PR", () =>
-    assert.deepEqual(ids(reviewersFor(app, pr(), ["README.md"])), ["architect", "qa-engineer"]));
+    assert.deepEqual(ids(reviewersFor(app, pr(), ["README.md"], false)), ["architect", "qa-engineer"]));
 
   it("adds the designer when the PR changes a design path", () =>
-    assert.deepEqual(ids(reviewersFor(app, pr(), ["test/x/goldens/a.png"])), ["designer", "architect", "qa-engineer"]));
+    assert.deepEqual(ids(reviewersFor(app, pr(), ["test/x/goldens/a.png"], false)), [
+      "designer",
+      "architect",
+      "qa-engineer",
+    ]));
 
   it("never asks the designer where design is off", () =>
-    assert.deepEqual(ids(reviewersFor(backend, pr(), ["lib/ui/a"])), ["architect", "qa-engineer"]));
+    assert.deepEqual(ids(reviewersFor(backend, pr(), ["lib/ui/a"], false)), ["architect", "qa-engineer"]));
 
-  it("asks nobody on a draft or with review: skip", () => {
-    assert.deepEqual(reviewersFor(app, pr([], true), []), []);
-    assert.deepEqual(reviewersFor(app, pr(["review: skip"]), []), []);
+  it("asks nobody on a draft or a skipped PR", () => {
+    assert.deepEqual(reviewersFor(app, pr([], true), [], false), []);
+    assert.deepEqual(reviewersFor(app, pr(), [], true), []);
   });
 });
 
-describe("verdicts", async () => {
-  const qa = (await teamFor("backend")).role("qa-engineer");
+describe("verdicts", () => {
+  it("reads the reviewer's verdict from its structured output, and nothing else", () => {
+    assert.equal(parseVerdict('{"verdict":"approved"}'), "approved");
+    assert.equal(parseVerdict('{"verdict":"changes requested"}'), "changes requested");
+    assert.equal(parseVerdict('{"verdict":"asking owner"}'), "asking owner");
+    assert.equal(parseVerdict('{"verdict":"lgtm"}'), undefined);
+    assert.equal(parseVerdict(""), undefined);
+    assert.equal(parseVerdict(undefined), undefined);
+  });
+});
 
-  it("reads the reviewer's verdict from the labels", () => {
-    assert.equal(verdictOf(["review: qa approved"], qa), "approved");
-    assert.equal(verdictOf(["review: changes requested"], qa), "changes requested");
-    assert.equal(verdictOf(["review: architect approved"], qa), undefined);
+describe("skippedByOwner", () => {
+  const e = (kind: "labeled" | "unlabeled", actor: string, label = "review: skip"): TimelineEvent => ({
+    kind,
+    label,
+    actor,
+    at: "t",
   });
 
-  it("lists what's missing before a PR can merge", async () => {
-    const reviewers = [qa, (await teamFor("backend")).role("architect")];
-    assert.match(missingReviews(["review: changes requested"], reviewers)!, /requested changes/);
-    assert.equal(
-      missingReviews(["review: qa approved"], reviewers),
-      "These approvals are missing: review: architect approved.",
-    );
-    assert.equal(missingReviews(["review: qa approved", "review: architect approved"], reviewers), undefined);
+  it("honors review: skip only when the owner added it last", () => {
+    assert.equal(skippedByOwner([e("labeled", OWNER)], OWNER), true);
+    assert.equal(skippedByOwner([e("labeled", "claude[bot]")], OWNER), false);
+    assert.equal(skippedByOwner([e("labeled", OWNER), e("unlabeled", OWNER)], OWNER), false);
+    assert.equal(skippedByOwner([e("labeled", OWNER), e("unlabeled", "x"), e("labeled", "claude[bot]")], OWNER), false);
+    assert.equal(skippedByOwner([e("labeled", OWNER, "review: qa approved")], OWNER), false);
   });
 });
 

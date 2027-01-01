@@ -71,7 +71,7 @@ A **gated stage** waits for the owner's approval before the next stage starts. D
 
 When a PR opens or gets new commits, its reviewers run in parallel. QA and the architect review every PR. The designer reviews PRs that change the repo's design paths.
 
-Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Changes requested**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <role> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`.
+Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Changes requested**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <role> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`. Then end with the same verdict as your structured output: `approved`, `changes requested` or `asking owner`. Only that verdict decides whether the PR can merge. Labels only show it and start the next step.
 
 **Review items.** Each item starts with its kind:
 - **blocking:** must be fixed in this PR. Any blocking item means `review: changes requested`.

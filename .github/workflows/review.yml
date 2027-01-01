@@ -1,7 +1,8 @@
 name: Review
 
 # Public. Each new commit on a PR runs its reviewers in parallel, each clearing its own earlier approval first.
-# require-reviews is the check branch protection requires, so an unreviewed commit never looks green.
+# require-reviews is the check branch protection requires. It passes only if every reviewer job passed, and a
+# reviewer job passes only if that reviewer's own verdict is "approved" (CONTRACT.md §6.2). Labels don't count.
 # Interface (CONTRACT.md §5.2): no inputs; one secret; the agent permissions.
 
 on:
@@ -55,6 +56,7 @@ jobs:
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read
+      issues: read # the timeline, to see who added "review: skip"
       pull-requests: read
     with:
       team_repo: ${{ needs.team.outputs.repo }}

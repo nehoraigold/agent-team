@@ -239,7 +239,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | **Priority** | `P0`, `P1`, `P2`, `P3` (kept short, with no group) | issues | exactly one after triage | the PM |
 | **Area** | `area: platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
 | **Gate** | `gate: <stage> signed off`, `gate: <stage> signed off with changes`, `gate: <stage> minor` | issues | zero or more | the owner or `resume.yml` (sign-offs); the role (`minor`) |
-| **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers; the owner (`review: skip`) |
+| **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the owner (`review: skip`, which counts only from the owner) |
 
 **Status** starts with the role that holds the issue and ends with its state, so one label says who has it and what it's waiting for. GitHub sorts labels alphabetically, so each agent's statuses sit together.
 
@@ -405,7 +405,23 @@ Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same
 1. **`_team.yml`** reads `job_workflow_ref` and `job_workflow_sha` from the job's OIDC token, checks out agent-team at that commit, and runs `engine plan`, which reads the event, the catalog and the repo's config and decides what to run.
 2. **`_agent.yml` / prepare** computes the role's settings (`engine agent-settings`), then either claims an issue (`engine claim <stage>`: the event's issue or the queue's next, checking the intake, dependencies, the PR limit and earlier gates) or clears the reviewer's earlier approval (`engine start-review`).
 3. **`_agent.yml` / run** requires the token, stops a role that may not touch the PR's paths (`engine check-paths`), gathers the trusted instructions (`engine instructions`), runs the Setup action, then the agent.
-4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer that decided nothing.
+4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer's job unless its verdict is `approved`.
+
+**The review check.** Every agent can add any label, so the required check ignores labels. It trusts each reviewer job's result, which only that reviewer's own structured output (`claude --json-schema`) decides:
+
+```mermaid
+flowchart TD
+  C[New commit on a PR] --> J[Each reviewer's job, in parallel]
+  J --> A[Agent reviews, comments and labels.<br/>Labels show the verdict and start the developer.]
+  A --> V[Agent ends with its verdict as structured output]
+  V --> T{check-verdict:<br/>verdict is approved?}
+  T -- yes --> P[Job passes]
+  T -- "no, or none" --> F[Job fails]
+  P --> G{require-reviews:<br/>every reviewer job passed,<br/>or the owner added review: skip?}
+  F --> G
+  G -- yes --> OK[Check passes. The owner reviews.]
+  G -- no --> RED[Check fails]
+```
 
 ### 6.3 scaredy-cat-backend: entry points
 
@@ -555,6 +571,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 - Protected paths: no agent writes `.github/` or `.claude/`, and agents review platform PRs only as reviewers.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
+- The review check trusts each reviewer's structured verdict from its own job, and `review: skip` only from the owner. It never trusts labels an agent can add (§6.2).
 - Untrusted text never reaches `run:` through `${{ }}`. The secret reaches only the agent step.
 - Least-privilege `permissions:` per job. Upper limits on turns and timeouts.
 
@@ -660,6 +677,7 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 6 | Migration order | The backend first, then the app | — |
 | 7 | Status shape (§5.8) | One `<role>: <state>` label | Reshape the catalog's label groups and transitions |
 | 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
+| 9 | Where the review check reads verdicts (§6.2) | Each reviewer job's result, set by the reviewer's structured output. Labels stay the agents' display and triggers | Labels set only by a trusted step, with the builder started by dispatch |
 | 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
 | 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` and `WORKFLOW.md` |
 
