@@ -29,7 +29,8 @@ const SCHEMA = {
 
 /**
  * Runs a reviewer with the claude CLI, on the instructions in this checkout. It can only read files: it has no
- * shell, no network tool and no GitHub token, so a replay can't comment, label or push.
+ * shell, no network tool and no GitHub token, so a replay can't comment, label or push. Safe mode leaves out the
+ * owner's own CLAUDE.md, which the reviewers in CI don't have.
  */
 export class ClaudeReviewer implements Reviewer {
   private readonly instructions: LoadInstructions;
@@ -47,7 +48,7 @@ export class ClaudeReviewer implements Reviewer {
     const files = await this.instructions.run(role, join(folder, "trusted", roleId));
     const args = [
       ...["--print", promptFor(reviewCase.title, roleId, files)],
-      ...["--restricted", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"],
+      ...["--restricted", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"],
       ...["--tools", "Read,Grep,Glob"],
       ...["--model", role.model, "--max-turns", String(role.maxTurns), "--max-budget-usd", MAX_DOLLARS],
       ...["--output-format", "json", "--json-schema", JSON.stringify(SCHEMA)],
@@ -86,6 +87,11 @@ function reviewFrom(output: string): Review {
     blocking: blocking ?? [],
     turns: result.num_turns ?? 0,
     cost: result.total_cost_usd ?? 0,
-    ...(!blocking && { failed: String(result.subtype ?? "no result") }),
+    ...(!blocking && { failed: failureOf(result) }),
   };
+}
+
+function failureOf({ subtype, is_error: isError, result }: any): string {
+  // An API error, such as an expired login, comes as a "success" whose result is the message.
+  return String((isError && subtype === "success" && result) || (subtype ?? "no result"));
 }

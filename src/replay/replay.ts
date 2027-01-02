@@ -1,11 +1,13 @@
-/** A blocking item that a good review of the PR finds. */
+/** A blocking item that the PR's original reviews found. */
 export interface KnownItem {
   readonly what: string;
-  /** Ids of the roles that should find it. */
+  /** Ids of the roles that should find it. Empty if a replay can't show the problem. */
   readonly by: readonly string[];
   /** Patterns for the file that the item names, and for its text. */
   readonly in: string;
   readonly words: string;
+  /** What the original reviews wrote, which the patterns must match. */
+  readonly said: readonly BlockingItem[];
 }
 
 /** One past review in evals/reviews.yml. */

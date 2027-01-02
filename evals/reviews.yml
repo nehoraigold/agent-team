@@ -1,8 +1,12 @@
 # Past reviews that bin/replay-reviews runs again, to compare versions of the reviewers' instructions and models
 # (docs/TESTING.md).
-# head: the commit that was reviewed. finds: the blocking items a good review finds, none for a clean PR.
-# by: who should find it. in: the file the item names. words: a pattern its text matches. Leave out items about a
-# PR's description or issues, because a replay has neither.
+# head: the commit that was reviewed. finds: every blocking item the original reviews found, none for a clean PR.
+# by: who should find it. Empty if a replay can't show the problem: then it's neither missed nor extra.
+# in: a pattern for the file the item names. words: a pattern for its text. Keep both narrow: one that also matches
+# another problem in the file counts a missed bug as found.
+# said: what the original reviews wrote, shortened. A test holds each pattern to it.
+# Leave out items about a PR's description, issues or CI, because a replay has none of them. Never add a PR whose
+# answer is in the reviewers' instructions, team.yml included.
 
 reviewers: [architect, qa-engineer]
 
@@ -13,12 +17,29 @@ cases:
     finds:
       - what: A run that died after opening its PR is built again instead of moving to in review
         by: [architect, qa-engineer]
-        in: src/engine/release-stale-work.ts
-        words: open PR|opening (its|a|the) PR|in review|Finish
+        in: src/engine/release-stale-work\.ts
+        words: open(ed|ing)? (its|a|the) PR|open-PR|\bin review\b
+        said:
+          - file: src/engine/release-stale-work.ts
+            problem: A developer whose run died after opening its PR is sent back to build again
+          - file: src/engine/release-stale-work.ts:44
+            problem: ReleaseStaleWork skips Finish's open-PR check
       - what: A fresh claim is released while its agent works, because a removed label's old time counts
         by: [architect, qa-engineer]
-        in: src/engine/release-stale-work.ts
-        words: unlabeled|labeledAt|older claim|old claim|lag
+        in: src/engine/release-stale-work\.ts
+        words: \bunlabeled\b|\blabeledAt\b|\b(old|older|fresh|just) claim|just claimed
+        said:
+          - file: src/engine/release-stale-work.ts:67
+            problem: An issue this run just claimed can be released while its agent works
+          - file: src/engine/release-stale-work.ts
+            problem: labeledAt ignores a later unlabeled event
+      - what: Deleting the sweep's call, or adding a trigger it doesn't know, leaves every test green
+        by: [qa-engineer]
+        in: test/|src/cli/commands/housekeeping\.ts
+        words: tests? (stays? |still )?green|untested|no test|nothing tests|still pass|PIPELINE_EVENTS
+        said:
+          - file: src/cli/commands/housekeeping.ts:37
+            problem: Deleting the call would leave every test green
   - pr: 67
     title: Remove the minor gate, fix approved-with-changes, file new issues for triage
     head: 10439b82ca3144bfd9f33cc0505556985b532157bfdaca7d40f7688289c57825
@@ -26,59 +47,112 @@ cases:
       - what: An approval with changes is lost if the run that applies them runs twice
         by: [architect, qa-engineer]
         in: src/engine/
-        words: twice|retr|second (claim|round|run)|unfinished
+        words: \btwice\b|\bretr(y|ies|ied)\b|\bsecond claim\b
+        said:
+          - file: src/engine/gate-state.ts:31
+            problem: An approval with changes is still lost if the round applying it runs twice
+          - file: src/engine/gates.ts
+            problem: The second claim drops `signed off with changes`, and the issue returns to the owner
       - what: Triage has no rule that sends every split part back to the architect
         by: [architect, qa-engineer]
         in: roles/
-        words: Part of|split|part
+        words: \bsplit (part|issue)s?\b|\bPart of\b
+        said:
+          - file: roles/architect.md:33
+            problem: Triage won't send every split part back to the architect
+          - file: roles/product-manager.md
+            problem: '"Triage keeps your spec and routes it back to you" is not true for every split part'
   - pr: 73
     title: Let a repo protect more paths than .github/ and .claude/
     head: d6e21e040e4300eb15fa4fa921b06ce355a8f72bb2e0205085ebf940ec8e924c
     finds:
       - what: A pattern such as /db/migrations/ is accepted and never matches
         by: [architect]
-        in: schema/config.v1.json
-        words: leading|never match|\./
+        in: schema/config\.v1\.json|src/engine/(protected-)?paths\.ts
+        words: \bleading\b|\bnever match|\bmatch(es)? nothing
+        said:
+          - file: schema/config.v1.json
+            problem: A pattern such as `/db/migrations/` passes the schema but never matches
       - what: Some text for agents still names only .github/ and .claude/
         by: [architect]
-        in: roles/|catalog/|CONTRACT.md
-        words: only|still|stale|contradict
+        in: roles/|catalog/|CONTRACT\.md
+        words: \bstill (says?|names?|lists?|describes?)\b|\bstale\b|\bonly `?\.github/|more narrowly
+        said:
+          - file: roles/architect.md:23
+            problem: Some agent-facing text still says only `.github/` and `.claude/`
       - what: No test fails if check-paths ignores the repo's own protected paths
         by: [qa-engineer]
-        in: test/|src/cli/commands/pull-request.ts
-        words: test
-  - pr: 83
-    title: Protect agent-team's rules and their enforcement
-    head: 6e40592a78bdcd5819973e9cbd22b9f091be14c84f39102bad4d7707ae694525
-    finds:
-      - what: The code that loads trusted instructions and the config is left open
-        by: [qa-engineer, architect]
-        in: .github/agent-team/config.yml|src/engine/instructions.ts|src/config/config-sources.ts
-        words: instructions\.ts|config-sources
-      - what: catalog/stages.yml, which holds the gate rules, is left open
+        in: test/|src/cli/commands/pull-request\.ts
+        words: \btests?\b.*(check-paths|protected-?paths)|(check-paths|protected-?paths).*(\btests?\b|still pass)
+        said:
+          - file: src/cli/commands/pull-request.ts:21
+            problem: Nothing tests that `check-paths` uses the repo's `protected-paths`
+      - what: protectedPaths sits between ciRoles and its doc comment
         by: [architect]
-        in: .github/agent-team/config.yml|catalog/stages.yml
-        words: stages\.yml
+        in: src/team/team\.ts
+        words: doc comment|undocumented|stacked comments
+        said:
+          - file: src/team/team.ts:29
+            problem: "`protectedPaths` was inserted between `ciRoles` and its doc comment"
   - pr: 110
     title: Ask the owner what to do when a PR closes without merging
     head: 1362c837c71cc95b2fcbbb9602318ce31cc963f952b1e93c6bd887acd96f6016
     finds:
       - what: PRs from other repos count as this repo's
         by: [architect]
-        in: src/github/gh-pull-requests.ts
-        words: other repo|another repo|cross-repo|fork|nameWithOwner
+        in: src/github/gh-pull-requests\.ts
+        words: (other|another|different|stranger's|someone else's) (repo|fork)|cross-repo|nameWithOwner
+        said:
+          - file: src/github/gh-pull-requests.ts:22
+            problem: The query also gets PRs from other repos, and `closing()` treats their numbers as this repo's
   - pr: 113
     title: Draw the status and pipeline diagrams from the catalog
     head: d366519bb4295fa825866c090ba4edaa0a94e29c5d20ee345089b9145e40be8c
     finds:
       - what: A misspelled diagram name leaves a move out of every diagram
         by: [architect, qa-engineer]
-        in: test/workflow-diagrams.test.ts|catalog/transitions.yml|src/catalog/
-        words: misspell|typo|unknown|recover|valid
-      - what: The docs don't say that npm run golden also rewrites WORKFLOW.md, or describe the new fields
+        in: test/workflow-diagrams\.test\.ts|catalog/transitions\.yml|src/catalog/
+        words: \bmisspell|\btypos?\b|\b(unknown|invalid) (diagram|name|value|`?draw)
+        said:
+          - file: src/catalog/catalog.ts
+            problem: A misspelled diagram name silently drops a rule from every diagram
+          - file: test/workflow-diagrams.test.ts:36
+            problem: "A rule with a misspelled diagram name, such as `draw: [recover]`, passes"
+      - what: The docs still say that npm run golden rewrites only test/golden
+        by: [qa-engineer]
+        in: docs/TESTING\.md|CLAUDE\.md
+        words: \bgolden\b
+        said:
+          - file: docs/TESTING.md:11
+            problem: "`npm run golden` now also rewrites `WORKFLOW.md`, but the docs still say only `test/golden/`"
+      - what: CONTRACT.md doesn't describe the catalog's new fields
+        by: [architect]
+        in: CONTRACT\.md
+        words: \bdraw\b|\bnot_drawn\b|\barrows\b|no longer describes
+        said:
+          - file: CONTRACT.md
+            problem: §5.8 lists a rule's fields without `draw`, `text` and `not_drawn`
+      # Only the issue says that every arrow's text belongs in the catalog, and a replay doesn't have it.
+      - what: Four arrow texts are written in code instead of the catalog
+        by: []
+        in: test/support/diagrams\.ts
+        words: \b(arrow )?texts?\b.*\bcatalog\b|\bcatalog\b.*\btexts?\b
+        said:
+          - file: test/support/diagrams.ts:7
+            problem: Arrow text should exist only in the catalog, but four are written here
+  - pr: 135
+    title: Add a local /release-new-version skill for the owner
+    head: b26d9e7bbd6937c3afa3fc91622216f6136a566cc45ba293e8cb194631cea499
+    finds:
+      - what: A second heading for the same version drops entries from the release notes
         by: [architect, qa-engineer]
-        in: docs/TESTING.md|CLAUDE.md|CONTRACT.md
-        words: golden|draw|arrows
+        in: \.claude/skills/release-new-version/SKILL\.md|src/release/
+        words: \b(two|second|duplicate|repeated)\b.{0,30}(heading|section|##)|(heading|section)s?\b.{0,40}\b(twice|more than once|repeated|duplicated?)\b
+        said:
+          - file: .claude/skills/release-new-version/SKILL.md:55
+            problem: A second release PR for the same version can leave two `## vX.Y.Z` headings
+          - file: src/release/changelog.ts:6
+            problem: Step 6.2 creates a second `## vX.Y.Z` heading, and only the last is kept
   - pr: 98
     title: Keep the formatter out of the .agent-team/ copy in an agent's run
     head: 471bd4e8555eae00c906c5871433a1fb1a499f39f2518625995299037bee51c6

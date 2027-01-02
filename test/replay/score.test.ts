@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { loadCases } from "../../src/replay/load-cases.ts";
 import type { Review, ReviewCase } from "../../src/replay/replay.ts";
-import { scoreLine, scoreOf } from "../../src/replay/score.ts";
+import { matches, scoreLine, scoreOf } from "../../src/replay/score.ts";
 import { ROOT, realCatalog } from "../support/team.ts";
 
 const reviewCase: ReviewCase = {
@@ -11,8 +11,9 @@ const reviewCase: ReviewCase = {
   title: "t",
   head: "h",
   finds: [
-    { what: "Both find it", by: ["architect", "qa-engineer"], in: "src/a\\.ts", words: "open PR" },
-    { what: "QA's", by: ["qa-engineer"], in: "test/", words: "untested" },
+    { what: "Both find it", by: ["architect", "qa-engineer"], in: "src/a\\.ts", words: "open PR", said: [] },
+    { what: "QA's", by: ["qa-engineer"], in: "test/", words: "untested", said: [] },
+    { what: "Nobody has to find it", by: [], in: "docs/", words: "outdated", said: [] },
   ],
 };
 const review = (...blocking: Review["blocking"]): Review => ({ blocking, turns: 3, cost: 0.25 });
@@ -25,13 +26,14 @@ describe("scoreOf", () => {
     assert.equal(score("src/a.ts", "Too long").missed.length, 1);
   });
 
-  it("holds a role only to its own items, but never calls the other role's item a false blocker", () => {
+  it("holds a role only to its own items, but never calls an item that isn't its own a false blocker", () => {
     const { known, missed, extra } = scoreOf(
       reviewCase,
       "architect",
       review(
         { file: "src/a.ts", problem: "open PR" },
         { file: "test/a.test.ts", problem: "untested" },
+        { file: "docs/a.md", problem: "outdated" },
         { file: "x", problem: "y" },
       ),
     );
@@ -59,8 +61,46 @@ describe("evals/reviews.yml", async () => {
     const { roles } = await realCatalog();
     for (const id of reviewers) assert.equal(roles.find((role) => role.id === id)?.reviews, "always", id);
     for (const { what, by, in: file, words } of cases.flatMap(({ finds }) => finds)) {
-      assert.ok(what && by.length > 0 && by.every((role) => reviewers.includes(role)), what);
-      assert.doesNotThrow(() => [new RegExp(file), new RegExp(words, "i")], what);
+      assert.ok(what && by.every((role) => reviewers.includes(role)), what);
+      assert.doesNotThrow(() => [new RegExp(file), new RegExp(words, "is")], what);
     }
   });
+
+  it("finds each known item in the original reviews' words, and mistakes it for no other item of its PR", () => {
+    for (const { pr, finds } of cases)
+      for (const { what, said } of finds) {
+        assert.ok(said.length > 0, what);
+        for (const item of said)
+          assert.deepEqual(
+            finds.filter((known) => matches(known, item)).map((known) => known.what),
+            [what],
+            `#${pr}: ${item.problem}`,
+          );
+      }
+  });
+
+  // Each names the file of a known item and a word close to its pattern's, but another problem.
+  const unrelated: [number, string, string][] = [
+    [63, "src/engine/release-stale-work.ts", "Nothing flags a failed set-status"],
+    [63, "src/engine/release-stale-work.ts", "An unfinished run is counted before Finish has ended"],
+    [63, "test/engine/release-stale-work.test.ts", "The tests share one mutable fixture"],
+    [67, "src/engine/gate-state.ts", "The return type is too wide"],
+    [67, "roles/architect.md", "This only partially describes the gate, for the most part"],
+    [73, "schema/config.v1.json", "The description is misleading"],
+    [73, "roles/developer.md", "The only rule about protected paths has no example"],
+    [73, "test/paths.test.ts", "The test name doesn't say what it covers"],
+    [73, "src/team/team.ts", "team.ts imports from src/engine/"],
+    [110, "src/github/gh-pull-requests.ts", "The query asks for more than 100 PRs at once"],
+    [113, "src/catalog/load-catalog.ts", "The function is over 50 lines"],
+    [113, "CONTRACT.md", "An agent could withdraw its plan"],
+    [135, "src/release/changelog.ts", "An empty heading is kept"],
+  ];
+  for (const [pr, file, problem] of unrelated)
+    it(`doesn't count "${problem}" as a known item of #${pr}`, () => {
+      const { finds } = cases.find((reviewCase) => reviewCase.pr === pr)!;
+      assert.deepEqual(
+        finds.filter((known) => matches(known, { file, problem })),
+        [],
+      );
+    });
 });

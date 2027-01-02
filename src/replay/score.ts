@@ -17,7 +17,7 @@ export function scoreOf({ finds }: ReviewCase, role: string, review: Review): Sc
   return {
     known: mine.length,
     missed: mine.filter((known) => !blocking.some((item) => matches(known, item))),
-    // An item that only the other reviewer had to find isn't a false blocker.
+    // An item that only the other reviewer, or nobody, had to find isn't a false blocker.
     extra: blocking.filter((item) => !finds.some((known) => matches(known, item))),
     turns,
     cost,
@@ -25,8 +25,9 @@ export function scoreOf({ finds }: ReviewCase, role: string, review: Review): Sc
   };
 }
 
-const matches = (known: KnownItem, { file, problem }: BlockingItem): boolean =>
-  new RegExp(known.in).test(file) && new RegExp(known.words, "i").test(problem);
+/** Whether a review's item is this known one. */
+export const matches = (known: KnownItem, { file, problem }: BlockingItem): boolean =>
+  new RegExp(known.in).test(file) && new RegExp(known.words, "is").test(problem);
 
 /** One line for a score, or for the sum of several. */
 export function scoreLine(name: string, scores: readonly Score[]): string {

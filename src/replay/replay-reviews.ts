@@ -20,19 +20,30 @@ export class ReplayReviews {
   async run({ cases, reviewers }: ReviewCases, passes: number): Promise<void> {
     for (let pass = 1; pass <= passes; pass++) {
       const scores: Score[] = [];
-      for (const reviewCase of cases) scores.push(...(await this.replay(reviewCase, reviewers)));
-      this.log(scoreLine(`Pass ${pass} of ${passes}`, scores));
+      try {
+        for (const reviewCase of cases) await this.replay(reviewCase, reviewers, scores);
+      } finally {
+        // Also when a review couldn't run, because the others cost money.
+        this.log(scoreLine(`Pass ${pass} of ${passes}`, scores));
+      }
     }
   }
 
-  private async replay(reviewCase: ReviewCase, reviewers: readonly string[]): Promise<readonly Score[]> {
+  /** Adds each review's score. Throws if one couldn't run, once the others have ended. */
+  private async replay(reviewCase: ReviewCase, reviewers: readonly string[], scores: Score[]): Promise<void> {
     const folder = await mkdtemp(join(tmpdir(), `replay-${reviewCase.pr}-`));
     try {
       await this.snapshots.write(reviewCase, folder);
-      const reviews = await Promise.all(reviewers.map((role) => this.reviewer.review({ reviewCase, role, folder })));
-      const scores = reviews.map((review, i) => scoreOf(reviewCase, reviewers[i]!, review));
-      scores.forEach((score, i) => this.report(`#${reviewCase.pr} ${reviewers[i]}`, score));
-      return scores;
+      const runs = reviewers.map(async (role) => {
+        const score = scoreOf(reviewCase, role, await this.reviewer.review({ reviewCase, role, folder }));
+        return { role, score };
+      });
+      const ended = await Promise.allSettled(runs);
+      for (const { role, score } of ended.flatMap((run) => (run.status === "fulfilled" ? [run.value] : []))) {
+        scores.push(score);
+        this.report(`#${reviewCase.pr} ${role}`, score);
+      }
+      await Promise.all(runs);
     } finally {
       await rm(folder, { recursive: true });
     }

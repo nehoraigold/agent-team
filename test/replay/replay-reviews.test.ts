@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { main } from "../../src/cli/replay-reviews.ts";
 import { GitSnapshots } from "../../src/replay/git-snapshots.ts";
+import type { Reviewer } from "../../src/replay/replay.ts";
+import { ReplayReviews } from "../../src/replay/replay-reviews.ts";
 import { fakeIo } from "../support/fakes.ts";
 import { ROOT } from "../support/team.ts";
 
@@ -43,7 +47,7 @@ async function replay(args: string[], result: string, exit = "0") {
   const { clone, head } = await cloneWithPr();
   const log = join(clone, "calls.jsonl");
   const cases = join(clone, "cases.yml");
-  const finds = `[{ what: It breaks, by: [architect, qa-engineer], in: new, words: breaks }]`;
+  const finds = `[{ what: It breaks, by: [architect, qa-engineer], in: new, words: breaks, said: [] }]`;
   const known = `{ pr: 9, title: Add a file, head: ${head}, finds: ${finds} }`;
   await writeFile(cases, `reviewers: [architect, qa-engineer]\ncases: [${known}]\n`);
   await writeFile(log, "");
@@ -96,7 +100,7 @@ describe("replay-reviews", () => {
     assert.deepEqual(files, ["change.diff", "repo", "trusted"]);
     assert.deepEqual(repo, ["new.txt", "old.txt"], "the PR's files, with no .git");
     assert.deepEqual(tokens, [null, null]);
-    assert.ok(args.includes("--restricted") && args.includes("--strict-mcp-config"));
+    for (const flag of ["--restricted", "--safe-mode", "--strict-mcp-config"]) assert.ok(args.includes(flag), flag);
     assert.equal(args[args.indexOf("--tools") + 1], "Read,Grep,Glob");
     assert.equal(args[args.indexOf("--max-budget-usd") + 1], "3");
     assert.ok(!args.some((arg: string) => /allowedTools|permission-mode|mcp-config=/.test(arg)));
@@ -112,6 +116,9 @@ describe("replay-reviews", () => {
       "  missed: It breaks",
     ]);
     assert.match((await replay(["--run"], "{}")).lines[2]!, /no verdict: no result/);
+    // What claude prints for an invalid key.
+    const rejected = JSON.stringify({ subtype: "success", is_error: true, result: "Invalid API key", num_turns: 1 });
+    assert.equal((await replay(["--run"], rejected, "1")).lines[2], "  no verdict: Invalid API key");
   });
 
   it("stops with claude's own message when it can't run", async () => {
@@ -124,6 +131,25 @@ describe("replay-reviews", () => {
     assert.deepEqual((await replay(["--only", "8"], "")).errors, ["No case replays PR #8."]);
     for (const args of [["--passes", "0"], ["--only", "x"], ["--all"]]) assert.equal((await replay(args, "")).code, 1);
   });
+});
+
+it("when one review can't run, waits for the other and keeps its score, then stops", async () => {
+  const lines: string[] = [];
+  let folderWasThere = false;
+  const reviewer: Reviewer = {
+    review: async ({ role, folder }) => {
+      if (role === "architect") throw new Error("claude failed");
+      await setTimeout(20);
+      folderWasThere = existsSync(folder);
+      return { blocking: [], turns: 4, cost: 0.5 };
+    },
+  };
+  const cases = [8, 9].map((pr) => ({ pr, title: "t", head: "h", finds: [] }));
+  const replays = new ReplayReviews({ write: async () => {} }, reviewer, (line) => void lines.push(line));
+  await assert.rejects(replays.run({ reviewers: ["architect", "qa-engineer"], cases }, 2), /^Error: claude failed$/);
+  assert.ok(folderWasThere);
+  const score = "found 0 of 0, 0 extra, 4 turns, $0.50";
+  assert.deepEqual(lines, [`#8 qa-engineer: ${score}`, `Pass 1 of 2: ${score}`]);
 });
 
 it("GitSnapshots writes only the PR's own change, and fetches nothing it already has", async () => {
