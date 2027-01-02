@@ -1,7 +1,7 @@
 import type { Role } from "../catalog/catalog.ts";
 import type { TimelineEvent } from "../github/issues.ts";
 import type { PullRequestSummary } from "../github/pull-requests.ts";
-import { REVIEW, VERDICTS } from "../protocol/protocol.ts";
+import { AUTOMATION, REVIEW, VERDICTS, header } from "../protocol/protocol.ts";
 import type { Team } from "../team/team.ts";
 import { matchesAny } from "./paths.ts";
 
@@ -47,4 +47,18 @@ export function reviewRounds(events: readonly TimelineEvent[], engine: string): 
       rounds = event.actor === engine ? 0 : rounds + 1;
   }
   return rounds;
+}
+
+/**
+ * Whether the PR's builder waits for the owner's answer: since the owner last answered, it asked a question, or the
+ * engine did because the review round limit stopped it. Otherwise only reviewers wait.
+ */
+export function builderWaits(events: readonly TimelineEvent[], { catalog, ciRoles }: Team): boolean {
+  const { bot, engine } = catalog.trust;
+  const questions = ciRoles.filter((role) => role.builds).map((role) => header(role.header, "Needs human"));
+  const asks = ({ actor, body = "" }: TimelineEvent) =>
+    (actor === engine && body.startsWith(header(AUTOMATION, "Needs human"))) ||
+    (actor === bot && questions.some((question) => body.startsWith(question)));
+  const answered = events.findLastIndex((event) => event.kind === "unlabeled" && event.label === REVIEW.askingOwner);
+  return events.slice(answered + 1).some((event) => event.kind === "commented" && asks(event));
 }

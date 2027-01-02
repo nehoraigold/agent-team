@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { RerunReviews } from "../../src/engine/rerun-reviews.ts";
+import { reviewRounds } from "../../src/engine/reviews.ts";
 import { Resume, type NewComment } from "../../src/engine/resume.ts";
 import type { WorkflowRun } from "../../src/github/actions.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
-import { OWNER, engineFor } from "../support/engine.ts";
+import { BOT, ENGINE, OWNER, engineFor } from "../support/engine.ts";
 import { REPLY_ON_17 } from "../support/owner-replies.ts";
 import type { ConfigName } from "../support/team.ts";
 
@@ -234,6 +235,50 @@ describe("Resume on a PR", () => {
       assert.deepEqual(github.reruns, []);
       assert.equal(lines[1], `PR #9: the reviewers run again with its next commit (${why}).`);
     });
+
+  const QUESTION = "**[Developer] Needs human:** Which one?";
+  const LIMIT = "**[Automation] Needs human:** This PR reached the review round limit (3 of 3)";
+  const waiting = () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner", "review: changes requested"] });
+    github.workflowRuns.push(reviewRun());
+    return github;
+  };
+  const asked = (body: string, actor: string) => waiting().record(9, { kind: "commented", body, actor });
+  const toBuilder = [{ workflow: "agent-fix-conflicts.yml", inputs: { pr: "9" } }];
+
+  it("sends the builder back, and restarts the count, after its question or the round limit (#59, #61)", async () => {
+    for (const github of [asked(QUESTION, BOT), asked(LIMIT, ENGINE)]) {
+      const { resumed, lines } = await reply("backend", github, { issue: 9, isPullRequest: true, body: "drop 1" });
+      assert.equal(resumed, false);
+      assert.deepEqual([github.dispatched, github.reruns], [toBuilder, []]);
+      assert.deepEqual(github.labelsOf(9), ["review: changes requested"]);
+      assert.equal(reviewRounds(github.eventsOf(9), ENGINE), 0);
+      assert.equal(lines[1], "PR #9: sent the answer to its builder (agent-fix-conflicts.yml).");
+    }
+  });
+
+  it("starts no builder for a reviewer's question, one already answered, or a header anyone else typed", async () => {
+    const answered = asked(QUESTION, BOT)
+      .record(9, { kind: "unlabeled", label: "review: asking owner" })
+      .record(9, { kind: "commented", body: "**[QA] Needs human:** And this?", actor: BOT });
+    for (const github of [
+      answered,
+      asked("**[QA] Needs human:** This?", BOT),
+      asked(QUESTION, "stranger"),
+      asked(LIMIT, BOT),
+    ]) {
+      await reply("backend", github, { issue: 9, isPullRequest: true });
+      assert.deepEqual(github.dispatched, []);
+    }
+  });
+
+  it("starts nothing for a stranger's comment or one with a header", async () => {
+    const github = asked(QUESTION, BOT);
+    await reply("backend", github, { issue: 9, isPullRequest: true, authorLogin: "stranger" });
+    await reply("backend", github, { issue: 9, isPullRequest: true, body: "**[Platform] Note:** hi" });
+    assert.deepEqual(github.dispatched, []);
+    assert.ok(github.labelsOf(9).includes("review: asking owner"));
+  });
 
   it("ignores the delegate on a PR", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });

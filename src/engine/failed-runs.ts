@@ -70,7 +70,9 @@ function workVerdict(run: WorkflowRun, pr: PullRequestSummary, kind: RunKind): s
   if (kind === "review" && has(REVIEW.changesRequested)) return "a reviewer requested changes";
   if (kind === "feedback" && !has(REVIEW.changesRequested)) return `the PR no longer has "${REVIEW.changesRequested}"`;
   if (kind !== "conflict" && has(REVIEW.askingOwner)) return `the PR waits for the owner ("${REVIEW.askingOwner}")`;
-  if (kind === "conflict" && pr.mergeable !== "CONFLICTING")
+  // A conflict fix also carries the owner's answer to the builder, which is work even without a conflict.
+  const answered = has(REVIEW.changesRequested) && !has(REVIEW.askingOwner);
+  if (kind === "conflict" && pr.mergeable !== "CONFLICTING" && !answered)
     return `the PR isn't reported as conflicting (${pr.mergeable})`;
   return "retry";
 }

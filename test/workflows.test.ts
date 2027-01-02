@@ -164,12 +164,17 @@ describe("agent-team's engine workflows", () => {
     assert.equal(jobs["find-conflicts"]!.if, "github.event.pull_request.merged");
   });
 
-  it("run the reviewers again after each feedback run that succeeded, on the PR it was for (#92)", () => {
-    const { jobs } = engine.find((workflow) => workflow.file === "pipeline.yml")!;
-    const job = jobs["rerun-reviews"]!;
-    assert.deepEqual([job.needs, job.if], [["team", "feedback"], undefined]);
-    assert.equal(job.with!.command, "rerun-reviews");
-    assert.equal(job.with!.args, '["${{ fromJSON(needs.team.outputs.plan).feedback_pr }}"]');
+  it("run the reviewers again after each builder run on a PR that succeeded (#92, #61)", () => {
+    const rerun = (file: string) => engine.find((workflow) => workflow.file === file)!.jobs["rerun-reviews"]!;
+    for (const [file, builder, pr] of [
+      ["pipeline.yml", "feedback", "fromJSON(needs.team.outputs.plan).feedback_pr"],
+      ["fix-conflicts.yml", "fix", "inputs.pr"],
+    ] as const) {
+      const job = rerun(file);
+      assert.deepEqual([job.needs, job.if], [["team", builder], undefined], file);
+      assert.equal(job.with!.command, "rerun-reviews", file);
+      assert.equal(job.with!.args, `["\${{ ${pr} }}"]`, file);
+    }
   });
 
   // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.

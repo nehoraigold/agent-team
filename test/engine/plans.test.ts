@@ -217,6 +217,6 @@ describe("routineTask and fixConflictsPlan", async () => {
   it("gives conflict fixes to the builder", () => {
     const plan = fixConflictsPlan(backend, 9);
     assert.equal(plan.role, "developer");
-    assert.match(plan.task, /^PR #9 conflicts/);
+    assert.match(plan.task, /^Continue PR #9: /);
   });
 });

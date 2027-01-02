@@ -111,7 +111,7 @@ describe("ReviewRounds", () => {
     assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
     assert.match(
       github.commentsOn(9)[0]!,
-      /^\*\*\[Automation\] Needs human:\*\* The review round limit is reached \(3 of 3\)/,
+      /^\*\*\[Automation\] Needs human:\*\* This PR reached the review round limit \(3 of 3\)/,
     );
   });
 

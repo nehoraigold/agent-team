@@ -29,9 +29,13 @@ export class ReviewRounds {
     await github.issues.addLabel(pr, REVIEW.askingOwner);
     await github.issues.comment(
       pr,
-      `${header(AUTOMATION, "Needs human")} The review round limit is reached (${rounds} of ${limit}). The builder won't be sent back again ` +
-        `automatically. Owner: merge as is, rule on what's still open in the latest reviews, or submit a "Request ` +
-        `changes" review to send it back with more rounds.`,
+      `${header(AUTOMATION, "Needs human")} This PR reached the review round limit (${rounds} of ${limit}), and its reviewers still ` +
+        "want changes. Nothing more runs on it until you choose:\n\n" +
+        "- **Rule on it:** comment here with what to do about the open items, such as `drop 1, fix 2`. Any comment of " +
+        "yours counts. The builder applies it, the reviewers check again, and the count restarts.\n" +
+        '- **Send everything back:** submit a "Request changes" review. The builder fixes every open item and ' +
+        "whatever you add, and the count restarts.\n" +
+        `- **Merge it as it is:** add the label \`${REVIEW.skip}\`, re-run all jobs of the PR's "Agent review" run, then merge.`,
     );
     return false;
   }

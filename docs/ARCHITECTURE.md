@@ -17,3 +17,4 @@
 - After the agent, `_agent.yml` deletes `.agent-team/` before checking it out again, and no later step runs unless that worked: checkout reuses the git state of a folder that exists (why: #80).
 - Agents turn on auto-merge only through `bin/enable-auto-merge`, which never makes a call that could merge a PR at once (why: #20).
 - An agent's time limit is always shorter than its job's: GitHub reports an agent the job's limit stopped as cancelled, which doesn't count as an unfinished run (why: #15).
+- Labels the engine changes start no workflow, so it starts PR work by dispatching or re-running a workflow, never by adding a label (why: #59).
