@@ -58,7 +58,8 @@ const HEADER =
 
 /** team.yml, as the agent reads it. Each move sits on one line, as { from, to, needs }. */
 export function teamYaml(team: Team, role: Role): string {
-  const document = new Document(teamFacts(team, role));
+  // No aliases: moves from one rule share its requires array, and an agent shouldn't have to resolve *a1.
+  const document = new Document(teamFacts(team, role), { aliasDuplicateObjects: false });
   for (const move of (document.get("moves") as YAMLSeq<YAMLMap>).items) move.flow = true;
   return HEADER + document.toString({ lineWidth: 0 });
 }
