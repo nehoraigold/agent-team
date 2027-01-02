@@ -119,3 +119,6 @@ The developer never works on a PR labeled `area: platform`, so its review feedba
 4. Fix every blocking item, and the nits that touch only lines the PR already changes. Before running any check, review your own diff against step 4's list, as the description path does: if an item applies, ask the owner first. Then run step 6's checks, commit and push, and update the PR description if it's out of date.
 5. Reply in one `**[Platform] Review replies:**` comment, one line per item: fixed, skipped (why) or disagreed (why). If an item needed the owner's decision, record their answer.
 6. Read the PR's reviews again. If the owner submitted a new "request changes" review meanwhile, leave `review: changes requested` on and handle it from item 2. Otherwise remove the label.
+7. If this round pushed a commit, or you left the label on, stop here: a push starts the reviews itself. Otherwise no new commit will, so re-run them:
+   `gh run list --workflow agent-review.yml --branch <headRefName> --limit 1 --json databaseId,headSha,status,conclusion`
+   If that run failed and its `headSha` is the PR's newest commit, run `gh run rerun <databaseId> --failed`: only the reviewers who hadn't approved run again. If it's still going, wait for it to end first.

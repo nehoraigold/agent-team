@@ -70,8 +70,12 @@ describe("agent-team's engine workflows", () => {
 
   it("call only engine commands that exist", () => {
     const called = steps.flatMap((step) => [...(step.run ?? "").matchAll(/bin\/engine ([a-z-]+)/g)].map((m) => m[1]!));
-    for (const command of called) assert.ok(command in COMMANDS, command);
-    assert.ok(called.length >= 5);
+    const passed = workflows
+      .flatMap(({ jobs }) => Object.values(jobs))
+      .filter((job) => job.uses === "./.github/workflows/_engine.yml")
+      .map((job) => String(job.with!.command));
+    for (const command of [...called, ...passed]) assert.ok(command in COMMANDS, command);
+    assert.ok(called.length >= 5 && passed.length >= 5);
   });
 
   it("run Claude only in _agent.yml, the one place with trusted instructions and the engine's checks", () => {
@@ -158,6 +162,14 @@ describe("agent-team's engine workflows", () => {
     assert.equal(jobs.team!.if, "github.event.pull_request.head.repo.full_name == github.repository");
     assert.equal(jobs["run-pipeline"]!.if, undefined);
     assert.equal(jobs["find-conflicts"]!.if, "github.event.pull_request.merged");
+  });
+
+  it("run the reviewers again after each feedback run that succeeded, on the PR it was for (#92)", () => {
+    const { jobs } = engine.find((workflow) => workflow.file === "pipeline.yml")!;
+    const job = jobs["rerun-reviews"]!;
+    assert.deepEqual([job.needs, job.if], [["team", "feedback"], undefined]);
+    assert.equal(job.with!.command, "rerun-reviews");
+    assert.equal(job.with!.args, '["${{ fromJSON(needs.team.outputs.plan).feedback_pr }}"]');
   });
 
   // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.

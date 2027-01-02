@@ -168,6 +168,21 @@ describe("engine instructions", () => {
   });
 });
 
+/** A review of PR #9 that failed 19 days before the fake clock's now: past the sweep's 7 days, within GitHub's 30. */
+const failedReview = (headSha: string) => ({
+  workflow: "agent-review.yml",
+  id: 50,
+  title: "Agent review",
+  event: "pull_request",
+  headBranch: "claude/9-work",
+  headSha,
+  fromFork: false,
+  status: "completed",
+  conclusion: "failure",
+  attempt: 1,
+  createdAt: "2026-02-10T00:00:00Z",
+});
+
 describe("engine PR steps", () => {
   it("start-review clears only this reviewer's approval", async () => {
     const github = new FakeGitHub().addPr({ number: 9, labels: ["review: qa approved", "review: architect approved"] });
@@ -273,19 +288,7 @@ describe("engine PR steps", () => {
   it("rerun-reviews runs the waiting reviewers again only if the builder pushed nothing and settled it (#92)", async () => {
     const after = async (headSha: string, labels: string[] = []) => {
       const github = new FakeGitHub().addPr({ number: 9, headSha: "new", labels });
-      github.workflowRuns.push({
-        workflow: "agent-review.yml",
-        id: 50,
-        title: "Agent review",
-        event: "pull_request",
-        headBranch: "claude/9-work",
-        headSha,
-        fromFork: false,
-        status: "completed",
-        conclusion: "failure",
-        attempt: 1,
-        createdAt: new Date().toISOString(),
-      });
+      github.workflowRuns.push(failedReview(headSha));
       assert.equal((await runEngine(["rerun-reviews", "9"], { github })).code, 0);
       return github.reruns;
     };
@@ -427,5 +430,17 @@ describe("engine find-conflicts, issue-closed, dispatch-pipeline, resume", () =>
     assert.deepEqual(github.dispatched, []);
     await runEngine(["resume"], { github, event: comment(OWNER, "Use B") });
     assert.deepEqual([github.labelsOf(3), github.dispatched.length], [["qa: to do"], 1]);
+  });
+
+  it("resume re-runs a PR's reviewers on the owner's answer, even after the sweep gave up on them (#60)", async () => {
+    const labels = ["review: asking owner"];
+    const github = new FakeGitHub().addPr({ number: 9, headSha: "new", labels });
+    github.workflowRuns.push(failedReview("new"));
+    const payload = {
+      issue: { number: 9, labels: labels.map((name) => ({ name })), pull_request: {} },
+      comment: { body: "Use B", user: { login: OWNER, id: 1 } },
+    };
+    await runEngine(["resume"], { github, event: { name: "issue_comment", payload } });
+    assert.deepEqual(github.reruns, [50]);
   });
 });
