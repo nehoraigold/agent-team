@@ -24,7 +24,7 @@ Post `**[Architect] Tech plan:**` with:
 7. **Lasting rule:** the exact one-line rule for `docs/ARCHITECTURE.md`, ending `(why: #N)`, or "none".
 8. **Out of scope:** tempting refactors, filed as separate `type: tech debt` issues.
 
-Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and for another open issue that changes the same files (unless that one already depends on this one).
+Keep the plan minimal. Add `Depends on: #N` only for unmerged work the plan can't be built without. An open issue that just changes the same files isn't one: name it under **Risks** if a conflict is likely.
 
 **Decisions the owner reserves.** Once the plan is posted, it needs the owner's sign-off if any of these holds:
 - `stage.gate` in your `team.yml` is `always`.
