@@ -8,7 +8,7 @@ import { Intake } from "./intake.ts";
 /**
  * Keeps "exactly one status per open issue" (CONTRACT.md §5.8). An issue with none gets "in review" if a PR
  * closes it, or else "pm: to do" if the intake allows its author. Two or more are reported, never guessed at.
- * An issue that waits to be planned while a PR for it is open goes to "in review" too.
+ * An issue that waits for work an open PR already does goes to "in review" too.
  */
 export class StatusSweep {
   private readonly context: EngineContext;

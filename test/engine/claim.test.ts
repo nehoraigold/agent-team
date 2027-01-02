@@ -91,6 +91,15 @@ describe("Claim", () => {
     assert.equal((await claimIn("backend", github, "develop")).number, 3);
   });
 
+  it("builds no issue that has an open platform PR (#109)", async () => {
+    const github = new FakeGitHub()
+      .addIssue({ number: 3, labels: ["developer: to do"] })
+      .addPr({ number: 9, author: OWNER, closes: [3], labels: ["area: platform"] });
+    const { number, lines } = await claimIn("backend", github, "develop");
+    assert.equal(number, undefined);
+    assert.ok(lines.includes("#3 already has PR #9."));
+  });
+
   it("skips an outsider's issue when the intake takes only the owner's, but takes the agents' own", async () => {
     const github = new FakeGitHub()
       .addIssue({ number: 2, labels: ["qa: to do", "P0"], author: "stranger" })

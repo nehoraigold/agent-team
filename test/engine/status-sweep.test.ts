@@ -55,8 +55,11 @@ describe("StatusSweep", () => {
     assert.deepEqual(github.labelsOf(1), []);
   });
 
-  it("moves an issue that waits for triage or planning to in review once the team has a PR for it (#109)", async () => {
-    const after = async (label: string, pr: { author?: string; closes?: number[]; headRef?: string }) => {
+  it("moves an issue that waits for work to in review once the team has a PR that does it (#109)", async () => {
+    const after = async (
+      label: string,
+      pr: { author?: string; closes?: number[]; headRef?: string; labels?: string[] },
+    ) => {
       const github = new FakeGitHub()
         .addIssue({ number: 1, labels: [label, "P2"] })
         .addPr({ number: 9, author: OWNER, closes: [1], ...pr });
@@ -70,5 +73,10 @@ describe("StatusSweep", () => {
     for (const label of ["architect: working", "qa: asking owner", "on hold", "developer: to do", "platform: to do"])
       assert.equal(await after(label, {}), label);
     assert.equal(await after("architect: backlog", { author: "stranger" }), "architect: backlog");
+    const platform = ["area: platform"];
+    for (const label of ["developer: to do", "developer: backlog"])
+      assert.equal(await after(label, { labels: platform }), "in review", label);
+    assert.equal(await after("platform: to do", { labels: platform }), "platform: to do");
+    assert.equal(await after("developer: to do", { labels: platform, author: "stranger" }), "developer: to do");
   });
 });

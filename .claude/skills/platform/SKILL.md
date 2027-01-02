@@ -43,6 +43,8 @@ Moving the pin has its own skill, `/update-agent-team` (#38). Until that exists,
 
 `set-status <N> "platform: working"`
 
+If the owner let you take an issue that isn't in `platform: to do`, skip this and step 8's `set-status`: both would be refused. Once your PR is open, the sweep moves the issue to `in review` if it waits in a `to do` or `backlog`. From any other status, ask the owner to set the label.
+
 ## 3. Read everything first, and check who wrote it
 
 Read the comments with their authors from the API, since `gh issue view` shows the app as a plain `claude`:
