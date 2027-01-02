@@ -1,8 +1,8 @@
-import type { Role } from "../catalog/catalog.ts";
+import type { Role, Trust } from "../catalog/catalog.ts";
 import type { GitHub } from "../github/github.ts";
 import type { TimelineEvent } from "../github/issues.ts";
 import type { PullRequestSummary } from "../github/pull-requests.ts";
-import { AUTOMATION, REVIEW, VERDICTS, header } from "../protocol/protocol.ts";
+import { AUTOMATION, REVIEW, VERDICTS, header, isQuestion } from "../protocol/protocol.ts";
 import type { Team } from "../team/team.ts";
 import { matchesAny } from "./paths.ts";
 
@@ -56,16 +56,36 @@ export function parseVerdict(structuredOutput: string | undefined): Verdict | un
   }
 }
 
+/** How the engine's question about a conflict it can't fix starts. */
+export const CONFLICT_QUESTION = `${header(AUTOMATION, "Needs human")} This PR still conflicts`;
+
+const isAnswered = ({ kind, label }: TimelineEvent): boolean => kind === "unlabeled" && label === REVIEW.askingOwner;
+
+/** What happened on a PR since its last question was answered, or since it opened. */
+export const sinceAnswered = (events: readonly TimelineEvent[]): readonly TimelineEvent[] =>
+  events.slice(events.findLastIndex(isAnswered) + 1);
+
+/** Whether the team asked something in these events, and only about a conflict. */
+export function asksOnlyAboutConflict(events: readonly TimelineEvent[], { bot, engine }: Trust): boolean {
+  const questions = events.filter(({ actor, body = "" }) => [bot, engine].includes(actor) && isQuestion(body));
+  return (
+    questions.length > 0 &&
+    questions.every(({ actor, body = "" }) => actor === engine && body.startsWith(CONFLICT_QUESTION))
+  );
+}
+
 /**
  * Review rounds since the owner last stepped in. A round is one "review: changes requested" that a reviewer
- * added. The engine adding it (for the owner's GitHub review) or the owner clearing "review: asking owner" resets it.
+ * added. The engine adding it (for the owner's GitHub review) or the owner clearing "review: asking owner" resets it,
+ * unless the question was only about a conflict: the engine clears that one too, and it says nothing about the review.
  */
-export function reviewRounds(events: readonly TimelineEvent[], engine: string): number {
+export function reviewRounds(events: readonly TimelineEvent[], trust: Trust): number {
   let rounds = 0;
-  for (const event of events) {
-    if (event.kind === "unlabeled" && event.label === REVIEW.askingOwner) rounds = 0;
-    else if (event.kind === "labeled" && event.label === REVIEW.changesRequested)
-      rounds = event.actor === engine ? 0 : rounds + 1;
+  for (const [index, event] of events.entries()) {
+    if (isAnswered(event)) {
+      if (!asksOnlyAboutConflict(sinceAnswered(events.slice(0, index)), trust)) rounds = 0;
+    } else if (event.kind === "labeled" && event.label === REVIEW.changesRequested)
+      rounds = event.actor === trust.engine ? 0 : rounds + 1;
   }
   return rounds;
 }
@@ -80,6 +100,5 @@ export function builderWaits(events: readonly TimelineEvent[], { catalog, ciRole
   const asks = ({ actor, body = "" }: TimelineEvent) =>
     (actor === engine && body.startsWith(header(AUTOMATION, "Needs human"))) ||
     (actor === bot && questions.some((question) => body.startsWith(question)));
-  const answered = events.findLastIndex((event) => event.kind === "unlabeled" && event.label === REVIEW.askingOwner);
-  return events.slice(answered + 1).some((event) => event.kind === "commented" && asks(event));
+  return sinceAnswered(events).some((event) => event.kind === "commented" && asks(event));
 }

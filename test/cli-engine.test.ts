@@ -408,6 +408,30 @@ describe("engine housekeeping", () => {
     assert.deepEqual(github.dispatched, []);
   });
 
+  it("in a sweep, asks the owner about a PR whose conflict fix gave up, once (#130)", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, mergeable: "CONFLICTING" });
+    github.workflowRuns.push({
+      ...failedReview("new"),
+      workflow: "agent-fix-conflicts.yml",
+      event: "workflow_dispatch",
+      title: "Agent fix conflicts: PR #9",
+      conclusion: "success",
+      createdAt: new Date().toISOString(),
+    });
+    for (let sweeps = 0; sweeps < 2; sweeps++) await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
+    assert.equal(github.commentsOn(9).length, 1);
+  });
+
+  it("in a sweep, clears that question once the conflict is gone, then retries the PR's failed review (#130)", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, headSha: "new", labels: ["review: asking owner"] });
+    github.record(9, { kind: "commented", body: "**[Automation] Needs human:** This PR still conflicts with `main`" });
+    github.workflowRuns.push({ ...failedReview("new"), createdAt: new Date().toISOString() });
+    await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual(github.labelsOf(9), []);
+    assert.equal(github.reruns.length, 1);
+  });
+
   it("does nothing, and runs nothing, for an event it doesn't handle", async () => {
     const github = new FakeGitHub().addIssue({ number: 1 });
     await runEngine(["housekeeping"], { github, event: { name: "pull_request", payload: {} } });

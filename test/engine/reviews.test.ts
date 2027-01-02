@@ -5,9 +5,11 @@ import { ReviewRounds } from "../../src/engine/review-rounds.ts";
 import { parseVerdict, reviewRounds, reviewersFor, skippedByOwner } from "../../src/engine/reviews.ts";
 import type { TimelineEvent } from "../../src/github/issues.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
-import { ENGINE, OWNER, engineFor } from "../support/engine.ts";
+import { BOT, ENGINE, OWNER, engineFor } from "../support/engine.ts";
 import { Team } from "../../src/team/team.ts";
 import { teamFor } from "../support/team.ts";
+
+const TRUST = { bot: BOT, engine: ENGINE, delegates: [] };
 
 const pr = (labels: string[] = [], draft = false) => ({
   number: 9,
@@ -106,11 +108,11 @@ describe("reviewRounds", () => {
 
   it("counts each changes request by a reviewer since the owner last stepped in", () => {
     const changes = e("labeled", "review: changes requested");
-    assert.equal(reviewRounds([changes, changes], ENGINE), 2);
-    assert.equal(reviewRounds([changes, e("unlabeled", "review: asking owner", OWNER), changes], ENGINE), 1);
-    assert.equal(reviewRounds([changes, changes, e("labeled", "review: changes requested", ENGINE)], ENGINE), 0);
+    assert.equal(reviewRounds([changes, changes], TRUST), 2);
+    assert.equal(reviewRounds([changes, e("unlabeled", "review: asking owner", OWNER), changes], TRUST), 1);
+    assert.equal(reviewRounds([changes, changes, e("labeled", "review: changes requested", ENGINE)], TRUST), 0);
     assert.equal(
-      reviewRounds([changes, e("labeled", "review: qa approved"), e("unlabeled", "review: changes requested")], ENGINE),
+      reviewRounds([changes, e("labeled", "review: qa approved"), e("unlabeled", "review: changes requested")], TRUST),
       1,
     );
   });
@@ -162,7 +164,7 @@ describe("ReviewRounds", () => {
     const { context, io } = await engineFor("backend", github);
     assert.equal(await new ReviewRounds(context).allowed(9, true), true);
     assert.deepEqual(github.labelsOf(9), ["review: changes requested"]);
-    assert.equal(reviewRounds(github.eventsOf(9), ENGINE), 0);
+    assert.equal(reviewRounds(github.eventsOf(9), TRUST), 0);
     assert.match(io.lines[0]!, /the limit doesn't apply/);
   });
 });

@@ -58,7 +58,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-      pull-requests: read
+      pull-requests: write # asks the owner on a PR
       actions: write
     with:
       team_repo: ${{ needs.team.outputs.repo }}

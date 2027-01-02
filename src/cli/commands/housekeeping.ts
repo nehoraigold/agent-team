@@ -1,4 +1,6 @@
 import { AskAfterClosedPr } from "../../engine/ask-after-closed-pr.ts";
+import { AskAfterFailedFix } from "../../engine/ask-after-failed-fix.ts";
+import { ClearConflictQuestions } from "../../engine/clear-conflict-questions.ts";
 import type { EngineContext } from "../../engine/context.ts";
 import { FindConflicts } from "../../engine/find-conflicts.ts";
 import { Finish } from "../../engine/finish.ts";
@@ -18,7 +20,8 @@ import { expectArgs, type Command } from "./command.ts";
 
 /**
  * engine housekeeping: in a sweep, syncs labels, fixes statuses, asks about issues whose PR closed without merging,
- * sorts waiting issues by their dependencies, releases issues a lost run left in "working" and retries failed PR runs.
+ * sorts waiting issues by their dependencies, releases issues a lost run left in "working", retries failed PR runs and
+ * asks about PRs whose conflict fix gave up, until the conflict is gone.
  * For a new issue it fixes only that issue's status.
  * The engine's label changes start no workflow, so it runs the pipeline itself when it changed a status.
  */
@@ -37,7 +40,10 @@ export const housekeeping: Command = async (args, io) => {
     const from = since(io, context.team.catalog.limits.retryLookbackDays);
     // Finish runs the pipeline itself for each release it counts, so releases aren't added to changed.
     await new ReleaseStuck(context, new Finish(context)).run(from, pipelineRunsUrl(io.env));
+    // Before the retries, which skip a PR that waits for the owner.
+    await new ClearConflictQuestions(context).run();
     await new RetryFailedRuns(context).run(from);
+    await new AskAfterFailedFix(context).run(defaultBranch(io.env), from);
   }
   if (changed > 0) await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
 };
