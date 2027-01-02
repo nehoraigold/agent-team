@@ -137,6 +137,8 @@ stateDiagram-v2
   running --> changes : a blocking item
   changes --> running : fixes pushed
   running --> ready : all approve, CI green
+  ready --> running : new commits
+  ready --> changes : the owner requests changes
   ready --> [*] : the owner approves
 ```
 
@@ -203,8 +205,9 @@ stateDiagram-v2
   working --> todo : unfinished run, or waits on another issue
   todo --> working : claimed
   todo --> asking : too many unfinished runs
-  review --> todo : PR closed unmerged
+  review --> todo : the owner, if the PR closes unmerged
   [*] --> review : no status, but an open PR
+  any --> [*] : issue closed
 ```
 
 ## Writing style
