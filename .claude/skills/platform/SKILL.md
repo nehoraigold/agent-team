@@ -35,7 +35,7 @@ Shell variables don't survive between your shell calls. Once step 0 gives you th
 - **No arguments:** list open issues labeled `platform: to do`, with their priority and title, then ask which one to take. If there are none, say so and stop.
 - **An issue number:** it must be in `platform: to do`. If it isn't, tell the owner its status and ask before going on. Then follow steps 2 to 9.
 - **`pr <number>`:** review feedback on a platform PR. Follow step 10.
-- **A description:** a change to the repo's team setup with no issue, such as `config.yml`, a role add-on, the setup action, CI, Dependabot or CODEOWNERS. Confirm what will change, branch `platform/<short-slug>` from `origin/${BRANCH}` and make the change. Then check your own diff against step 4's list, run step 6.2's checks, and follow step 7 without `Closes` and step 9. There's no issue to claim, comment on or hand off, so ask the owner directly when stuck.
+- **A description:** a change in your paths (step 0.6) with no issue, such as `config.yml`, a role add-on, the setup action, CI, Dependabot or CODEOWNERS. Confirm what will change, branch `platform/<short-slug>` from `origin/${BRANCH}` and make the change. Then check your own diff against step 4's list, run step 6.2's checks, and follow step 7 without `Closes` and step 9. There's no issue to claim, comment on or hand off, so ask the owner directly when stuck.
 
 Moving the pin has its own skill, `/update-agent-team` (#38). Until that exists, a pin move is done here as a description: the same full SHA in every `agent-*.yml`, and the PR body lists what the team picks up.
 
