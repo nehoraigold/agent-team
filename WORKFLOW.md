@@ -20,48 +20,43 @@ The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos w
 
 **Change a status only with `.agent-team/bin/set-status <issue> "<status>"`.** It swaps the old status for the new one in one request, and refuses a move the rules don't allow, such as skipping a stage. Your `team.yml` lists every move you may make in this repo, and what `set-status` needs for each (gates still apply): take it from there, never from memory. `set-status` knows your role, and refuses a move from another role's status. The platform engineer, which runs locally without a `team.yml`, takes its moves from `catalog/transitions.yml`. Never add or remove a status label any other way.
 
-**The moves at a glance.** Each box is a status, without the role it names. "Next role" is the role after this one, where the same moves start again. This is an overview: what you may do is in your `team.yml`.
+**A stage, when nothing goes wrong.** The diagrams in this file leave out the role a status names, because the moves are the same for every role. They're an overview: what you may do is in your `team.yml`.
 
 ```mermaid
 stateDiagram-v2
-  state "backlog" as backlog
+  direction LR
   state "to do" as todo
-  state "working" as working
-  state "asking owner" as asking
-  state "blocked" as blocked
-  state "in review" as review
-  state "on hold" as hold
   state "next role: to do" as next_todo
   state "next role: backlog" as next_backlog
-  state "any status" as any
+  state "in review" as review
 
-  [*] --> todo : new issue, for pm (only the owner may pick another role)
-  [*] --> backlog : the owner files it there
-  [*] --> review : the sweep finds its open PR
+  [*] --> todo : new issue
+  [*] --> backlog : filed by the owner
   backlog --> todo : there is room
-  todo --> working : the role's run claims it
-  todo --> asking : too many unfinished runs, or a sign-off is missing
-  working --> todo : unfinished run, or it waits on another issue
-  working --> asking : the role asks a question or for sign-off
+  todo --> working : claimed
   working --> next_todo : handoff
   working --> next_backlog : triage of a P2 or P3
   working --> review : PR opened
-  asking --> todo : the owner answers
-  asking --> next_todo : the owner signs off a gated stage
-  review --> todo : PR closed unmerged, the owner picks the role
   review --> [*] : PR merged
-  any --> blocked : waits on something outside the repo
-  blocked --> todo : the owner clears it
-  any --> hold : the owner says to wait
-  hold --> todo : the owner picks the role
 ```
 
 What an issue *is* lives in other labels: `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs` or `type: idea`; a priority, `P0` (broken or unsafe) to `P3` (nice to have); and `area: platform` when the whole change is in protected paths (`.github/`, `.claude/` or the others your `team.yml` lists).
 
 ## The pipeline
 
-```
-pm ─▶ designer (if the repo has design on and the change has UI) ─▶ architect ─▶ qa ─▶ developer ─▶ PR ─▶ merged
+```mermaid
+flowchart TD
+  owner([owner]) -- "files an issue" --> pm
+  pm -- "has UI, design is on" --> designer
+  pm --> architect
+  pm -- "small bug" --> developer
+  designer --> architect
+  architect --> qa
+  qa --> developer
+  developer --> pr([PR])
+  developer -- "platform part" --> platform
+  platform --> pr
+  pr -- "the owner approves" --> merged([merged])
 ```
 
 | Stage | Role | Output | Then |
@@ -90,6 +85,19 @@ Ask instead of guessing whenever requirements are unclear or contradict each oth
 
 Post `**[Role] Needs human:**` with **one specific question** and the options you see, your recommendation first. Then run `set-status <N> "<your role>: asking owner"` and stop. Any reply from the owner moves the issue back to your `to do`, even one that only says they'll answer later, and the next run continues from what they wrote.
 
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "to do" as todo
+  state "asking owner" as asking
+  state "next role: to do" as next_todo
+
+  working --> asking : a question, or a sign-off
+  todo --> asking : too many unfinished runs, or a missing sign-off
+  asking --> todo : the owner answers
+  asking --> next_todo : the owner signs off
+```
+
 **Several decisions go in one comment.** Number them, with lettered options and your recommendation as A, so the owner can reply `1. A, 2. B`. "Writing for the owner" below has the template. Anything that isn't a decision, such as an unclear requirement, stays one question per comment. If the reply leaves a decision open, ask only that one again, unless the reply signs off a gate (below).
 
 A comment that starts with a `**[Role]` header is never the owner's answer, even from their account.
@@ -117,7 +125,34 @@ A **gated stage** waits for the owner's approval before the next stage starts. `
 
 When a PR opens or gets new commits, its reviewers run in parallel. QA and the architect review every PR. The designer reviews PRs that change the repo's design paths.
 
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "reviewers running" as running
+  state "review: changes requested" as changes
+  state "ready for the owner" as ready
+
+  [*] --> running : PR opened
+  running --> changes : a blocking item
+  changes --> running : fixes pushed
+  running --> ready : all approve, CI green
+  ready --> [*] : the owner approves
+```
+
 Each reviewer posts **one** comment headed `**[Role] Approved:**` or `**[Role] Changes requested:**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <handle> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`. Then end with the same verdict as your structured output: `approved`, `changes requested` or `asking owner`. Only that verdict decides whether the PR can merge. Labels only show it and start the next step. The owner's reply on the PR (only the owner's counts there) removes `review: asking owner` and re-runs the waiting reviewers at once, unless the PR got new commits or a reviewer requested changes. If another reviewer is still running at that moment, the next sweep re-runs them instead, within the retry limit.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "reviewers running" as running
+  state "review: asking owner" as asking
+  state "review: changes requested" as changes
+
+  running --> asking : a reviewer's question
+  asking --> running : the owner answers
+  changes --> asking : round limit reached
+  asking --> changes : the owner requests changes
+```
 
 **Review items.** Each item starts with its kind:
 - **blocking:** must be fixed in this PR. Any blocking item means `review: changes requested`.
@@ -131,28 +166,6 @@ Each reviewer posts **one** comment headed `**[Role] Approved:**` or `**[Role] C
 `review: changes requested` sends the PR back to the developer, up to the `review_rounds` limit in `catalog/limits.yml`, after which the owner decides. That's true for every PR except `area: platform` ones, whose feedback the owner handles with `/platform`. The builder fixes every blocking item, applies the nits that touch only lines the PR already changes, updates the description, pushes, replies in one `**[Role] Review replies:**` comment with one line per item, and removes `review: changes requested`. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
 
 **A PR is ready for the owner** when CI is green and it has every approval that applies. The builder turns on auto-merge right after opening the PR (`gh pr merge <N> --auto --squash`), so the owner's approval merges it. Agents never approve or merge a PR.
-
-**A PR at a glance.** The boxes that start with `review:` are labels.
-
-```mermaid
-stateDiagram-v2
-  state "reviewers running" as running
-  state "review: changes requested" as changes
-  state "review: asking owner" as asking
-  state "ready for the owner" as ready
-
-  [*] --> running : PR opened
-  running --> changes : a reviewer has a blocking item
-  running --> asking : a reviewer asks the owner
-  running --> ready : every reviewer approved and CI is green
-  changes --> running : the builder pushes fixes (the owner, if area platform)
-  changes --> asking : the review round limit is reached
-  asking --> running : the owner answers the reviewer
-  asking --> changes : the owner requests changes
-  ready --> changes : the owner requests changes
-  ready --> running : new commits, such as a conflict fix
-  ready --> [*] : the owner approves, and it merges
-```
 
 ## Platform changes
 
@@ -168,6 +181,25 @@ The numbers are in agent-team's `catalog/limits.yml`, and the automation enforce
 - **Unfinished runs:** a run that ends with its issue still in `working` sends it back to `to do`. If the run counts as unfinished, the pipeline runs again at once, and after the limit the automation asks the owner instead. A run that doesn't count, such as a cancelled one, waits for the next pipeline run. A run that dies before it can send the issue back, such as when its runner is lost, is caught by the next sweep once no run that could hold the issue is still going, and counts the same way. Push your work as you go, so the next run continues from it.
 - **Failed PR runs** (reviews, feedback, conflict fixes) are re-run by the sweep, up to the limit.
 - **Conflicts:** the automation starts a conflict fix for each agent PR that conflicts with the default branch, at most once per version of it.
+
+**Leaving the normal path, and coming back:**
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "to do" as todo
+  state "any status" as any
+  state "on hold" as hold
+  state "in review" as review
+
+  any --> hold : the owner says to wait
+  any --> blocked : waits on something outside the repo
+  hold --> todo : the owner
+  blocked --> todo : the owner
+  working --> todo : unfinished run, or waits on another issue
+  review --> todo : PR closed unmerged
+  [*] --> review : no status, but an open PR
+```
 
 ## Writing style
 

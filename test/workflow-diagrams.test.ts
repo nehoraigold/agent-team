@@ -4,42 +4,61 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { ROOT, realCatalog } from "./support/team.ts";
 
-// WORKFLOW.md draws the status moves and a PR's review for its readers. catalog/ stays the source, so a rule
-// that is added, removed or renamed there must show up in the drawing.
+// WORKFLOW.md draws the pipeline, the status moves and a PR's review for its readers. catalog/ stays the source,
+// so a stage or a move that is added, removed or renamed there must show up in the drawings.
 const catalog = await realCatalog();
-const [issueDiagram, prDiagram] = [
-  ...(await readFile(join(ROOT, "WORKFLOW.md"), "utf8")).matchAll(/```mermaid\n(.*?)```/gs),
-].map((match) => match[1]!);
+const diagrams = [...(await readFile(join(ROOT, "WORKFLOW.md"), "utf8")).matchAll(/```mermaid\n(.*?)```/gs)].map(
+  (match) => match[1]!,
+);
+const states = diagrams.filter((diagram) => diagram.startsWith("stateDiagram-v2"));
+const isPr = (diagram: string): boolean => diagram.includes('"reviewers running"');
 
-/** What each box says, by the name its arrows use. */
+/** What each box says, by the name its arrows use. A box with no text of its own shows its name. */
 const boxes = (diagram: string): Map<string, string> =>
   new Map([...diagram.matchAll(/state "([^"]+)" as (\w+)/g)].map(([, text, name]) => [name!, text!]));
 
 /** Each arrow as "from > to". The end of an issue's life isn't a status move, so arrows to it are left out. */
-function arrows(diagram: string): string[] {
+function moves(diagram: string): string[] {
   const text = boxes(diagram).set("[*]", "none");
+  const said = (name: string): string => text.get(name) ?? name;
   return [...diagram.matchAll(/^\s*(\S+) --> (\S+) :/gm)]
     .filter(([, , to]) => to !== "[*]")
-    .map(([, from, to]) => `${text.get(from!)} > ${text.get(to!)}`);
+    .map(([, from, to]) => `${said(from!)} > ${said(to!)}`);
 }
 
-/** A pattern from transitions.yml as the drawing says it: without its role, unless that's the next one. */
+/** A pattern from transitions.yml as the drawings say it: without its role, unless that's the next one. */
 const drawn = (pattern: string): string =>
   pattern === "*" ? "any status" : pattern.replace("‹next›", "next role").replace(/^(?!next role)[^:]+: /, "");
 
-it("WORKFLOW.md's issue diagram has exactly the moves in catalog/transitions.yml", () => {
+it("WORKFLOW.md's status diagrams have exactly the moves in catalog/transitions.yml, each once", () => {
   const rules = new Set(catalog.transitions.map(({ from, to }) => `${drawn(from)} > ${drawn(to)}`));
   // An "any status" arrow already covers the same move from one status.
   const needed = [...rules].filter((rule) => {
     const fromAny = rule.replace(/^.* > /, "any status > ");
     return rule === fromAny || !rules.has(fromAny);
   });
-  assert.deepEqual(arrows(issueDiagram!).sort(), needed.sort());
+  const shown = states.filter((diagram) => !isPr(diagram)).flatMap(moves);
+  assert.deepEqual(shown.sort(), needed.sort());
 });
 
-it("WORKFLOW.md's PR diagram names only review labels that exist", () => {
-  const named = [...boxes(prDiagram!).values()].filter((text) => text.startsWith("review: "));
+it("WORKFLOW.md's pipeline diagram has exactly the handoffs in catalog/stages.yml", () => {
+  const handle = (roleId: string): string => catalog.roles.find((role) => role.id === roleId)!.handle;
+  const roleOf = new Map(catalog.stages.map((stage) => [stage.id, handle(stage.roleId)]));
+  const handoffs = catalog.stages.flatMap((stage) =>
+    stage.next.map((next) => `${roleOf.get(stage.id)} > ${roleOf.get(next)}`),
+  );
+  const pipeline = diagrams.find((diagram) => diagram.startsWith("flowchart"))!;
+  const handles = new Set(roleOf.values());
+  const shown = [...pipeline.matchAll(/^\s*(\w+)\S* (?:-- "[^"]*" )?--> (\w+)/gm)]
+    .filter(([, from, to]) => handles.has(from!) && handles.has(to!))
+    .map(([, from, to]) => `${from} > ${to}`);
+  assert.deepEqual(shown.sort(), handoffs.sort());
+});
+
+it("WORKFLOW.md's PR diagrams name only review labels that exist", () => {
+  const named = states.filter(isPr).flatMap((diagram) => [...boxes(diagram).values()]);
   const labels = Object.keys(catalog.labels.reviews.values).map((value) => `review: ${value}`);
-  assert.ok(named.length > 0);
-  for (const label of named) assert.ok(labels.includes(label), label);
+  const shown = named.filter((text) => text.startsWith("review: "));
+  assert.ok(shown.length > 0);
+  for (const label of shown) assert.ok(labels.includes(label), label);
 });
