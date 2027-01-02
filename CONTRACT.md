@@ -89,7 +89,7 @@ actions/prepare-engine/       # installs the pinned Node and the engine's depend
 bin/                          # set-status (agents and engine), sync-labels, engine (workflows only)
 src/                          # the logic, in TypeScript, behind interfaces
 test/                         # hermetic tests, golden files, fixtures, a fake gh and a fake GitHub
-catalog/                      # roles, stages, transitions, labels, limits, trust, tools
+catalog/                      # roles, stages, transitions, comments, labels, limits, trust, tools
 roles/<role>.md               # base roles
 schema/config.v1.json
 WORKFLOW.md  CONTRACT.md  CHANGELOG.md
@@ -124,7 +124,7 @@ Each entry point is one file that maps one set of triggers to one public workflo
 
 Each entry point grants exactly the permissions the public workflow's interface lists, and passes `CLAUDE_CODE_OAUTH_TOKEN` by name (never `secrets: inherit`). `templates/.github/workflows/` has every entry point, and the contract tests hold each one to its public workflow. Starting a new repo means copying them, and after that only the pin and the cron times change. The engine reads the PR number of a conflict fix from `agent-fix-conflicts.yml`'s `run-name`, so that line is part of the contract.
 
-> A PR that bumps the pin changes entry points, and the agent reviewers skip PRs that change the workflows they run. The owner reviews pin bumps, with the changelog in the PR body (§9).
+> A PR that bumps the pin changes entry points. Agents never build on a PR that changes `.github/` or `.claude/`, and review it only if the owner opened it with `area: platform` (§7). The owner opens and reviews pin bumps, with the changelog in the PR body (§9).
 
 ### 5.2 Public workflows (agent-team)
 
@@ -209,7 +209,7 @@ It runs from the checked-out branch, like today's `setup-flutter`, so it gets no
 
 ### 5.6 Role add-ons: `.github/agent-team/roles/<role>.md`
 
-They're optional, one per role, read from the default branch. The engine gives the agent, in this order: the base role (agent-team, pinned), the add-on, the generic `WORKFLOW.md` (agent-team, pinned), `team.yml` (generated for the run from the catalog and the repo's config: the role's comment header and kinds, its stage, and every status move it may make, from the same code as the golden transition files), and the repo's `CLAUDE.md`. The prompt says that **the base role, `WORKFLOW.md` and `team.yml` win where an add-on or `CLAUDE.md` contradicts them**. That way an add-on can add rules but can't remove guardrails.
+They're optional, one per role, read from the default branch. The engine gives the agent, in this order: the base role (agent-team, pinned), the add-on, the generic `WORKFLOW.md` (agent-team, pinned), `team.yml` (generated for the run from the catalog and the repo's config: the role's comment header and kinds, its stage and how that stage is gated here, and every status move it may make, from the same code as the golden transition files), and the repo's `CLAUDE.md`. The prompt says that **the base role, `WORKFLOW.md` and `team.yml` win where an add-on or `CLAUDE.md` contradicts them**. That way an add-on can add rules but can't remove guardrails.
 
 An add-on holds what only the repo knows: commands, stack, layers, domain rules. A role isn't active in a repo just because it has an add-on there.
 
@@ -331,7 +331,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Fixed in agent-team, the same for every repo:**
 - Owner-or-bot actor checks on every job that uses the token, plus the owner's delegate rule for answers to a `Needs human` question.
-- Protected paths: no agent writes `.github/` or `.claude/`, and agents review platform PRs only as reviewers.
+- Protected paths: no agent writes `.github/` or `.claude/`. A builder never works on a PR that changes them, and reviewers review one only if the owner opened it with `area: platform`.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
 - Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
@@ -366,7 +366,7 @@ How the owner signs off, and what each kind of reply does, is the agent protocol
 ## 9. Versioning and upgrades
 
 - **Tags:** only the owner releases, with the local `/release-new-version` (#17): they decide when and which number, and nothing is tagged before they approve the release PR. Releases are tagged `vMAJOR.MINOR.PATCH`. **Major** is a breaking change to an entry point, a public interface, the config schema, the Setup interface or the protocol. **Minor** adds without breaking. **Patch** changes nothing that a repo relies on.
-- **Pins:** entry points pin the full SHA with the tag in a comment. Only the owner moves a pin, with the local `/update-agent-team` (#38), and reviews that PR, since the agent reviewers skip workflow changes. No bot opens pin PRs, so a repo that runs Dependabot or Renovate on its actions ignores `nehoraigold/agent-team`. Before the first release, a pin is a commit on `main`.
+- **Pins:** entry points pin the full SHA with the tag in a comment. Only the owner moves a pin, with the local `/update-agent-team` (#38), and reviews that PR (§7 says when agents review one). No bot opens pin PRs, so a repo that runs Dependabot or Renovate on its actions ignores `nehoraigold/agent-team`. Before the first release, a pin is a commit on `main`.
 - **Contract version:** `config.yml` has `version:`. A major release that changes the schema ships `config.v2.json` and a migration note. The engine supports the current and previous version for one major release.
 - **`CHANGELOG.md`:** each release lists what calling repos must change.
 
@@ -432,7 +432,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 ### The rest
 
 - **CI:** `npm run check` (Prettier, TypeScript, and every test with coverage), `actionlint` on the workflows and templates, and the pin probe.
-- **Changing a rule:** edit the catalog, run `UPDATE_GOLDEN=1 npm test`, and read the golden diff. It's the plain-English record of what changed.
+- **Changing a rule:** edit the catalog, run `npm run golden`, and read the golden diff. It's the plain-English record of what changed.
 - **Who changes it:** only the owner merges. agent-team runs its own team as a calling repo (#6): its entry points are the templates pinned to one of its own commits, and `.github/agent-team/` describes it. How changes reach that team is in §10.
 
 ## 13. Decisions
@@ -450,16 +450,16 @@ Each decision, what was chosen, and how to reverse it.
 | 7 | Status shape (§5.8) | One `<role>: <state>` label | Reshape the catalog's label groups and transitions |
 | 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
 | 9 | Where the review check reads verdicts (§6.2) | Each reviewer job's result, set by the reviewer's structured output. Labels stay the agents' display and triggers | Labels set only by a trusted step, with the builder started by dispatch |
-| 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
-| 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` |
-| 11 | Who releases versions and moves pins (§9, §10, #40) | Only the owner, with local skills (§10). No bot opens pin PRs. | Reopen #9 (automatic releases) and #18 (pin PRs from a bot), and give the skills another way to ship |
-| 12 | Which replies sign off a gated stage (§8, #30) | Only one whose first line is exactly "approved" (any case, at most a period). Lines after it are the changes. Replaced #49's rule, which read many forms of "starts by approving", for one the owner can't get wrong and the engine can't misread | Change `src/engine/reply.ts` and "Owner sign-off: gates" in `WORKFLOW.md` |
-| 13 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |
-| 14 | How an agent gives an issue back (§5.8) | `‹r›: working → ‹r›: to do` by an agent, only with a reason that `set-status` posts and an open issue in `Depends on:`, so the engine doesn't claim it again at once. Any other unfinished run counts against the limit | Remove the rule from `catalog/transitions.yml` |
-| 15 | Who may set `on hold` (§5.8) | The owner, or an agent from its own `working` status with a reason, when the owner said to wait. The status keeps its name: a rename to `owner: to do` was built and dropped, because the owner has no other state and the name needed special cases | Remove the agent rule from `catalog/transitions.yml` |
-| 16 | Where comment headers are defined (§5.6, §5.8) | Every kind, who posts it and what for, is data in `catalog/comments.yml`, in one format, `**[<header>] <kind>:**`. Each agent gets its own kinds, its stage and its allowed status moves in a generated `team.yml`, which wins over add-ons like the base role and `WORKFLOW.md`, and a test holds the docs and the engine to the list | List the kinds in `WORKFLOW.md` and drop `team.yml` from `engine instructions` and `_agent.yml`'s prompt |
-| 17 | Small changes at a gated stage | No `gate: <stage> minor` label: every gated stage waits for the owner's sign-off, however small the change. The engine never checked who added `minor`, so any agent could skip a gate with it | Restore the label in `catalog/labels.yml` and `gate-state.ts`, accepted only from the owner or only at design |
-| 18 | Where an agent files a new issue | Always in `pm: to do`, so triage routes it. Only the owner files straight into a later stage, because an agent's issue counts as the owner's and would otherwise skip triage and planning | Give `agent` back the `none → ‹any›: to do` and `‹any›: backlog` rules in `catalog/transitions.yml` |
-| 19 | Which moves an agent may make (§5.8) | Only moves from its own role's statuses, or from no status: `set-status` checks the role `_agent.yml` passes in `AGENT_TEAM_ROLE`, not just the actor | Drop the check in `src/commands/set-status.ts` and the env line in `_agent.yml` |
+| 10 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
+| 11 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` |
+| 12 | Who releases versions and moves pins (§9, §10, #40) | Only the owner, with local skills (§10). No bot opens pin PRs. | Reopen #9 (automatic releases) and #18 (pin PRs from a bot), and give the skills another way to ship |
+| 13 | Which replies sign off a gated stage (§8, #30) | Only one whose first line is exactly "approved" (any case, at most a period). Lines after it are the changes. Replaced #49's rule, which read many forms of "starts by approving", for one the owner can't get wrong and the engine can't misread | Change `src/engine/reply.ts` and "Owner sign-off: gates" in `WORKFLOW.md` |
+| 14 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |
+| 15 | How an agent gives an issue back (§5.8) | `‹r›: working → ‹r›: to do` by an agent, only with a reason that `set-status` posts and an open issue or PR in `Depends on:`, so the engine doesn't claim it again at once. Any other unfinished run counts against the limit | Remove the rule from `catalog/transitions.yml` |
+| 16 | Who may set `on hold` (§5.8) | The owner, or an agent from its own `working` status with a reason, when the owner said to wait. The status keeps its name: a rename to `owner: to do` was built and dropped, because the owner has no other state and the name needed special cases | Remove the agent rule from `catalog/transitions.yml` |
+| 17 | Where comment headers are defined (§5.6, §5.8) | Every kind, who posts it and what for, is data in `catalog/comments.yml`, in one format, `**[<header>] <kind>:**`. Each agent gets its own kinds, its stage and its allowed status moves in a generated `team.yml`, which wins over add-ons like the base role and `WORKFLOW.md`, and a test holds the docs and the engine to the list | List the kinds in `WORKFLOW.md` and drop `team.yml` from `engine instructions` and `_agent.yml`'s prompt |
+| 18 | Small changes at a gated stage | No `gate: <stage> minor` label: every gated stage waits for the owner's sign-off, however small the change. The engine never checked who added `minor`, so any agent could skip a gate with it | Restore the label in `catalog/labels.yml` and `gate-state.ts`, accepted only from the owner or only at design |
+| 19 | Where an agent files a new issue | Always in `pm: to do`, so triage routes it. Only the owner files straight into a later stage, because an agent's issue counts as the owner's and would otherwise skip triage and planning | Give `agent` back the `none → ‹any›: to do` and `‹any›: backlog` rules in `catalog/transitions.yml` |
+| 20 | Which moves an agent may make (§5.8) | Only moves from its own role's statuses, or from no status: `set-status` checks the role `_agent.yml` passes in `AGENT_TEAM_ROLE`, not just the actor | Drop the check in `src/commands/set-status.ts` and the env line in `_agent.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

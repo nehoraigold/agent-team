@@ -16,14 +16,10 @@ Any GitHub repo the owner runs gets a team of agents that plans, builds and revi
 
 In order. The PM keeps this list current.
 
-1. #6 Run agent-team's own team on agent-team
-2. #17 Add a local /release-new-version skill for the owner
-3. #10 Add a security engineer who reviews every PR
-4. #8 Require security and owner review for PRs that change guardrail files
-5. #2 Let one Needs human comment ask several owner decisions
-6. #3 Triage an issue that's already a spec without rewriting it
-7. #4 Give the developer a way to change dependencies in the templates and the backend example
-8. #5 Check the toolchain version and action pins in the architect's weekly sweep
+1. #17 Add a local /release-new-version skill for the owner
+2. #10 Add a security engineer who reviews every PR
+3. #4 Give the developer a way to change dependencies in the templates and the backend example
+4. #5 Check the toolchain version and action pins in the architect's weekly sweep
 
 ## Calling repos
 
