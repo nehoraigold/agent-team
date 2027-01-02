@@ -204,7 +204,7 @@ The numbers are in agent-team's `catalog/limits.yml`, and the automation enforce
 - **The next issue:** each pipeline run takes at most one issue per stage. When a run finishes and its stage has another ready issue, or when an issue closes that another one waited only for, the pipeline runs again at once. A failed run never starts it this way, or a usage limit would cause a loop.
 - **Failed PR runs** (reviews, feedback, conflict fixes) are re-run by the sweep, up to the limit.
 - **A PR that closes without merging:** the automation moves its issue to `pm: asking owner` and asks the owner what next, unless another open PR is for the same issue. The PM routes the answer.
-- **Conflicts:** the automation starts a conflict fix for each agent PR that conflicts with the default branch, at most once per version of it.
+- **Conflicts:** the automation starts a conflict fix for each agent PR that conflicts with the default branch, at most once per version of it. If the PR still conflicts once that fix has ended and won't be re-run, the sweep asks the owner on the PR, also at most once per version. A reply sends the builder back to it.
 
 **Leaving the normal path, and coming back:**
 
