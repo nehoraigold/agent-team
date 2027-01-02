@@ -181,6 +181,14 @@ design:
   paths: ["lib/ui/", "lib/screens/", "lib/components/", "test/**/goldens/"]
 ```
 
+**Path patterns,** in both `design.paths` and `protected-paths`, match the start of a path from the repo's root, so `lib/ui/` covers everything under it:
+
+| In a pattern | Matches |
+|---|---|
+| `*` | Any characters within one folder's or file's name |
+| `**/` at the start or after a `/` | Any number of folders, including none: `**/*.sql` matches `schema.sql` and `db/schema.sql` |
+| Any other `**`, such as in `docs/**` | Any characters, across folders |
+
 ### 5.4 Catalog (agent-team): roles and stages
 
 Roles and stages are data. Each public workflow builds its jobs from the catalog plus the config, so adding a stage changes no workflow. The files themselves are the reference, each commented at the top:
@@ -481,5 +489,6 @@ Each decision, what was chosen, and how to reverse it.
 | 22 | Whether to narrow the base tools per subcommand (§7) | No: agents can run any code through files they write and the repo's own commands, so narrowing `gh` and `git` would stall runs without containing anyone. §7 says what does contain an agent | List `gh` and `git` subcommands in `catalog/tools.yml` |
 | 23 | Where the checks after an agent run (§7, #80) | In the same job, from a copy of agent-team made after the agent ended. A job of its own would also rule out code the agent left running, but adds a machine start to every run, and a reviewer that misbehaves could just say it approves | Move the steps after the agent in `_agent.yml` to their own job |
 | 24 | How agents turn on auto-merge (§7, #20) | Only with `bin/enable-auto-merge`, which refuses where the base branch doesn't require an approval and the review check. Agent PRs had merged seconds after opening, before CI or any review. Denying `gh pr merge` as well was declined (#27): only the ruleset can really stop a merge | Remove the command and its line in `catalog/tools.yml`, and put `gh pr merge --auto --squash` back in the roles and `WORKFLOW.md` |
+| 25 | What `**/` matches in path patterns (§5.3, #79) | Any number of folders, including none, as in most glob tools. The old rule needed at least one, which left a file at the repo's root unprotected without saying so | Change `matchesPattern` in `src/engine/paths.ts` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.
