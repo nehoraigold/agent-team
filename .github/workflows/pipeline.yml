@@ -103,6 +103,21 @@ jobs:
         Address the review feedback on PR #${{ fromJSON(needs.team.outputs.plan).feedback_pr }},
         which is labeled "review: changes requested".
 
+  # A builder that pushed nothing, such as after fixing only the description, starts no review of its own. The command
+  # does nothing if it did push.
+  rerun-reviews:
+    needs: [team, feedback]
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: rerun-reviews
+      args: '["${{ fromJSON(needs.team.outputs.plan).feedback_pr }}"]'
+
   # The default branch can move while an agent works, so its PR can conflict from the start.
   find-conflicts:
     needs: [team, stage, feedback]

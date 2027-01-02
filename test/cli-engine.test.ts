@@ -270,6 +270,32 @@ describe("engine PR steps", () => {
     assert.equal((await require("12", "skipped")).code, 0);
   });
 
+  it("rerun-reviews runs the waiting reviewers again only if the builder pushed nothing and settled it (#92)", async () => {
+    const after = async (headSha: string, labels: string[] = []) => {
+      const github = new FakeGitHub().addPr({ number: 9, headSha: "new", labels });
+      github.workflowRuns.push({
+        workflow: "agent-review.yml",
+        id: 50,
+        title: "Agent review",
+        event: "pull_request",
+        headBranch: "claude/9-work",
+        headSha,
+        fromFork: false,
+        status: "completed",
+        conclusion: "failure",
+        attempt: 1,
+        createdAt: new Date().toISOString(),
+      });
+      assert.equal((await runEngine(["rerun-reviews", "9"], { github })).code, 0);
+      return github.reruns;
+    };
+    assert.deepEqual(await after("new"), [50]);
+    assert.deepEqual(await after("old"), []);
+    assert.deepEqual(await after("new", ["review: changes requested"]), []);
+    const closed = await runEngine(["rerun-reviews", "9"]);
+    assert.deepEqual(closed.io.lines, ["PR #9 isn't open, so nobody reviews it again."]);
+  });
+
   it("review-rounds outputs whether the builder may go again", async () => {
     const github = new FakeGitHub().addPr({ number: 9 });
     assert.equal((await runEngine(["review-rounds", "9", "false"], { github })).io.outputs.allowed, "true");

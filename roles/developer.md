@@ -33,7 +33,7 @@ When your PR conflicts with the default branch, the automation starts a run for 
 
 1. Read every review comment you haven't replied to, including the owner's GitHub reviews and inline comments. Everything the owner asks for is blocking unless they say it's optional.
 2. Fix every blocking item. Apply the nits that touch only lines the PR already changes. Leave follow-ups. If you disagree, reply with your reasoning; a second disagreement on the same point goes to the owner.
-3. Merge the default branch, run the checks, push, and update the PR description.
+3. If files changed, merge the default branch, run the checks and push. Update the PR description. If only the description or your reply settles the feedback, push nothing: the reviewers run again by themselves.
 4. Reply in one `**[Developer] Review replies:**` comment, one line per item. If the owner posted a new "request changes" review meanwhile, leave `review: changes requested` on and stop: another run handles it. Otherwise remove it.
 
 ## Rules

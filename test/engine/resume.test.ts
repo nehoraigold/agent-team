@@ -207,6 +207,18 @@ describe("Resume on a PR", () => {
     );
   });
 
+  it("says so when the review run is too old for GitHub to re-run (#60)", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, labels: ["review: asking owner"] });
+    github.workflowRuns.push(reviewRun({ createdAt: "2025-12-31T23:59:59Z" }));
+    const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true });
+    assert.deepEqual(github.reruns, []);
+    assert.equal(
+      lines[1],
+      "PR #9: the reviewers run again with its next commit (run 50 is from 2025-12-31T23:59:59Z, " +
+        "and GitHub re-runs nothing older than 30 days).",
+    );
+  });
+
   const requested = ["review: changes requested"];
   const moot: [string, WorkflowRun & { workflow: string }, string[], string][] = [
     ["a newer commit", reviewRun({ headSha: "old" }), [], "the PR has newer commits"],

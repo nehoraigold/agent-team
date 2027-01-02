@@ -19,9 +19,12 @@ export class GhActions implements Actions {
     return ghSend(this.gh, "POST", path, { ref: this.defaultBranch, inputs });
   }
 
-  async runs(workflow: string, event: string, since: string): Promise<readonly WorkflowRun[]> {
-    const query = `event=${event}&created=${encodeURIComponent(`>=${since}`)}&per_page=100`;
-    return (await ghLines(this.gh, `${REPO}/actions/workflows/${workflow}/runs?${query}`, RUN_FIELDS)).map(toRun);
+  runs(workflow: string, event: string, since: string): Promise<readonly WorkflowRun[]> {
+    return this.list(workflow, `event=${event}&created=${encodeURIComponent(`>=${since}`)}`);
+  }
+
+  runsFor(workflow: string, branch: string): Promise<readonly WorkflowRun[]> {
+    return this.list(workflow, `branch=${encodeURIComponent(branch)}`);
   }
 
   rerunFailed(run: number): Promise<void> {
@@ -30,6 +33,11 @@ export class GhActions implements Actions {
 
   async lastCommitAt(branch: string): Promise<string> {
     return (await ghJson(this.gh, `${REPO}/commits/${encodeURIComponent(branch)}`)).commit.committer.date;
+  }
+
+  private async list(workflow: string, query: string): Promise<readonly WorkflowRun[]> {
+    const path = `${REPO}/actions/workflows/${workflow}/runs?${query}&per_page=100`;
+    return (await ghLines(this.gh, path, RUN_FIELDS)).map(toRun);
   }
 }
 
