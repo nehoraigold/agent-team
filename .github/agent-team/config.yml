@@ -40,6 +40,9 @@ protected-paths:
   - src/config/load-config.ts
   - src/config/config-sources.ts # reads the config from the default branch
   - src/engine/instructions.ts # reads roles and WORKFLOW.md from the pinned commit
+  - src/cli/io.ts # the default branch the trusted loaders read
+  - src/cli/context.ts # the owner's login
+  - src/cli/commands/issue-stage.ts # wires the trusted loader and the gates into a claim
   - src/team/team.ts # holds .github/ and .claude/ as always protected
   # Status changes
   - bin/
@@ -59,6 +62,9 @@ protected-paths:
   - src/engine/claim.ts # calls the gate blocker and intake
   - src/cli/commands/resume.ts # passes the comment author
   - src/protocol/protocol.ts # which comments can be an owner's answer
+  - src/engine/status-sweep.ts # calls intake for an issue with no status
+  - src/github/gh-timeline.ts # who added a sign-off label
+  - src/github/gh-issues.ts # who filed an issue
   # Protected paths, tools and the review check
   - src/engine/paths.ts
   - src/engine/protected-paths.ts
