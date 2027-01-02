@@ -242,7 +242,7 @@ The protocol is what the team leaves in GitHub, and what tools on either side ma
 
 #### Labels
 
-Every label belongs to one group and reads as plain English: `<group>: <value>`, with a colon and a space. **What the issue is** (type, priority, area) is separate from **where it is now** (status). Each group has its own color family, so the list is easy to scan.
+Every label belongs to one group and reads as plain English: `<group>: <value>`, with a colon and a space. **What the issue is** (type, priority, area) is separate from **where it is now** (status). Each group has its own color family, except that each type has its own color, so the list is easy to scan and an issue's type shows at a glance.
 
 | Group | Labels | On | How many | Set by |
 |---|---|---|---|---|
@@ -254,8 +254,6 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the builder and the engine (`review: asking owner`); the owner (`review: skip`, which counts only from the owner) |
 
 **Status** reads `<role>: <state>`: the role that holds the issue, by its catalog `handle`, and what that role is doing. Each stage belongs to one role, and no role owns two, so a status never has two meanings. Two statuses name no role: `on hold` and `in review`. What each state means, and who may set it, is the agent protocol in `WORKFLOW.md` ("Where an issue is"); every allowed move is catalog data (below).
-
-Each type has its own color, so the issue list shows an issue's type at a glance. The other groups have one color family each.
 
 Gate labels name what the owner approved, not who asked: `gate: design signed off` means the design is approved.
 

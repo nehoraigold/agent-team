@@ -68,7 +68,7 @@ export interface LabelStyles {
   readonly statuses: Readonly<Record<string, LabelStyle>>;
   readonly fixedStatuses: Readonly<Record<string, LabelStyle>>;
   readonly priorities: Readonly<Record<string, LabelStyle>>;
-  readonly types: Readonly<Record<string, LabelStyle>>;
+  readonly types: { readonly values: Readonly<Record<string, LabelStyle>> };
   readonly areas: ValueGroup;
   readonly gates: ValueGroup;
   readonly reviews: ValueGroup & { readonly approved: string };

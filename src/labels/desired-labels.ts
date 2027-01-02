@@ -11,8 +11,8 @@ export class LabelError extends Error {}
 
 /** Every label a team's protocol needs (CONTRACT.md §5.8), generated from the catalog and the repo's config. */
 export function desiredLabels(team: Team): readonly Label[] {
-  const labels = [...statusLabels(team), ...priorityLabels(team), ...groupLabels(team), ...gateLabels(team)];
-  return [...labels, ...reviewLabels(team)].map(checked);
+  const groups = [statusLabels, priorityLabels, typeLabels, areaLabels, gateLabels, reviewLabels];
+  return groups.flatMap((labelsOf) => labelsOf(team)).map(checked);
 }
 
 function statusLabels(team: Team): Label[] {
@@ -29,10 +29,13 @@ function priorityLabels(team: Team): Label[] {
   return Object.entries(team.catalog.labels.priorities).map(([name, labelStyle]) => styled(name, labelStyle, {}));
 }
 
-function groupLabels(team: Team): Label[] {
-  const { types, areas } = team.catalog.labels;
-  const byType = Object.entries(types).map(([name, labelStyle]) => styled(`type: ${name}`, labelStyle, {}));
-  return [...byType, ...valueLabels("area", areas, {})];
+function typeLabels(team: Team): Label[] {
+  const types = team.catalog.labels.types.values;
+  return Object.entries(types).map(([name, labelStyle]) => styled(`type: ${name}`, labelStyle, {}));
+}
+
+function areaLabels(team: Team): Label[] {
+  return valueLabels("area", team.catalog.labels.areas, {});
 }
 
 function gateLabels(team: Team): Label[] {

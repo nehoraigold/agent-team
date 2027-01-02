@@ -21,12 +21,13 @@ priorities:
   P3: { color: fee2e2, description: "Nice to have" }
 
 types:
-  feature: { color: 22c55e, description: New behavior }
-  bug: { color: 9333ea, description: Something isn't working }
-  tech debt: { color: b45309, description: Code quality or architecture improvement }
-  ux: { color: ec4899, description: Visual or UX change with no new behavior }
-  docs: { color: 2563eb, description: Documentation only }
-  idea: { color: 9ca3af, description: Rough idea from the owner; the PM specs or declines it }
+  values:
+    feature: { color: 22c55e, description: New behavior }
+    bug: { color: 9333ea, description: Something isn't working }
+    tech debt: { color: b45309, description: Code quality or architecture improvement }
+    ux: { color: ec4899, description: Visual or UX change with no new behavior }
+    docs: { color: 2563eb, description: Documentation only }
+    idea: { color: 9ca3af, description: Rough idea from the owner; the PM specs or declines it }
 
 areas:
   color: 5eead4

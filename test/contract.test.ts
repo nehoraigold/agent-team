@@ -147,7 +147,7 @@ describe("the /open-issue skill", () => {
     const labels = parse(await read(LABELS));
     const template = /^## Stage: triage[^]*?^```\n([^]*?)^```/m.exec(await read(TRIAGE_ROLE))![1]!;
     const sections = [...template.matchAll(/^## (.+)$/gm)].map((match) => match[1]!);
-    const types = Object.keys(labels.types).map((key) => `type: ${key}`);
+    const types = Object.keys(labels.types.values).map((key) => `type: ${key}`);
     const priorities = Object.keys(labels.priorities);
     for (const names of [sections, types, priorities]) assert.ok(names.length > 0);
     const copied = [...sections, ...types, ...priorities].filter((name) => new RegExp(`\\b${name}\\b`).test(skill));
