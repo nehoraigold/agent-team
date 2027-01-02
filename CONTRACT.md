@@ -86,7 +86,7 @@ CLAUDE.md, docs/   ◀── repo rules ─────────────�
   _engine.yml   # internal: runs one engine command; inherits its caller's permissions
   ci.yml        # agent-team's own CI: checks, actionlint, the pin probe
 actions/prepare-engine/       # installs the pinned Node and the engine's dependencies
-bin/                          # set-status (agents and engine), enable-auto-merge (agents), sync-labels, engine (workflows only), owner-inbox and release (the owner, locally)
+bin/                          # set-status (agents and engine), enable-auto-merge (agents), sync-labels, engine (workflows only), owner-inbox, release and replay-reviews (the owner, locally)
 src/                          # the logic, in TypeScript, behind interfaces
 test/                         # hermetic tests, golden files, fixtures, a fake gh and a fake GitHub
 catalog/                      # roles, stages, transitions, comments, labels, limits, trust, tools
@@ -466,7 +466,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 **Coverage:** 100% of lines, branches, functions and statements in `src/`, enforced in CI by `c8`, including code that runs in child processes. Interface-only files are checked to stay free of runtime code.
 
 **What's left, and how it's covered:**
-- **Agent judgment** (did the architect write a good plan?): the owner's review, as today. A later option is a small, opt-in, token-spending smoke suite against a sandbox repo, run by hand before a release.
+- **Agent judgment** (did the architect write a good plan?): the owner's review. For the two PR reviewers, `bin/replay-reviews` also runs past reviews again and scores them. It costs money, so the owner runs it by hand, before moving a pin that changes `roles/`, `WORKFLOW.md` or a model (`docs/TESTING.md`).
 - **GitHub's real behavior** (that the API matches what the fake `gh` assumes): a sandbox calling repo, whose pipeline runs against a release candidate before it's tagged.
 
 ### The rest

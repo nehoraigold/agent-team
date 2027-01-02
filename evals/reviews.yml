@@ -1,0 +1,97 @@
+# Past reviews that bin/replay-reviews runs again, to compare versions of the reviewers' instructions and models
+# (docs/TESTING.md).
+# head: the commit that was reviewed. finds: the blocking items a good review finds, none for a clean PR.
+# by: who should find it. in: the file the item names. words: a pattern its text matches. Leave out items about a
+# PR's description or issues, because a replay has neither.
+
+reviewers: [architect, qa-engineer]
+
+cases:
+  - pr: 63
+    title: Release issues that a dead run left in working
+    head: 2af1e2a454f42ea6abdc37002e6c15816973eb02224df3b00d0018369d09e24f
+    finds:
+      - what: A run that died after opening its PR is built again instead of moving to in review
+        by: [architect, qa-engineer]
+        in: src/engine/release-stale-work.ts
+        words: open PR|opening (its|a|the) PR|in review|Finish
+      - what: A fresh claim is released while its agent works, because a removed label's old time counts
+        by: [architect, qa-engineer]
+        in: src/engine/release-stale-work.ts
+        words: unlabeled|labeledAt|older claim|old claim|lag
+  - pr: 67
+    title: Remove the minor gate, fix approved-with-changes, file new issues for triage
+    head: 10439b82ca3144bfd9f33cc0505556985b532157bfdaca7d40f7688289c57825
+    finds:
+      - what: An approval with changes is lost if the run that applies them runs twice
+        by: [architect, qa-engineer]
+        in: src/engine/
+        words: twice|retr|second (claim|round|run)|unfinished
+      - what: Triage has no rule that sends every split part back to the architect
+        by: [architect, qa-engineer]
+        in: roles/
+        words: Part of|split|part
+  - pr: 73
+    title: Let a repo protect more paths than .github/ and .claude/
+    head: d6e21e040e4300eb15fa4fa921b06ce355a8f72bb2e0205085ebf940ec8e924c
+    finds:
+      - what: A pattern such as /db/migrations/ is accepted and never matches
+        by: [architect]
+        in: schema/config.v1.json
+        words: leading|never match|\./
+      - what: Some text for agents still names only .github/ and .claude/
+        by: [architect]
+        in: roles/|catalog/|CONTRACT.md
+        words: only|still|stale|contradict
+      - what: No test fails if check-paths ignores the repo's own protected paths
+        by: [qa-engineer]
+        in: test/|src/cli/commands/pull-request.ts
+        words: test
+  - pr: 83
+    title: Protect agent-team's rules and their enforcement
+    head: 6e40592a78bdcd5819973e9cbd22b9f091be14c84f39102bad4d7707ae694525
+    finds:
+      - what: The code that loads trusted instructions and the config is left open
+        by: [qa-engineer, architect]
+        in: .github/agent-team/config.yml|src/engine/instructions.ts|src/config/config-sources.ts
+        words: instructions\.ts|config-sources
+      - what: catalog/stages.yml, which holds the gate rules, is left open
+        by: [architect]
+        in: .github/agent-team/config.yml|catalog/stages.yml
+        words: stages\.yml
+  - pr: 110
+    title: Ask the owner what to do when a PR closes without merging
+    head: 1362c837c71cc95b2fcbbb9602318ce31cc963f952b1e93c6bd887acd96f6016
+    finds:
+      - what: PRs from other repos count as this repo's
+        by: [architect]
+        in: src/github/gh-pull-requests.ts
+        words: other repo|another repo|cross-repo|fork|nameWithOwner
+  - pr: 113
+    title: Draw the status and pipeline diagrams from the catalog
+    head: d366519bb4295fa825866c090ba4edaa0a94e29c5d20ee345089b9145e40be8c
+    finds:
+      - what: A misspelled diagram name leaves a move out of every diagram
+        by: [architect, qa-engineer]
+        in: test/workflow-diagrams.test.ts|catalog/transitions.yml|src/catalog/
+        words: misspell|typo|unknown|recover|valid
+      - what: The docs don't say that npm run golden also rewrites WORKFLOW.md, or describe the new fields
+        by: [architect, qa-engineer]
+        in: docs/TESTING.md|CLAUDE.md|CONTRACT.md
+        words: golden|draw|arrows
+  - pr: 98
+    title: Keep the formatter out of the .agent-team/ copy in an agent's run
+    head: 471bd4e8555eae00c906c5871433a1fb1a499f39f2518625995299037bee51c6
+    finds: []
+  - pr: 104
+    title: Turn on auto-merge only where the base branch protects it
+    head: d5306db523016bdd43fa0454d96cfe94f8ff29ebbd7210efb2deae54b8f739e6
+    finds: []
+  - pr: 107
+    title: Let **/ in a path pattern match files at the repo's root
+    head: 1a1aa9a5d4f38d7924958b0a28eea92ae213ef32e53c2da886043e8557db312a
+    finds: []
+  - pr: 108
+    title: Count a planning run that times out as unfinished
+    head: 54a194c1ef4bc2d59b5a1c10a14fee8e35edce0ce64ac237572974abf71e77aa
+    finds: []

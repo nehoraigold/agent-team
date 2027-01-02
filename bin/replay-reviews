@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Runs src/cli/replay-reviews.ts with the Node that agent-team pins. For the owner, by hand: it costs money. See
+# docs/TESTING.md.
+exec "${AGENT_TEAM_NODE:-node}" "${BASH_SOURCE[0]%/*}/../src/cli/replay-reviews.ts" "$@"

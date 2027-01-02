@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+// Stands in for claude: records how it was called and what its folder held, and prints $FAKE_CLAUDE_RESULT.
+import { appendFileSync, readdirSync } from "node:fs";
+const { FAKE_CLAUDE_LOG, FAKE_CLAUDE_RESULT = "", FAKE_CLAUDE_EXIT = "0", GH_TOKEN, GITHUB_TOKEN } = process.env;
+const call = {
+  args: process.argv.slice(2),
+  files: readdirSync(".").sort(),
+  repo: readdirSync("repo").sort(),
+  tokens: [GH_TOKEN, GITHUB_TOKEN],
+};
+appendFileSync(FAKE_CLAUDE_LOG, JSON.stringify(call) + "\n");
+process.stdout.write(FAKE_CLAUDE_RESULT);
+if (FAKE_CLAUDE_EXIT !== "0") console.error("no credit");
+process.exit(Number(FAKE_CLAUDE_EXIT));
