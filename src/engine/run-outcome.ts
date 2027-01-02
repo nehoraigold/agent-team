@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readExecution, resultOf } from "./execution-file.ts";
 
 /** How the agent step ended: its outcome, and the result message claude-code-action wrote, if any. */
 export interface RunOutcome {
@@ -48,31 +48,14 @@ function failureReason({ subtype, isError }: NonNullable<RunOutcome["result"]>):
 
 /** Reads how the agent step ended from its outputs and the execution file claude-code-action wrote, if any. */
 export async function readRunOutcome(step: AgentStep): Promise<RunOutcome> {
-  const messages = await readMessages(step.executionFile);
+  const messages = await readExecution(step.executionFile);
+  const result = resultOf(messages);
   return {
     step: stepOutcome(step.outcome),
     // A timeout writes no execution file, but the action still sets its conclusion. A setup failure leaves neither.
     started: Boolean(step.conclusion) || messages.length > 0,
-    result: lastResult(messages),
+    result: result && { subtype: String(result.subtype), isError: result.is_error === true },
   };
-}
-
-type Message = { readonly type?: string; readonly subtype?: string; readonly is_error?: boolean } | null;
-
-/** The execution file's messages: none if it's missing, unreadable or not a list. */
-async function readMessages(path: string | undefined): Promise<readonly Message[]> {
-  if (!path) return [];
-  try {
-    const messages: unknown = JSON.parse(await readFile(path, "utf8"));
-    return Array.isArray(messages) ? messages : [];
-  } catch {
-    return [];
-  }
-}
-
-function lastResult(messages: readonly Message[]): RunOutcome["result"] {
-  const result = messages.findLast((message) => message?.type === "result");
-  return result ? { subtype: String(result.subtype), isError: result.is_error === true } : undefined;
 }
 
 const STEPS: readonly string[] = ["success", "failure", "cancelled", "skipped"];

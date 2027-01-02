@@ -2,7 +2,9 @@ import { Claim } from "../../engine/claim.ts";
 import { Finish } from "../../engine/finish.ts";
 import { Gates } from "../../engine/gates.ts";
 import { LoadInstructions } from "../../engine/instructions.ts";
-import { readRunOutcome } from "../../engine/run-outcome.ts";
+import { readExecution } from "../../engine/execution-file.ts";
+import { readRunOutcome, stepOutcome } from "../../engine/run-outcome.ts";
+import { runSummary } from "../../engine/run-summary.ts";
 import { StageQueue } from "../../engine/stage-queue.ts";
 import { DefaultBranchFiles } from "../../config/config-sources.ts";
 import { ENTRY_POINTS } from "../../protocol/protocol.ts";
@@ -55,4 +57,12 @@ export const instructions: Command = async (args, io) => {
   const loader = new LoadInstructions(ROOT, new DefaultBranchFiles(defaultBranch(io.env), io.cwd), team);
   const written = await loader.run(team.role(roleId!), folder!);
   io.out(`Trusted instructions: ${written.join(", ")}.`);
+};
+
+/** engine summarize-run <role>: records what the agent's run did in the job's summary. Never fails the job. */
+export const summarizeRun: Command = async (args, io) => {
+  const [role] = expectArgs(args, ["role"], "summarize-run");
+  const messages = await readExecution(io.env.EXECUTION_FILE);
+  const { MODEL: model = "", TEAM_SHA: pin = "", AGENT_OUTCOME: outcome } = io.env;
+  io.summary(runSummary({ role: role!, model, pin, step: stepOutcome(outcome) }, messages));
 };

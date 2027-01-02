@@ -34,6 +34,7 @@ describe("processIo", () => {
     io.out("o");
     io.err("e");
     io.output("k", "v");
+    io.summary("s");
     await io.wait(1);
     assert.ok(io.now() instanceof Date);
     assert.equal(io.cwd, process.cwd());
