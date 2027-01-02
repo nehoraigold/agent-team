@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { FakeGitHub } from "./support/fake-github.ts";
 import { OWNER } from "./support/engine.ts";
 import { runEngine } from "./support/engine-cli.ts";
-import { repoWithTamperedCheckout } from "./support/git-repo.ts";
+import { repoBeingSetUp, repoWithTamperedCheckout } from "./support/git-repo.ts";
 import { mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,6 +65,35 @@ describe("engine plan", () => {
   it("plans nothing, without any config, for none", async () => {
     const { io } = await runEngine(["plan", "none"], { env: { AGENT_TEAM_CONFIG: "/missing.yml" } });
     assert.equal(io.outputs.plan, "{}");
+  });
+
+  it("plans engine commands for a workflow that runs no agent", async () => {
+    assert.equal((await runEngine(["plan", "commands"])).io.outputs.plan, '{"commands":true}');
+  });
+
+  it("AC-1, AC-3: plans nothing while the default branch has no config, whatever the checkout has (#12)", async () => {
+    const cwd = await repoBeingSetUp();
+    const env = { AGENT_TEAM_CONFIG: "" };
+    for (const kind of ["pipeline", "review", "routine", "fix-conflicts", "commands"]) {
+      const { code, io } = await runEngine(["plan", kind], { cwd, env });
+      assert.deepEqual([code, io.outputs.plan, io.errors], [0, "{}", []]);
+      assert.equal(
+        io.lines[0],
+        "not set up yet: no .github/agent-team/config.yml on origin/main, so there's nothing to plan",
+      );
+    }
+  });
+
+  it("AC-2: still fails on an invalid config, any other failed read, and every other command (#12)", async () => {
+    const env = { AGENT_TEAM_CONFIG: "" };
+    const invalid = await runEngine(["plan", "commands"], { cwd: await repoWithTamperedCheckout("version: 9\n"), env });
+    assert.deepEqual([invalid.code, invalid.io.outputs.plan], [1, undefined]);
+    assert.match(invalid.io.errors[0]!, /version/);
+    const noRepo = await runEngine(["plan", "commands"], { cwd: tmpdir(), env });
+    assert.deepEqual([noRepo.code, noRepo.io.outputs.plan], [1, undefined]);
+    const github = new FakeGitHub().addPr({ number: 9 });
+    const check = await runEngine(["check-paths", "developer", "9"], { github, cwd: await repoBeingSetUp(), env });
+    assert.deepEqual([check.code, check.io.errors], [1, ["origin/main has no .github/agent-team/config.yml."]]);
   });
 
   it("refuses an unknown plan, and a missing environment variable", async () => {

@@ -34,6 +34,7 @@ jobs:
 
   routine:
     needs: team
+    if: fromJSON(needs.team.outputs.plan).role != null
     uses: ./.github/workflows/_agent.yml
     permissions:
       contents: read

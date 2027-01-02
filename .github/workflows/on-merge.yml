@@ -20,10 +20,11 @@ jobs:
       id-token: write
       pull-requests: read
     with:
-      plan: none
+      plan: commands
 
   run-pipeline:
     needs: team
+    if: fromJSON(needs.team.outputs.plan).commands
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read
@@ -35,7 +36,7 @@ jobs:
 
   find-conflicts:
     needs: team
-    if: github.event.pull_request.merged
+    if: fromJSON(needs.team.outputs.plan).commands && github.event.pull_request.merged
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read

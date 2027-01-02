@@ -7,7 +7,7 @@ on:
   workflow_call:
     inputs:
       plan:
-        description: "pipeline, review, routine, fix-conflicts, or none (only the pin)"
+        description: "pipeline, review, routine, fix-conflicts, commands (only engine commands), or none (only the pin)"
         type: string
         required: true
       role:
