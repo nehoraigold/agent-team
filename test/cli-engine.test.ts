@@ -258,6 +258,12 @@ describe("engine housekeeping", () => {
     assert.match(io.lines[0]!, /^Created \d+, updated 0, unchanged 0\./);
   });
 
+  it("in a sweep, runs the pipeline when only a closed dependency made an issue ready (#101)", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["qa: backlog"] });
+    await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual([github.labelsOf(2), github.dispatched.length], [["qa: to do"], 1]);
+  });
+
   it("fixes only a new issue's status", async () => {
     const github = new FakeGitHub()
       .addIssue({ number: 1 })
