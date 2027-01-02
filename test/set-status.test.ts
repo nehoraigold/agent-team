@@ -157,4 +157,28 @@ describe("SetStatus", () => {
       assert.deepEqual(labels.replaced, []);
     });
   });
+
+  describe("with the calling agent's role", () => {
+    it("lets the agent move its own role's issue, and file a new one", async () => {
+      const { labels, command } = await setup({ 7: ["architect: working"] });
+      await command.run(7, "qa: to do", "agent", undefined, "architect");
+      await command.run(8, "pm: to do", "agent", undefined, "architect");
+      assert.deepEqual([labels.issues.get(7), labels.issues.get(8)], [["qa: to do"], ["pm: to do"]]);
+    });
+
+    it("refuses a move from another role's status, even one the rules allow", async () => {
+      const { labels, command } = await setup({ 7: ["pm: working"] });
+      await assert.rejects(
+        command.run(7, "developer: to do", "agent", undefined, "architect"),
+        new SetStatusError('#7: the architect may move only its own issues, not one in "pm: working".'),
+      );
+      assert.deepEqual(labels.replaced, []);
+    });
+
+    it("leaves the engine and the owner unchecked", async () => {
+      const { labels, command } = await setup({ 7: ["qa: to do"] });
+      await command.run(7, "qa: working", "engine", undefined, "architect");
+      assert.deepEqual(labels.issues.get(7), ["qa: working"]);
+    });
+  });
 });

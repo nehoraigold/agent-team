@@ -115,6 +115,12 @@ describe("agent-team's engine workflows", () => {
     }
   });
 
+  it("tell the agent's set-status which role it is, as the role this job runs", () => {
+    const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
+    const step = agent.find((candidate) => candidate.uses?.startsWith("anthropics/claude-code-action@"))!;
+    assert.deepEqual(step.env, { AGENT_TEAM_ROLE: "${{ inputs.role }}" });
+  });
+
   it("re-check out agent-team after the agent, before any check runs", () => {
     const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
     const at = agent.findIndex((step) => step.uses?.startsWith("anthropics/claude-code-action@"));
