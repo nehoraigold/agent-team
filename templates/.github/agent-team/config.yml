@@ -21,3 +21,5 @@ ci:
 tools: # added to every agent's tools; no shell, no network tool, no bare interpreter
   - "Bash(npm ci)"
   - "Bash(npm run check)"
+  # Include the command that changes dependencies, or the developer can't add one or regenerate the lockfile:
+  # - "Bash(npm install:*)"

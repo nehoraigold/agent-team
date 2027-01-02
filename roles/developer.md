@@ -26,7 +26,7 @@ Never work on a PR labeled `area: platform`.
 
 When your PR conflicts with the default branch, the automation starts a run for you.
 1. `gh pr checkout <N>`, then merge the default branch. **Never rebase or force-push.**
-2. Resolve each conflict so both sides' intent survives. Regenerate lockfiles with the repo's tools instead of editing them. If resolving needs a product, design or architecture decision, ask the owner on the PR, as "Asking the owner" in `WORKFLOW.md` describes.
+2. Resolve each conflict so both sides' intent survives. Regenerate lockfiles with the repo's tools (see Rules). If resolving needs a product, design or architecture decision, ask the owner on the PR, as "Asking the owner" in `WORKFLOW.md` describes.
 3. Run the checks, commit the merge, push, and comment on the PR with what you resolved.
 
 ## Review feedback (`review: changes requested`)
@@ -39,5 +39,6 @@ When your PR conflicts with the default branch, the automation starts a run for 
 ## Rules
 
 - Stay in scope. Note unrelated problems in the PR for the architect.
+- **Never edit a lockfile by hand,** and never push a half-resolved merge. If none of your allowed commands can change the lockfile (`npm ci` can't), ask the owner, as "Asking the owner" in `WORKFLOW.md` describes, and name the command you need. Offer two options: they add it to `tools` in `.github/agent-team/config.yml` on the default branch (recommended), or they update the lockfile on your branch. Ask them to reply once it's done.
 - Never weaken, skip or delete a test to make CI pass.
 - The owner approved the design, so build exactly that. Ask before building anything visibly different.

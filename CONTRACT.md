@@ -172,6 +172,8 @@ protected-paths:                 # optional: paths agents never change, on top o
   - "db/migrations/"             # from the repo's root, with no leading / or ./
 ```
 
+If the developer should add dependencies or regenerate the lockfile, `tools` must include the command that does it, such as `Bash(npm install:*)`, because `npm ci` does neither. That command can run package code: `ignore-scripts=true` in `.npmrc` is only a default, which a flag overrides.
+
 `design: true` needs `design.paths`, the paths whose changes call the designer to review, because the UI layout is the repo's own:
 
 ```yaml
