@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { Actor } from "../../src/catalog/catalog.ts";
+import type { Actor } from "../../src/catalog/actors.ts";
 import { teamYaml } from "../../src/engine/team-facts.ts";
 import { transitionSpace } from "../../src/status/transition-space.ts";
 import { assertGolden } from "../support/golden.ts";
@@ -28,14 +28,20 @@ describe("set-status commands in role files and skills", async () => {
     [".claude/skills/platform/SKILL.md", "platform", "platform"],
   ];
 
+  let found = 0;
   for (const [path, handle, actor] of files)
-    it(`in ${path} are moves the ${actor} may make from a "${handle}:" status`, async () => {
+    it(`in ${path} are moves the ${actor} may make from a "${handle}:" status, with --reason where it's needed`, async () => {
       const text = await readFile(join(ROOT, path), "utf8");
-      for (const [, target] of text.matchAll(/set-status <N> "([^"<]+)"/g)) {
-        const possible = moves.some(
+      for (const [command, target, reason] of text.matchAll(/set-status <N> "([^"<]+)"( --reason)?/g)) {
+        found++;
+        const possible = moves.filter(
           (move) => move.actor === actor && move.to === target && move.from.startsWith(`${handle}: `),
         );
-        assert.ok(possible, `${path}: no rule lets the ${actor} move a "${handle}:" issue to "${target}"`);
+        assert.ok(possible.length > 0, `${path}: no rule lets the ${actor} move a "${handle}:" issue to "${target}"`);
+        const needsReason = possible.every((move) => move.requires.includes("reason"));
+        assert.ok(!needsReason || reason, `${path}: ${command} needs --reason`);
       }
     });
+
+  it("find the commands they check", () => assert.ok(found >= 5, `found ${found}`));
 });

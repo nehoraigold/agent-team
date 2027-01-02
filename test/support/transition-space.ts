@@ -1,7 +1,5 @@
 import type { Move } from "../../src/status/transition-space.ts";
 
-export { transitionSpace, type Move } from "../../src/status/transition-space.ts";
-
 /** The allowed moves as sorted, readable lines: "from → to  (actor, actor with reason and open dependency)". */
 export function describeAllowed(moves: readonly Move[]): string {
   const byMove = new Map<string, string[]>();

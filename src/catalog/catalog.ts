@@ -34,8 +34,6 @@ export interface Stage {
   readonly wip?: WipGroup;
 }
 
-export type { Actor };
-
 /** What a move needs before set-status makes it: a reason it posts, or an open issue the issue depends on. */
 export type Requirement = "reason" | "open dependency";
 

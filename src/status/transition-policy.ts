@@ -1,4 +1,5 @@
-import type { Actor, Requirement, Stage, TransitionRule } from "../catalog/catalog.ts";
+import type { Actor } from "../catalog/actors.ts";
+import type { Requirement, Stage, TransitionRule } from "../catalog/catalog.ts";
 import type { Team } from "../team/team.ts";
 import { matchFrom, matchTo, parsePattern, type StatusPattern } from "./status-pattern.ts";
 import { formatStatus, type Status } from "./status.ts";

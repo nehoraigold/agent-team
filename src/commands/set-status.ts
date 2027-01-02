@@ -1,4 +1,4 @@
-import type { Actor } from "../catalog/catalog.ts";
+import type { Actor } from "../catalog/actors.ts";
 import type { IssueLabels } from "../github/github.ts";
 import { AUTOMATION } from "../protocol/protocol.ts";
 import type { StatusVocabulary } from "../status/status-vocabulary.ts";
