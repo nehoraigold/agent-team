@@ -145,6 +145,14 @@ describe("agent-team's engine workflows", () => {
     assert.ok(checks.every((step) => step.run?.startsWith(".agent-team/bin/engine ")));
   });
 
+  it("limits the agent step by its own timeout, and the job by the longer one (#15)", () => {
+    const job = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!;
+    const agent = job.steps!.find((step) => step.uses?.startsWith("anthropics/claude-code-action@"))!;
+    const settings = "fromJSON(needs.prepare.outputs.settings)";
+    assert.equal(agent["timeout-minutes"], `\${{ ${settings}.timeout }}`);
+    assert.equal(job["timeout-minutes"], `\${{ ${settings}.job_timeout }}`);
+  });
+
   // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.
   it("AC-5.1: always run the Finish step, and pass it everything the agent step says about how it ended", () => {
     const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;

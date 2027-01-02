@@ -15,7 +15,7 @@ export interface Role {
   readonly local: boolean;
   readonly model: string;
   readonly maxTurns: number;
-  /** Minutes. */
+  /** Minutes the agent may run. Under an hour, when claude-code-action's GitHub token expires. */
   readonly timeout: number;
   /** Whether the engine runs the calling repo's Setup action before the agent. */
   readonly setup: boolean;

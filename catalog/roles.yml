@@ -5,6 +5,8 @@
 # reviews: whether the role reviews PRs and adds "review: <handle> approved": always, or design-paths for only
 #   the PRs that change the calling repo's design.paths.
 # builds: the role writes the code and opens the PR, so it never works on PRs that change protected paths.
+# timeout: the minutes the agent may run, at most 55, because its GitHub token expires after an hour. The job gets
+#   more, for the steps around the agent.
 # routine: the role's scheduled task, if it has one.
 # local: runs on the owner's machine through /platform, never in CI.
 
@@ -56,7 +58,7 @@ developer:
   title: developer
   model: claude-opus-5-6
   max_turns: 300
-  timeout: 90
+  timeout: 55
   setup: true
   builds: true
 

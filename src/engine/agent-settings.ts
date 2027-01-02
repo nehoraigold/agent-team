@@ -1,11 +1,20 @@
 import { VERDICT_SCHEMA } from "../protocol/protocol.ts";
 import type { Team } from "../team/team.ts";
 
+/**
+ * Minutes for the steps around the agent: checkouts, the calling repo's Setup action and the checks afterwards.
+ * If the job's limit came first, GitHub would report a timed-out agent as cancelled, and Finish wouldn't count it.
+ */
+export const AROUND_AGENT_MINUTES = 30;
+
 /** How _agent.yml runs one role. */
 export interface AgentSettings {
   readonly model: string;
   readonly max_turns: number;
+  /** Minutes the agent itself may run. */
   readonly timeout: number;
+  /** Minutes the whole job may run: longer, so the agent's own limit ends it first unless setup used up the difference. */
+  readonly job_timeout: number;
   readonly setup: boolean;
   /** For claude's --allowedTools: the catalog's tools, then the calling repo's config.tools. */
   readonly allowed_tools: string;
@@ -35,6 +44,7 @@ export function agentSettings(team: Team, roleId: string, { oneOff, stageId, rev
     model: role.model,
     max_turns: limits.maxTurns,
     timeout: limits.timeout,
+    job_timeout: limits.timeout + AROUND_AGENT_MINUTES,
     setup: role.setup,
     allowed_tools: [...team.catalog.tools, ...(team.config.tools ?? [])].join(","),
     task: stage?.task ?? "",
