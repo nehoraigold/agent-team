@@ -122,7 +122,7 @@ describe("the /open-issue skill", () => {
   const LABELS = "catalog/labels.yml";
   const TRIAGE_ROLE = "roles/product-manager.md";
   const READ_ONLY = [
-    "Bash(git fetch origin main)",
+    "Bash(git fetch origin)",
     "Bash(gh api user --jq .login)",
     "Bash(gh repo view:*)",
     "Bash(gh issue list:*)",
@@ -153,6 +153,11 @@ describe("the /open-issue skill", () => {
     const command = /gh issue list .*?(?=`|$)/m.exec(skill)?.[0] ?? "";
     assert.match(command, /--state open\b/);
     assert.ok(Number(/--limit (\d+)/.exec(command)?.[1]) >= 1000, command);
+  });
+
+  it("reads the pin from the default branch it looks up, never from a hardcoded main", () => {
+    assert.match(skill, /defaultBranchRef/);
+    assert.doesNotMatch(skill, /origin[ /]main\b/);
   });
 
   it("AC-13: starts only when typed, and pre-approves only commands that read", () => {
