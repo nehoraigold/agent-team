@@ -16,7 +16,7 @@ ci:
 
 tools: # added to every agent's tools; `npm run *` would be broader than needed
   - "Bash(npm ci)"
-  - "Bash(npm install:*)" # to add a dependency or regenerate the lockfile; .npmrc stops install scripts
+  - "Bash(npm install:*)" # to add a dependency or regenerate the lockfile
   - "Bash(npm run check)"
   - "Bash(npm run format)"
   - "Bash(npm run test:fast)"
