@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { CatalogError, Team } from "../src/team/team.ts";
-import { realCatalog, teamFor } from "./support/team.ts";
+import { realCatalog, teamFor, teamWithPlanGate } from "./support/team.ts";
 
 const handles = (team: Team) => team.stageRoles.map((role) => role.handle);
 
@@ -32,8 +32,8 @@ describe("Team", () => {
     assert.deepEqual(gated(await teamFor("app")), ["design"]);
     assert.deepEqual(gated(await teamFor("backend")), ["tech-plan"]);
     assert.deepEqual(gated(await teamFor("minimal")), []);
-    assert.deepEqual(gated(await withGate("always")), ["tech-plan"]);
-    assert.deepEqual(gated(await withGate("off")), []);
+    assert.deepEqual(gated(await teamWithPlanGate("minimal", "always")), ["tech-plan"]);
+    assert.deepEqual(gated(await teamWithPlanGate("minimal", "off")), []);
   });
 
   it("hands off only to active stages", async () => {
@@ -58,7 +58,3 @@ describe("Team", () => {
     assert.throws(() => new Team(broken, { version: 1 }).stageRoles, CatalogError);
   });
 });
-
-async function withGate(mode: "off" | "when-flagged" | "always"): Promise<Team> {
-  return new Team(await realCatalog(), { version: 1, gates: { "tech-plan": mode } });
-}

@@ -1,7 +1,11 @@
 import type { TimelineEvent } from "../github/issues.ts";
 import { gateLabel } from "../protocol/protocol.ts";
 
-export type GateState = "untouched" | "waiting" | "cleared";
+/**
+ * Where a gated stage stands with the owner. Only "waiting" holds back a later stage. "applying changes" lasts
+ * from a sign-off with changes until the stage hands the issue off or asks the owner again.
+ */
+export type GateState = "untouched" | "waiting" | "applying changes" | "cleared";
 
 /** A gated stage as the timeline sees it. */
 export interface GateView {
@@ -10,45 +14,49 @@ export interface GateView {
   readonly mode: "always" | "when-flagged";
   /** Logins whose sign-off labels count: the owner, and the engine, which adds them for the owner. */
   readonly trusted: ReadonlySet<string>;
+  /** Every other role's status labels. One of them means this stage handed the issue off. */
+  readonly otherStatuses: ReadonlySet<string>;
 }
 
 /**
  * Whether an issue passed a gated stage with the owner's sign-off (CONTRACT.md §8).
- * always: working at the stage makes it wait. when-flagged: asking the owner at the stage makes it wait.
- * Only a later sign-off from a trusted login clears it, and removing one makes it wait again. After a sign-off
- * with changes, the role's next round applies them and hands off without asking again, so that round doesn't
- * make the gate wait. A retry of that round still does (#25).
+ * Asking the owner at the stage makes it wait, and so does working there if the mode is always. Only a later
+ * sign-off from a trusted login clears it, and removing one makes it wait again. A sign-off with changes lasts
+ * through every run that applies them, so a retry doesn't ask the owner again, but not past the handoff.
  */
 export function gateState(events: readonly TimelineEvent[], gate: GateView): GateState {
-  const waitsOn = `${gate.handle}: ${gate.mode === "always" ? "working" : "asking owner"}`;
-  const signedOff = gateLabel(gate.stageId, "signed off");
-  const withChanges = gateLabel(gate.stageId, "signed off with changes");
-  let state: GateState = "untouched";
-  let applying = false;
-  for (const event of events) {
-    const revoke: GateState = state === "untouched" ? "untouched" : "waiting";
-    if (event.kind === "labeled" && event.label === waitsOn) {
-      if (!(applying && gate.mode === "always")) state = "waiting";
-      applying = false;
-    } else if (event.label === signedOff || event.label === withChanges) {
-      const trusted = event.kind === "labeled" && gate.trusted.has(event.actor);
-      state = trusted ? "cleared" : revoke;
-      applying = trusted && event.label === withChanges;
-    }
-  }
-  return state;
+  return events.reduce<GateState>((state, event) => {
+    if (event.kind === "labeled") return afterAdding(state, event.label!, event.actor, gate);
+    if (event.kind === "unlabeled") return afterRemoving(state, event.label!, gate);
+    return state;
+  }, "untouched");
 }
 
-/**
- * Whether a sign-off with changes still waits to be applied: it came after the stage last worked on the issue.
- * A new round at the stage makes any earlier sign-off stale, except that one.
- */
-export function changesPending(events: readonly TimelineEvent[], gate: GateView): boolean {
-  const withChanges = gateLabel(gate.stageId, "signed off with changes");
-  const relevant = events.filter(
-    (event) =>
-      event.kind === "labeled" &&
-      (event.label === `${gate.handle}: working` || (event.label === withChanges && gate.trusted.has(event.actor))),
-  );
-  return relevant.at(-1)?.label === withChanges;
+function afterAdding(state: GateState, label: string, actor: string, gate: GateView): GateState {
+  switch (label) {
+    case `${gate.handle}: asking owner`:
+      return "waiting";
+    case `${gate.handle}: working`:
+      return gate.mode === "always" && state !== "applying changes" ? "waiting" : state;
+    case gateLabel(gate.stageId, "signed off with changes"):
+      return gate.trusted.has(actor) ? "applying changes" : revoked(state);
+    case gateLabel(gate.stageId, "signed off"):
+      return gate.trusted.has(actor) ? "cleared" : revoked(state);
+    default:
+      return state === "applying changes" && gate.otherStatuses.has(label) ? "cleared" : state;
+  }
 }
+
+function afterRemoving(state: GateState, label: string, gate: GateView): GateState {
+  switch (label) {
+    case gateLabel(gate.stageId, "signed off with changes"):
+      return revoked(state);
+    case gateLabel(gate.stageId, "signed off"):
+      // While the role applies changes, this one is left over from an earlier round.
+      return state === "applying changes" ? state : revoked(state);
+    default:
+      return state;
+  }
+}
+
+const revoked = (state: GateState): GateState => (state === "untouched" ? "untouched" : "waiting");
