@@ -45,6 +45,18 @@
         }
       }
     },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weekly-tech-debt": {
+          "description": "Tech debt issues the architect's weekly sweep may file, not counting upgrades. Default: catalog/limits.yml.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
     "gates": {
       "type": "object",
       "additionalProperties": false,

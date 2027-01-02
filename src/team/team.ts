@@ -39,6 +39,11 @@ export class Team {
     return this.catalog.roles.filter((role) => !role.local && this.isActive(role));
   }
 
+  /** Tech debt issues the architect's weekly sweep may file: the repo's setting, or else the catalog's default. */
+  get weeklyTechDebt(): number {
+    return this.config.limits?.["weekly-tech-debt"] ?? this.catalog.limits.weeklyTechDebt;
+  }
+
   /** Stages the owner signs off, whether always or because the repo's config gates them. */
   get gatedStages(): readonly Stage[] {
     return this.stages.filter((stage) => this.gateMode(stage) !== "off");

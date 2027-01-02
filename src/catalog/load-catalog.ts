@@ -79,6 +79,7 @@ function toLimits(raw: Raw): Limits {
     unfinishedRuns: raw.unfinished_runs,
     retries: raw.retries,
     retryLookbackDays: raw.retry_lookback_days,
+    weeklyTechDebt: raw.weekly_tech_debt,
     oneOff: { maxTurns: raw.one_off.max_turns, timeout: raw.one_off.timeout },
   };
 }

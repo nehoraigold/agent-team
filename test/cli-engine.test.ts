@@ -68,7 +68,10 @@ describe("engine plan", () => {
 
   it("plans a routine and a conflict fix from the environment", async () => {
     const routine = await runEngine(["plan", "routine"], { env: { ROUTINE_ROLE: "architect", ROUTINE_TASK: "" } });
-    assert.equal(JSON.parse(routine.io.outputs.plan!).task, "Do your weekly sweep of main.");
+    assert.equal(
+      JSON.parse(routine.io.outputs.plan!).task,
+      "Do your weekly sweep of main. File at most 3 tech debt issues, not counting upgrades.",
+    );
     const withoutTask = await runEngine(["plan", "routine"], { env: { ROUTINE_ROLE: "architect" } });
     assert.equal(JSON.parse(withoutTask.io.outputs.plan!).one_off, false);
     const fix = await runEngine(["plan", "fix-conflicts"], { env: { PR: "9" } });

@@ -35,6 +35,13 @@ describe("loadConfig", () => {
     }
   });
 
+  it("accepts a weekly tech debt limit from 0 to 10 (#5)", async () => {
+    for (const limit of [0, 10]) {
+      const config = await load(`version: 1\nlimits: { weekly-tech-debt: ${limit} }`);
+      assert.equal(config.limits?.["weekly-tech-debt"], limit);
+    }
+  });
+
   const invalid: [string, string, RegExp][] = [
     ["an empty file", "", /must be object/],
     ["a missing version", "stages: {}", /must have required property 'version'/],
@@ -53,6 +60,11 @@ describe("loadConfig", () => {
       /\/reviews must NOT have additional/,
     ],
     ["a non-boolean review switch", "version: 1\nreviews: { security-engineer: no thanks }", /must be boolean/],
+    ["a negative limit", "version: 1\nlimits: { weekly-tech-debt: -1 }", /must be >= 0/],
+    ["a limit over 10", "version: 1\nlimits: { weekly-tech-debt: 11 }", /must be <= 10/],
+    ["a limit that isn't whole", "version: 1\nlimits: { weekly-tech-debt: 2.5 }", /must be integer/],
+    ["a limit in quotes", 'version: 1\nlimits: { weekly-tech-debt: "3" }', /must be integer/],
+    ["a limit a repo can't set", "version: 1\nlimits: { retries: 9 }", /\/limits must NOT have additional/],
     ["an unknown intake", "version: 1\nintake: { authors: friends }", /must be equal to one of the allowed/],
     ["a CI workflow that isn't a file name", "version: 1\nci: { workflow: ../ci.yml }", /must match pattern/],
     ["a CI section without a workflow", "version: 1\nci: {}", /must have required property 'workflow'/],

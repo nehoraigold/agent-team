@@ -19,6 +19,11 @@ stage:
   id: tech-plan
   queue: "architect: to do"
   gate: off
+reviewers:
+  - designer
+  - architect
+  - QA engineer
+  - security engineer
 protected_paths:
   - .github/
   - .claude/

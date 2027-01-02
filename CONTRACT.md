@@ -157,6 +157,9 @@ stages:
 reviews:
   security-engineer: true        # optional: false switches the security review off. No other review can be listed.
 
+limits:
+  weekly-tech-debt: 3            # optional, 0 to 10: issues the architect's weekly sweep may file, not counting upgrades
+
 gates:
   tech-plan: when-flagged        # off | when-flagged | always (§8)
 
@@ -363,7 +366,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Where checks live:** inline in an agent-team workflow, or in an agent-team script or action at the pinned commit (§4.2). Never in calling-repo files.
 
-**What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off, more `protected-paths`. The schema allows only values that are equal to or stricter than the defaults, with two exceptions: `tools`, which must match the catalog's allowed patterns, and `reviews`, which can switch off the security review because it isn't a guardrail. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
+**What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off, more `protected-paths`. The schema allows only values that are equal to or stricter than the defaults, with three exceptions: `tools`, which must match the catalog's allowed patterns, and two that aren't guardrails: `reviews`, which can switch off the security review, and `limits`, which can raise how many issues a sweep files. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
 
 **Decision:** the owner's delegate account lives in agent-team's [`catalog/trust.yml`](catalog/trust.yml), matched by user id. It's per owner, not per repo, at the cost of agent-team serving only this owner until it's a setting. `resume.yml` is the only place that reads it.
 
@@ -509,5 +512,6 @@ Each decision, what was chosen, and how to reverse it.
 | 29 | How the owner's comment restarts the builder on a PR (#59, #61) | `resume` dispatches `agent-fix-conflicts.yml`, which already starts the builder on a PR by number, if the builder or the round limit asked. At the limit, any comment of the owner's is a ruling. Re-running the stopped pipeline run would fail after 30 days, and a new input on `pipeline.yml` would change every entry point | Drop the builder branch in `Resume`, and the ruling from the round-limit comment |
 | 30 | How many rulesets protect the default branch (§11, #91) | Two: the approval, which the owner may bypass for their own PRs, and the required checks, which nobody may. With one, every bypass skipped the checks too: #81 merged before its `check` job had finished | Put the required checks back in the approval ruleset |
 | 31 | Who reviews security (§5.4, #10) | A security engineer on Opus reviews every PR and sweeps weekly. It's on by default, a repo can switch the review off, and `review: skip` doesn't skip it on an agent's PR. The sweep reads GitHub's public advisory database, so no repo has to add a tool | Remove `security-engineer` from the catalog, its role file and its cron line |
+| 32 | How the architect and the security engineer divide the work (#5) | One owner per topic. The architect covers structure, code quality and upgrades. The security engineer covers vulnerabilities, secrets, access and advisories. Where a repo switches the security review off, the architect covers security too. They don't review each other's sweeps, because both review the PRs that follow. A repo sets the architect's weekly cap, 0 to 10 | Restore the security lines in `roles/architect.md`, and remove `limits` from the schema in a new major version |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

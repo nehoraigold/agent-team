@@ -13,6 +13,11 @@ comments:
     when: A PR review that approves, with the commit reviewed
   - kind: Changes requested
     when: A PR review that requests changes, with the commit reviewed
+reviewers:
+  - designer
+  - architect
+  - QA engineer
+  - security engineer
 protected_paths:
   - .github/
   - .claude/

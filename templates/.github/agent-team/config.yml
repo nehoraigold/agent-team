@@ -18,6 +18,9 @@ ci:
 
 # protected-paths: ["db/migrations/"] # paths agents never change, on top of .github/ and .claude/
 
+# limits:
+#   weekly-tech-debt: 3 # issues the architect's weekly sweep may file, 0 to 10, not counting upgrades
+
 tools: # added to every agent's tools; no shell, no network tool, no bare interpreter
   - "Bash(npm ci)"
   - "Bash(npm run check)"

@@ -1,3 +1,4 @@
+import { fillPlaceholders } from "../catalog/placeholders.ts";
 import { VERDICT_SCHEMA } from "../protocol/protocol.ts";
 import type { Team } from "../team/team.ts";
 
@@ -60,7 +61,9 @@ export function routineTask(
 ): { role: string; task: string; one_off: boolean } {
   const role = team.ciRoles.find((candidate) => candidate.id === roleId && candidate.routine !== undefined);
   if (!role) throw new Error(`"${roleId}" has no routine in this repo.`);
-  return { role: role.id, task: task.trim() || role.routine!, one_off: task.trim() !== "" };
+  const missing = (placeholder: string) => new Error(`No value for ${placeholder} in the routine of "${roleId}".`);
+  const routine = fillPlaceholders(role.routine!, { weekly_tech_debt: String(team.weeklyTechDebt) }, missing);
+  return { role: role.id, task: task.trim() || routine, one_off: task.trim() !== "" };
 }
 
 /** Who fixes a conflicting PR: the builder, merging the default branch into its branch. */
