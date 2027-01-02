@@ -43,9 +43,7 @@ export class PullRequestItems implements InboxSource {
   }
 
   private async isReady(pr: PullRequestSummary): Promise<boolean> {
-    // The automation sends an agent's PR with conflicts back to its builder, so it doesn't wait for the owner yet.
-    if (pr.draft || (hasConflicts(pr) && pr.author === this.team.catalog.trust.bot)) return false;
-    if (!(await this.passedReview(pr))) return false;
+    if (pr.draft || !(await this.passedReview(pr))) return false;
     return (await this.reads.ciRuns.onPr(pr))?.conclusion === "success";
   }
 
@@ -57,12 +55,15 @@ export class PullRequestItems implements InboxSource {
   }
 
   private readyItem(pr: PullRequestSummary): InboxItem {
-    const { number, author, title, url } = pr;
+    return { section: "ready PR", todo: this.todoFor(pr), title: pr.title, url: pr.url };
+  }
+
+  private todoFor({ number, author, mergeable }: PullRequestSummary): string {
     // GitHub doesn't let anyone approve their own PR.
-    const [now, later] = author === this.owner ? ["Merge", "merge"] : ["Approve", "approve"];
-    const todo = hasConflicts(pr) ? `Resolve the conflicts in #${number}, then ${later} it` : `${now} #${number}`;
-    return { section: "ready PR", todo, title, url };
+    const verb = author === this.owner ? "merge" : "approve";
+    if (mergeable !== "CONFLICTING") return `${verb[0]!.toUpperCase()}${verb.slice(1)} #${number}`;
+    // The automation tries to fix an agent's PR, but it can give up, so the owner still sees the PR.
+    if (author === this.team.catalog.trust.bot) return `Approve #${number} once its builder has fixed the conflicts`;
+    return `Resolve the conflicts in #${number}, then ${verb} it`;
   }
 }
-
-const hasConflicts = (pr: PullRequestSummary): boolean => pr.mergeable === "CONFLICTING";

@@ -6,11 +6,11 @@ import { parse } from "yaml";
 import { StatusVocabulary } from "../src/status/status-vocabulary.ts";
 import { ROOT, teamFor } from "./support/team.ts";
 
-// Everything else, such as posting a comment, asks the owner first. So does any other git show, whose --output can
-// write a file.
+// Everything else, such as posting a comment, asks the owner first. So does any other git show: a pattern
+// here would also allow --output, which writes a file.
 const READ_ONLY = [
   "Bash(git fetch origin main)",
-  "Bash(git show origin/main:*)",
+  "Bash(git show origin/main:.github/workflows/agent-pipeline.yml)",
   "Bash(gh repo view:*)",
   "Bash(gh api user --jq .login)",
   "Bash(bin/owner-inbox:*)",
