@@ -94,6 +94,7 @@ stateDiagram-v2
 
   working --> asking : a question, or a sign-off
   asking --> todo : the owner answers
+  todo --> working : claimed
   asking --> next_todo : the owner signs off
   next_todo --> asking : the sign-off is missing
 ```
@@ -200,6 +201,7 @@ stateDiagram-v2
   hold --> todo : the owner
   blocked --> todo : the owner
   working --> todo : unfinished run, or waits on another issue
+  todo --> working : claimed
   todo --> asking : too many unfinished runs
   review --> todo : PR closed unmerged
   [*] --> review : no status, but an open PR

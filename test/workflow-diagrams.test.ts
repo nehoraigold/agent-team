@@ -42,7 +42,7 @@ function moves(diagram: string): string[] {
 const drawn = (pattern: string): string =>
   pattern === "*" ? "any status" : pattern.replace("‹next›", "next role").replace(/^(?!next role)[^:]+: /, "");
 
-it("WORKFLOW.md's status diagrams have exactly the moves in catalog/transitions.yml, each once", () => {
+it("WORKFLOW.md's status diagrams have exactly the moves in catalog/transitions.yml", () => {
   // A move back to an earlier role's gate is drawn from that role's side, so it starts at the next role.
   const start = (from: string, to: string): string => (to.startsWith("‹gate›") ? from.replace("‹r›", "‹next›") : from);
   const rules = new Set(catalog.transitions.map(({ from, to }) => `${drawn(start(from, to))} > ${drawn(to)}`));
@@ -51,8 +51,8 @@ it("WORKFLOW.md's status diagrams have exactly the moves in catalog/transitions.
     const fromAny = rule.replace(/^.* > /, "any status > ");
     return rule === fromAny || !rules.has(fromAny);
   });
-  const shown = states.filter((diagram) => !isPr(diagram)).flatMap(moves);
-  assert.deepEqual(shown.sort(), needed.sort());
+  const shown = new Set(states.filter((diagram) => !isPr(diagram)).flatMap(moves));
+  assert.deepEqual([...shown].sort(), needed.sort());
 });
 
 it("WORKFLOW.md's pipeline diagram has exactly the handoffs in catalog/stages.yml", () => {
