@@ -23,6 +23,8 @@ export class FakeReleases implements Releases {
   createTag = async (tag: Tag) => void this.tagList.push(tag);
   urlOf = async (tag: string) => (this.published.has(tag) ? `https://github.com/o/r/releases/tag/${tag}` : undefined);
   create = async (tag: string, notes: string) => {
+    // GitHub would create the tag itself, on main's tip instead of the checked commit.
+    if (!this.tagList.some(({ name }) => name === tag)) throw new Error(`The release's tag ${tag} doesn't exist yet`);
     this.published.set(tag, notes);
     return (await this.urlOf(tag))!;
   };

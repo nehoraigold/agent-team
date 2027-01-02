@@ -67,6 +67,12 @@ describe("release check", () => {
       /still has entries under "## Unreleased: v2\.0\.0"/,
     ],
     [
+      "a second heading for its version",
+      {},
+      (g) => g.releases.changelogs.set(HEAD, `## Unreleased\n\n## v1.0.0\n\n- Late.\n\n${LOG}`),
+      /has 2 headings "## v1\.0\.0", and only one can be released/,
+    ],
+    [
       "its tag taken",
       {},
       (g) => g.releases.tagList.push({ name: "v1.0.0", sha: "x" }),
@@ -164,14 +170,11 @@ describe("versions, changelog sections and release files", () => {
   });
 
   it("splits a changelog by its second-level headings", () => {
-    const sections = changelogSections("# Log\nintro\n## Unreleased\n\n## v1.0.0\n- a\n### More\n- b\n");
-    assert.deepEqual(
-      [...sections],
-      [
-        ["Unreleased", ""],
-        ["v1.0.0", "- a\n### More\n- b"],
-      ],
-    );
+    assert.deepEqual(changelogSections("# Log\nintro\n## Unreleased\n\n## v1.0.0\n- a\n### More\n- b\n## v1.0.0\n"), [
+      { heading: "Unreleased", body: "" },
+      { heading: "v1.0.0", body: "- a\n### More\n- b" },
+      { heading: "v1.0.0", body: "" },
+    ]);
   });
 
   it("counts only documentation that changes nothing agents or calling repos do", () => {

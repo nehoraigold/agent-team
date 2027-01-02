@@ -1,6 +1,6 @@
 import type { PullRequests } from "../github/pull-requests.ts";
 import type { ReleasePull, Releases } from "../github/releases.ts";
-import { changelogSections } from "./changelog.ts";
+import { changelogSections, type ChangelogSection } from "./changelog.ts";
 import { isReleaseFile } from "./release-files.ts";
 import { isHigher, parseVersion } from "./version.ts";
 
@@ -41,19 +41,19 @@ export class ReleaseChecks {
   private async check(pull: ReleasePull, commit: string, before: string, found: string[]): Promise<ReadyRelease> {
     const version = BRANCH.exec(pull.headRef)?.[1] ?? "";
     if (!parseVersion(version)) throw new Error(`PR #${pull.number}'s branch isn't named release/vX.Y.Z.`);
-    const notes = changelogSections(await this.releases.fileAt("CHANGELOG.md", commit));
+    const sections = changelogSections(await this.releases.fileAt("CHANGELOG.md", commit));
     const problems = [
       ...found,
       ...originProblems(pull),
       ...(await this.fileProblems(pull)),
-      ...changelogProblems(notes, version),
+      ...changelogProblems(sections, version),
       ...(await this.versionProblems(version, pull.merge?.sha)),
       ...(await this.missingProblems(pull, before)),
       ...((await this.releases.tagsAreProtected()) ? [] : ["no ruleset stops agents from creating or moving tags"]),
     ];
     if (problems.length > 0)
       throw new Error(`PR #${pull.number} can't be released:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
-    return { version, notes: notes.get(version)! };
+    return { version, notes: sections.find(({ heading }) => heading === version)!.body };
   }
 
   private async fileProblems({ number }: ReleasePull): Promise<string[]> {
@@ -88,10 +88,14 @@ function originProblems(pull: ReleasePull): string[] {
   ];
 }
 
-function changelogProblems(sections: ReadonlyMap<string, string>, version: string): string[] {
-  const left = [...sections].filter(([heading, body]) => heading.startsWith("Unreleased") && body !== "");
+function changelogProblems(sections: readonly ChangelogSection[], version: string): string[] {
+  const own = sections.filter(({ heading }) => heading === version);
+  const left = sections.filter(({ heading, body }) => heading.startsWith("Unreleased") && body !== "");
   return [
-    ...(sections.get(version) ? [] : [`CHANGELOG.md has no entries under "## ${version}"`]),
-    ...left.map(([heading]) => `CHANGELOG.md still has entries under "## ${heading}"`),
+    ...(own.length > 1
+      ? [`CHANGELOG.md has ${own.length} headings "## ${version}", and only one can be released`]
+      : []),
+    ...(own.some(({ body }) => body !== "") ? [] : [`CHANGELOG.md has no entries under "## ${version}"`]),
+    ...left.map(({ heading }) => `CHANGELOG.md still has entries under "## ${heading}"`),
   ];
 }

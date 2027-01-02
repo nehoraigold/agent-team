@@ -51,8 +51,12 @@ Show the new entries, the PRs without one and the number together, and ask once.
 
 ## 6. Open the release PR
 
-1. Create `release/vX.Y.Z` from `origin/main`, unless step 2 found an open one.
-2. In `CHANGELOG.md`, rename the heading that starts with `## Unreleased` to `## vX.Y.Z`, and add an empty `## Unreleased` above it. Add the agreed entries.
+1. Create `release/vX.Y.Z` from `origin/main`, unless step 2 found an open PR for that number.
+   - **The open PR has another number:** close it, and start a new branch. `bin/release` reads the version from the branch's name.
+   - **The branch is left from a merged PR:** delete it first, on GitHub too.
+2. In `CHANGELOG.md`, put every agreed entry under one `## vX.Y.Z` heading, below an empty `## Unreleased`:
+   - **No `## vX.Y.Z` yet:** rename the heading that starts with `## Unreleased`, and add the empty one above it.
+   - **It's there, from an earlier PR for this version:** move whatever is under `## Unreleased` into it. Never add a second one. If nothing needs an entry, add one line that names the commits the earlier PR lacked, because a PR can't be empty.
 3. Fix what the release makes outdated in `README.md`, `CONTRACT.md` and `docs/`. Change no other file.
 4. Run `npm run check`. If it fails, show the output and stop.
 5. Commit, push the branch, and open the PR: title `Release vX.Y.Z`, label `review: skip`. The label keeps the reviewers from sending the PR to the developer. The body has the version and why, the entries, and the PRs without one.
