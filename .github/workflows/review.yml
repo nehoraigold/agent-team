@@ -3,6 +3,7 @@ name: Review
 # Public. Each new commit on a PR runs its reviewers in parallel, each clearing its own earlier approval first.
 # require-reviews is the check branch protection requires. It passes only if every reviewer job passed, and a
 # reviewer job passes only if that reviewer's own verdict is "approved" (CONTRACT.md §6.2). Labels don't count.
+# It fails if the PR now needs a reviewer that this run never started.
 # Interface (CONTRACT.md §5.2): no inputs; one secret; the agent permissions.
 
 on:
@@ -62,4 +63,7 @@ jobs:
       team_repo: ${{ needs.team.outputs.repo }}
       team_sha: ${{ needs.team.outputs.sha }}
       command: require-reviews
-      args: '["${{ fromJSON(needs.team.outputs.plan).pr }}", "${{ needs.reviewer.result }}"]'
+      # The planned reviewers too: the result alone doesn't say who ran.
+      args: >-
+        ["${{ fromJSON(needs.team.outputs.plan).pr }}", "${{ needs.reviewer.result }}",
+        "${{ join(fromJSON(needs.team.outputs.plan).reviewers.*.role, ',') }}"]

@@ -326,16 +326,30 @@ describe("engine PR steps", () => {
       .addPr({ number: 12, draft: true });
     github.record(10, { kind: "labeled", label: "review: skip", actor: "claude[bot]" });
     for (const pr of [11, 13]) github.record(pr, { kind: "labeled", label: "review: skip", actor: OWNER });
-    const require = (pr: string, result: string) => runEngine(["require-reviews", pr, result], { github });
+    const require = (pr: string, result: string, planned = "architect,qa-engineer,security-engineer") =>
+      runEngine(["require-reviews", pr, result, planned], { github });
     const forged = await require("9", "failure");
     assert.equal(forged.code, 1);
     assert.match(forged.io.errors[0]!, /A reviewer didn't approve this commit/);
     assert.deepEqual((await require("9", "success")).io.lines, ["Every reviewer approved PR #9 at this commit."]);
-    assert.equal((await require("10", "skipped")).code, 1);
+    assert.equal((await require("10", "skipped", "")).code, 1);
     assert.equal((await require("11", "failure")).code, 1, "the security engineer still reviews an agent's PR (#10)");
-    assert.equal((await require("11", "success")).code, 0);
-    assert.deepEqual((await require("13", "skipped")).io.lines, ["PR #13 needs no review."]);
-    assert.equal((await require("12", "skipped")).code, 0);
+    assert.equal((await require("11", "success", "security-engineer")).code, 0);
+    assert.deepEqual((await require("13", "skipped", "")).io.lines, ["PR #13 needs no review."]);
+    assert.equal((await require("12", "skipped", "")).code, 0);
+  });
+
+  it("require-reviews fails if the owner removed review: skip while only the security review ran (#133)", async () => {
+    const github = new FakeGitHub().addPr({ number: 9 });
+    github.record(9, { kind: "labeled", label: "review: skip", actor: OWNER });
+    const require = () => runEngine(["require-reviews", "9", "success", "security-engineer"], { github });
+    assert.equal((await require()).code, 0);
+    github.record(9, { kind: "unlabeled", label: "review: skip", actor: OWNER });
+    const { code, io } = await require();
+    assert.deepEqual(
+      [code, io.errors],
+      [1, ["::error::This run didn't start every reviewer the PR needs: architect, QA engineer. Re-run all its jobs."]],
+    );
   });
 
   it("rerun-reviews runs the waiting reviewers again only if the builder pushed nothing and settled it (#92)", async () => {

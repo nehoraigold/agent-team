@@ -51,17 +51,24 @@ export const checkVerdict: Command = async (args, io) => {
 };
 
 /**
- * engine require-reviews <pr> <result>: the required check. result is the reviewer jobs' result, and a reviewer
+ * engine require-reviews <pr> <result> <planned>: the required check. result is the reviewer jobs' result, and a reviewer
  * job passes only when that reviewer approved. So it passes when every reviewer approved this commit, or when
  * the PR needs none, as reviewersOf decides. It never reads approval labels.
+ * planned lists the roles this run started, by comma. The PR can need more by now, such as after the owner removed
+ * "review: skip", and the result says nothing about those.
  */
 export const requireReviews: Command = async (args, io) => {
-  const [prText, result] = expectArgs(args, ["pr", "result"], "require-reviews");
+  const [prText, result, planned] = expectArgs(args, ["pr", "result", "planned"], "require-reviews");
   const team = await loadTeam(io.env, io.cwd);
   const number = positiveInt(prText, "The PR");
   const owner = requireEnv(io.env, "GITHUB_REPOSITORY_OWNER");
   const reviewers = await reviewersOf(io.github, team, number, owner);
   if (reviewers.length === 0) return void io.out(`PR #${number} needs no review.`);
+  const missing = reviewers.filter(({ id }) => !planned!.split(",").includes(id)).map(({ title }) => title);
+  if (missing.length > 0) {
+    io.err(`::error::This run didn't start every reviewer the PR needs: ${missing.join(", ")}. Re-run all its jobs.`);
+    return 1;
+  }
   if (result === "success") return void io.out(`Every reviewer approved PR #${number} at this commit.`);
   io.err("::error::A reviewer didn't approve this commit, or didn't finish. See the reviewer jobs in this run.");
   return 1;
