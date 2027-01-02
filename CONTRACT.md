@@ -228,7 +228,7 @@ It runs from the checked-out branch, like today's `setup-flutter`, so it gets no
 
 ### 5.6 Role add-ons: `.github/agent-team/roles/<role>.md`
 
-They're optional, one per role, read from the default branch. The engine gives the agent, in this order: the base role (agent-team, pinned), the add-on, the generic `WORKFLOW.md` (agent-team, pinned), `team.yml` (generated for the run from the catalog and the repo's config: the role's comment header and kinds, its stage and how that stage is gated here, and every status move it may make, from the same code as the golden transition files), and the repo's `CLAUDE.md`. The prompt says that **the base role, `WORKFLOW.md` and `team.yml` win where an add-on or `CLAUDE.md` contradicts them**. That way an add-on can add rules but can't remove guardrails.
+They're optional, one per role, read from the default branch. The engine gives the agent, in this order: the base role (agent-team, pinned), the add-on, the generic `WORKFLOW.md` (agent-team, pinned), `team.yml` (generated for the run from the catalog and the repo's config: the role's comment header and kinds, its stage and how that stage is gated here, the repo's PR reviewers, and every status move it may make, from the same code as the golden transition files), and the repo's `CLAUDE.md`. The prompt says that **the base role, `WORKFLOW.md` and `team.yml` win where an add-on or `CLAUDE.md` contradicts them**. That way an add-on can add rules but can't remove guardrails.
 
 An add-on holds what only the repo knows: commands, stack, layers, domain rules. A role isn't active in a repo just because it has an add-on there.
 
