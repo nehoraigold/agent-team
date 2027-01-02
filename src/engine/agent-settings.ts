@@ -13,7 +13,7 @@ export interface AgentSettings {
   readonly max_turns: number;
   /** Minutes the agent itself may run. */
   readonly timeout: number;
-  /** Minutes the whole job may run. Always longer, so the agent's own limit ends it first. */
+  /** Minutes the whole job may run: longer, so the agent's own limit ends it first unless setup used up the difference. */
   readonly job_timeout: number;
   readonly setup: boolean;
   /** For claude's --allowedTools: the catalog's tools, then the calling repo's config.tools. */
