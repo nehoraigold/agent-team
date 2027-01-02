@@ -79,6 +79,17 @@ describe("agent-team's engine workflows", () => {
 
   const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
 
+  it("states which instructions win only in WORKFLOW.md, and the agent's prompt points there (#95)", async () => {
+    const workflow = await readFile(join(ROOT, "WORKFLOW.md"), "utf8");
+    assert.match(
+      workflow.split("\n## ")[0]!,
+      /the first of these wins: your `team\.yml` .*, this file, your base role/,
+    );
+    const prompt = workflows.find(({ file }) => file === "_agent.yml")!.text.replace(/\s+/g, " ");
+    assert.match(prompt, /Where they disagree, the start of WORKFLOW\.md says which one wins\./);
+    assert.doesNotMatch(prompt, /three win|contradicts/);
+  });
+
   it("offers and schedules in the template only routines the catalog has (#10)", () => {
     const text = templates.find(({ file }) => file === "agent-schedule.yml")!.text;
     const offered = /options: \[([^\]]+)\]/.exec(text)![1]!.split(", ");
