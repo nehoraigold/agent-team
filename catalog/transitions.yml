@@ -27,6 +27,7 @@
 - { from: "*", to: "‹r›: blocked", by: [agent, owner] }
 - { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }
 - { from: "*", to: "on hold", by: [owner] }
+- { from: "‹r›: working", to: "on hold", by: [agent], requires: [reason] } # the owner said to wait
 - { from: "on hold", to: "‹any›: to do", by: [owner] }
 
 # The platform engineer runs locally through /platform, and acts only on its own stage.

@@ -77,16 +77,27 @@ for (const name of CONFIGS) {
         [],
       ));
 
-    it("lets only the owner clear blocked or touch on hold", () => {
+    it("lets only the owner clear blocked or move an issue out of on hold", () => {
       assert.deepEqual(
         where((m) => m.actor !== "owner" && state(m.from) === "blocked" && state(m.to) !== "blocked"),
         [],
       );
       assert.deepEqual(
-        where((m) => m.actor !== "owner" && (m.from === "on hold" || m.to === "on hold")),
+        where((m) => m.actor !== "owner" && m.from === "on hold"),
         [],
       );
     });
+
+    it("lets an agent put an issue on hold only from its own work, and only with a reason", () =>
+      assert.deepEqual(
+        where(
+          (m) =>
+            m.actor !== "owner" &&
+            m.to === "on hold" &&
+            !(m.actor === "agent" && state(m.from) === "working" && m.requires.join() === "reason"),
+        ),
+        [],
+      ));
 
     it("sends to review only from the builder's work, or from no status when the sweep finds a PR", () =>
       assert.deepEqual(

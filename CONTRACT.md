@@ -255,7 +255,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 - **A handoff between stages always goes to `to do`,** never to `backlog`. When the designer finishes, it sets `architect: to do`.
 
 The role is each role's short `handle` from the catalog: `pm`, `designer`, `architect`, `qa`, `developer` and `platform` (the platform engineer, run locally). Each stage belongs to one role, so the role also says which stage the issue is in. The catalog enforces that no role owns two stages, so a status never has two meanings. Two statuses name no role:
-- **`on hold`:** the owner said to wait. The automation leaves it alone.
+- **`on hold`:** the owner said to wait. The automation leaves it alone, and only the owner moves it on. An agent may set it from its own `working` status, with a reason.
 - **`in review`:** its PR is open. The PR's `review:` labels and checks say more. The issue closes when the PR merges.
 
 Gate labels name what the owner approved, not who asked: `gate: design signed off` means the design is approved.
@@ -694,5 +694,6 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 12 | Which replies sign off a gated stage (§8, #30) | Only one whose first line is exactly "approved" (any case, at most a period). Lines after it are the changes. Replaced #49's rule, which read many forms of "starts by approving", for one the owner can't get wrong and the engine can't misread | Change `src/engine/reply.ts` and "Owner sign-off: gates" in `WORKFLOW.md` |
 | 13 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |
 | 14 | How an agent gives an issue back (§5.8) | `‹r›: working → ‹r›: to do` by an agent, only with a reason that `set-status` posts and an open issue in `Depends on:`, so the engine doesn't claim it again at once. Any other unfinished run counts against the limit | Remove the rule from `catalog/transitions.yml` |
+| 15 | Who may set `on hold` (§5.8) | The owner, or an agent from its own `working` status with a reason, when the owner said to wait. The status keeps its name: a rename to `owner: to do` was built and dropped, because the owner has no other state and the name needed special cases | Remove the agent rule from `catalog/transitions.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

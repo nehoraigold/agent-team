@@ -140,6 +140,14 @@ describe("SetStatus", () => {
       assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
     });
 
+    it("puts an issue on hold with only a reason, needing no open dependency", async () => {
+      const github = new FakeGitHub().addIssue({ number: 7, body: "Spec, with no dependency" });
+      const { labels, command } = await setup({ 7: ["pm: working"] }, github);
+      await command.run(7, "on hold", "agent", "The owner said to wait on #7.");
+      assert.deepEqual(github.commentsOn(7), ["**[PM] Waiting:** The owner said to wait on #7."]);
+      assert.deepEqual(labels.issues.get(7), ["on hold"]);
+    });
+
     it("refuses a reason on a move that takes none", async () => {
       const { labels, command } = await setup({ 7: ["pm: working"] });
       await assert.rejects(
