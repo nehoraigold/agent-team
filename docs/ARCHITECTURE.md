@@ -15,6 +15,7 @@
 - The security review is defense in depth. Never loosen a deterministic guardrail because the security engineer reviews the change (why: #10).
 - The plan that starts a PR's reviewers and the required check find them with the same function, `reviewersOf`, so the check can't pass because a reviewer never ran (why: #10).
 - Only the owner decides when agent-team is released and when a pin moves. Agents never release, tag or move a pin, and no bot opens pin PRs (why: #40).
+- A version is published only by `bin/release publish`, from a docs-only release PR that the owner merged (why: #17).
 - Only a reply whose first line is exactly "approved" signs off a gate; the engine reads anything else as not approved: asking again is cheaper than a skipped gate (why: #30).
 - After the agent, `_agent.yml` deletes `.agent-team/` before checking it out again, and no later step runs unless that worked: checkout reuses the git state of a folder that exists (why: #80).
 - Agents turn on auto-merge only through `bin/enable-auto-merge`, which never makes a call that could merge a PR at once (why: #20).

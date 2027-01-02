@@ -4,6 +4,7 @@ import { GhBranchRules } from "./gh-branch-rules.ts";
 import { GhIssueLabels } from "./gh-issue-labels.ts";
 import { GhIssues } from "./gh-issues.ts";
 import { GhPullRequests } from "./gh-pull-requests.ts";
+import { GhReleases } from "./gh-releases.ts";
 import { GhRepoLabels } from "./gh-repo-labels.ts";
 import { GhTimeline } from "./gh-timeline.ts";
 import type { GitHub } from "./github.ts";
@@ -18,5 +19,6 @@ export function ghGitHub(gh: GhApi, defaultBranch: string): GitHub {
     pulls: new GhPullRequests(gh),
     actions: new GhActions(gh, defaultBranch),
     branchRules: new GhBranchRules(gh),
+    releases: new GhReleases(gh),
   };
 }

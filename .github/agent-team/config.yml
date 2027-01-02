@@ -81,3 +81,7 @@ protected-paths:
   - src/cli/commands/pull-request.ts
   - src/github/gh-pull-requests.ts # the changed files, renames included, for check-paths
   - actions/
+  # Releases
+  - src/cli/release.ts
+  - src/release/ # what may be tagged and published
+  - src/github/gh-releases.ts # whether tags are protected, and who merged

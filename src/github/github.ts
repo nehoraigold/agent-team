@@ -3,6 +3,7 @@ import type { Actions } from "./actions.ts";
 import type { BranchRules } from "./branch-rules.ts";
 import type { Issues, Timeline } from "./issues.ts";
 import type { PullRequests } from "./pull-requests.ts";
+import type { Releases } from "./releases.ts";
 
 /** An issue's labels on GitHub. */
 export interface IssueLabels {
@@ -28,4 +29,5 @@ export interface GitHub {
   readonly pulls: PullRequests;
   readonly actions: Actions;
   readonly branchRules: BranchRules;
+  readonly releases: Releases;
 }

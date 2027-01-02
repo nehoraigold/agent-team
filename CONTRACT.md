@@ -86,7 +86,7 @@ CLAUDE.md, docs/   ◀── repo rules ─────────────�
   _engine.yml   # internal: runs one engine command; inherits its caller's permissions
   ci.yml        # agent-team's own CI: checks, actionlint, the pin probe
 actions/prepare-engine/       # installs the pinned Node and the engine's dependencies
-bin/                          # set-status (agents and engine), enable-auto-merge (agents), sync-labels, engine (workflows only), owner-inbox (the owner, locally)
+bin/                          # set-status (agents and engine), enable-auto-merge (agents), sync-labels, engine (workflows only), owner-inbox and release (the owner, locally)
 src/                          # the logic, in TypeScript, behind interfaces
 test/                         # hermetic tests, golden files, fixtures, a fake gh and a fake GitHub
 catalog/                      # roles, stages, transitions, comments, labels, limits, trust, tools
@@ -396,7 +396,7 @@ How the owner signs off, and what each kind of reply does, is the agent protocol
 
 ## 9. Versioning and upgrades
 
-- **Tags:** only the owner releases, with the local `/release-new-version` (#17): they decide when and which number, and nothing is tagged before they approve the release PR. Releases are tagged `vMAJOR.MINOR.PATCH`. **Major** is a breaking change to an entry point, a public interface, the config schema, the Setup interface or the protocol. **Minor** adds without breaking. **Patch** changes nothing that a repo relies on.
+- **Tags:** only the owner releases, with the local `/release-new-version` (#17): they decide when and which number. It opens a release PR that changes only documentation, and once the owner merges that, `bin/release publish` tags the merge commit and creates the release. A tag ruleset lets only the owner create, move or delete tags, and `bin/release` refuses to run without one. Releases are tagged `vMAJOR.MINOR.PATCH`. **Major** is a breaking change to an entry point, a public interface, the config schema, the Setup interface or the protocol. **Minor** adds without breaking. **Patch** changes nothing that a repo relies on.
 - **Pins:** entry points pin the full SHA with the tag in a comment. Only the owner moves a pin, with the local `/update-agent-team` (#38), and reviews that PR (§7 says when agents review one). No bot opens pin PRs, so a repo that runs Dependabot or Renovate on its actions ignores `nehoraigold/agent-team`. Before the first release, a pin is a commit on `main`.
 - **Contract version:** `config.yml` has `version:`. A major release that changes the schema ships `config.v2.json` and a migration note. The engine supports the current and previous version for one major release.
 - **`CHANGELOG.md`:** each release lists what calling repos must change.
@@ -513,5 +513,6 @@ Each decision, what was chosen, and how to reverse it.
 | 30 | How many rulesets protect the default branch (§11, #91) | Two: the approval, which the owner may bypass for their own PRs, and the required checks, which nobody may. With one, every bypass skipped the checks too: #81 merged before its `check` job had finished | Put the required checks back in the approval ruleset |
 | 31 | Who reviews security (§5.4, #10) | A security engineer on Opus reviews every PR and sweeps weekly. It's on by default, a repo can switch the review off, and `review: skip` doesn't skip it on an agent's PR. The sweep reads GitHub's public advisory database, so no repo has to add a tool | Remove `security-engineer` from the catalog, its role file and its cron line |
 | 32 | How the architect and the security engineer divide the work (#5) | One owner per topic. The architect covers structure, code quality and upgrades. The security engineer covers vulnerabilities, secrets, access and advisories. Where a repo switches the security review off, the architect covers security too. They don't review each other's sweeps, because both review the PRs that follow. A repo sets the architect's weekly cap, 0 to 10 | Restore the security lines in `roles/architect.md`, and remove `limits` from the schema in a new major version |
+| 33 | What publishes a release (§9, #17) | The skill, on the owner's machine, after the owner merges the release PR. A workflow would publish with the computer off, but GitHub's automation would then need the right to create tags | Publish from a workflow on the merge, and exempt GitHub Actions from the tag ruleset |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

@@ -142,3 +142,9 @@ describe("bin/owner-inbox, end to end against a fake gh", () => {
     assert.match(result.stderr, /HTTP 502: Bad Gateway/);
   });
 });
+
+it("bin/release prints usage and exits 1 without a command", async () => {
+  const result = await run("release", [], { ...process.env });
+  assert.deepEqual([result.code, result.stdout], [1, ""]);
+  assert.match(result.stderr, /^Usage: release /);
+});

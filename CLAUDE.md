@@ -29,7 +29,7 @@ The rules are in `docs/ARCHITECTURE.md` and `CONTRACT.md` §4 and §12. In short
 
 ## Working here
 
-- Branch from `main` and open a PR that says `Closes #N`. Only the owner merges. Never push to `main` or force-push.
+- Branch from `main` and open a PR that says `Closes #N`. Only the owner merges. A release PR (`release/vX.Y.Z`) closes no issue, and only the owner's `/release-new-version` opens one. Never push to `main` or force-push.
 - `Depends on: #N` means that issue must be closed first. `Waits for:` names work in another repo, such as `nehoraigold/scaredy-cat-backend`.
 - If you change something a doc describes, update the doc in the same PR. A change calling repos must act on goes in `CHANGELOG.md`.
 - Keep issues, comments and PR descriptions short, and lead with the outcome.

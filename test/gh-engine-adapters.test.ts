@@ -350,6 +350,7 @@ describe("ghGitHub", () => {
       "issueLabels",
       "issues",
       "pulls",
+      "releases",
       "repoLabels",
       "timeline",
     ]));
