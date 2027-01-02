@@ -7,7 +7,7 @@ import { COMMANDS } from "../src/cli/engine.ts";
 import { runEngine } from "./support/engine-cli.ts";
 import { FakeGitHub } from "./support/fake-github.ts";
 import { ROOT, realCatalog } from "./support/team.ts";
-import { TEMPLATES, WORKFLOWS, isEntryPoint, readWorkflows, type Step } from "./support/workflow-files.ts";
+import { TEMPLATES, WORKFLOWS, isEntryPoint, readWorkflows, type Job, type Step } from "./support/workflow-files.ts";
 
 // The guardrails every workflow keeps (CONTRACT.md §7), checked statically on agent-team's workflows, the
 // calling-repo templates, and the engine's composite action.
@@ -73,6 +73,8 @@ async function planKeys(kind: string): Promise<readonly string[]> {
 }
 
 describe("agent-team's engine workflows", () => {
+  const PLAN = "fromJSON(needs.team.outputs.plan)";
+  const conditionsOf = ({ if: condition }: Step | Job) => condition!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
   const engine = workflows.filter((workflow) => workflow.file !== "ci.yml");
   const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
 
@@ -152,7 +154,6 @@ describe("agent-team's engine workflows", () => {
     assert.match(checkout!.uses!, /^actions\/checkout@/);
     assert.equal(checkout!.with?.path, ".agent-team");
     assert.equal(prepare!.uses, "./.agent-team/actions/prepare-engine");
-    const conditionsOf = (step: Step) => step.if!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
     // Without always(), a failed or timed-out agent would leave Finish no engine to send the issue back with.
     for (const step of [checkout!, prepare!]) assert.ok(conditionsOf(step).includes("always()"), step.uses);
     for (const step of [checkout!, prepare!, ...checks]) {
@@ -173,7 +174,7 @@ describe("agent-team's engine workflows", () => {
   it("run the pipeline when this repo's own PR closes either way, and look for conflicts only after a merge (#100)", () => {
     const { jobs } = engine.find((workflow) => workflow.file === "on-merge.yml")!;
     assert.equal(jobs.team!.if, "github.event.pull_request.head.repo.full_name == github.repository");
-    assert.equal(jobs["run-pipeline"]!.if, "fromJSON(needs.team.outputs.plan).commands");
+    assert.equal(jobs["run-pipeline"]!.if, `${PLAN}.commands`);
     assert.match(jobs["find-conflicts"]!.if!, /&& github\.event\.pull_request\.merged$/);
   });
 
@@ -183,7 +184,7 @@ describe("agent-team's engine workflows", () => {
     for (const { file, jobs } of engine.filter((workflow) => "team" in workflow.jobs)) {
       for (const [name, job] of Object.entries(jobs)) {
         const needs = [job.needs ?? []].flat();
-        const byPlan = job.if?.includes("fromJSON(needs.team.outputs.plan)");
+        const byPlan = job.if?.includes(PLAN);
         // GitHub skips a job when one it needs was skipped, unless its "if" says to run anyway.
         const follows = needs.some((need) => need !== "team") && !/always\(\)|cancelled\(\)/.test(job.if ?? "");
         const id = `${file} ${name}`;
@@ -194,18 +195,19 @@ describe("agent-team's engine workflows", () => {
 
   // A misspelled key reads as null on GitHub, so its job would be skipped in every repo while the run stays green.
   it("read only what their plan outputs, in conditions that are false on an empty plan (#124)", async () => {
-    const PLAN = "fromJSON(needs.team.outputs.plan)";
     const startsNothingWhenEmpty = /^\.\w+(\[0\])?( != (null|''))?$/;
     for (const { file, text, jobs } of engine.filter((workflow) => "team" in workflow.jobs)) {
       const kind = String(jobs.team!.with!.plan);
-      if (kind === "none") continue;
       const keys = await planKeys(kind);
       for (const [, key] of text.replaceAll(PLAN, "PLAN").matchAll(/PLAN\.(\w+)/g))
         assert.ok(keys.includes(key!), `${file}: the ${kind} plan has no ${key}`);
       for (const [name, job] of Object.entries(jobs).filter(([, { if: condition }]) => condition?.includes(PLAN))) {
-        const terms = job.if!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
-        const ofPlan = terms.filter((term) => term.includes(PLAN));
-        assert.ok(!job.if!.includes("||"), `${file} ${name}: an || could start it without a plan`);
+        const ofPlan = conditionsOf(job).filter((term) => term.includes(PLAN));
+        assert.doesNotMatch(
+          job.if!,
+          /\|\||!\(/,
+          `${file} ${name}: an || or a negated group could start it without a plan`,
+        );
         assert.equal(ofPlan.length, 1, `${file} ${name}`);
         assert.ok(ofPlan[0]!.startsWith(PLAN), `${file} ${name}: ${ofPlan[0]}`);
         assert.match(ofPlan[0]!.slice(PLAN.length), startsNothingWhenEmpty, `${file} ${name}`);
@@ -216,7 +218,7 @@ describe("agent-team's engine workflows", () => {
   it("run the reviewers again after each builder run on a PR that succeeded (#92, #61)", () => {
     const rerun = (file: string) => engine.find((workflow) => workflow.file === file)!.jobs["rerun-reviews"]!;
     for (const [file, builder, pr] of [
-      ["pipeline.yml", "feedback", "fromJSON(needs.team.outputs.plan).feedback_pr"],
+      ["pipeline.yml", "feedback", `${PLAN}.feedback_pr`],
       ["fix-conflicts.yml", "fix", "inputs.pr"],
     ] as const) {
       const job = rerun(file);
