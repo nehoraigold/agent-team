@@ -1,6 +1,8 @@
 export interface WorkflowRun {
   readonly id: number;
   readonly title: string;
+  /** Its page on GitHub. */
+  readonly url: string;
   readonly event: string;
   readonly headBranch: string;
   readonly headSha: string;
@@ -20,6 +22,6 @@ export interface Actions {
   /** Every run for the branch, however old. */
   runsFor(workflow: string, branch: string): Promise<readonly WorkflowRun[]>;
   rerunFailed(run: number): Promise<void>;
-  /** When the branch's latest commit was made, ISO 8601. */
-  lastCommitAt(branch: string): Promise<string>;
+  /** When a branch's latest commit, or the commit with this full id, was made. ISO 8601. */
+  lastCommitAt(ref: string): Promise<string>;
 }

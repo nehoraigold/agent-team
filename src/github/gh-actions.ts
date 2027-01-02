@@ -31,8 +31,8 @@ export class GhActions implements Actions {
     return ghSend(this.gh, "POST", `${REPO}/actions/runs/${run}/rerun-failed-jobs`);
   }
 
-  async lastCommitAt(branch: string): Promise<string> {
-    return (await ghJson(this.gh, `${REPO}/commits/${encodeURIComponent(branch)}`)).commit.committer.date;
+  async lastCommitAt(ref: string): Promise<string> {
+    return (await ghJson(this.gh, `${REPO}/commits/${encodeURIComponent(ref)}`)).commit.committer.date;
   }
 
   private async list(workflow: string, query: string): Promise<readonly WorkflowRun[]> {
@@ -43,13 +43,14 @@ export class GhActions implements Actions {
 
 /** Only the fields toRun reads, so a week of runs stays small (a full run object is several KB). */
 const RUN_FIELDS =
-  ".workflow_runs[] | {id, display_title, event, head_branch, head_sha, status, conclusion, run_attempt, " +
+  ".workflow_runs[] | {id, display_title, html_url, event, head_branch, head_sha, status, conclusion, run_attempt, " +
   "created_at, fromFork: (.head_repository.full_name != .repository.full_name)}";
 
 function toRun(raw: any): WorkflowRun {
   return {
     id: raw.id,
     title: raw.display_title,
+    url: raw.html_url,
     event: raw.event,
     headBranch: raw.head_branch,
     headSha: raw.head_sha,

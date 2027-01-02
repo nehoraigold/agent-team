@@ -13,6 +13,8 @@ const pages = (...items: unknown[][]) => JSON.stringify(items);
 const rawIssue = (number: number, fields: object = {}) => ({
   number,
   title: `T${number}`,
+  url: `https://api.github.com/repos/o/r/issues/${number}`,
+  html_url: `https://github.com/o/r/issues/${number}`,
   user: { login: "owner" },
   labels: [{ name: "qa: to do" }],
   body: null,
@@ -21,7 +23,7 @@ const rawIssue = (number: number, fields: object = {}) => ({
 });
 
 describe("GhIssues", () => {
-  it("lists open issues across pages, without PRs", async () => {
+  it("AC-24: lists open issues across pages, without PRs, each with its page", async () => {
     const gh = fakeGh(() => pages([rawIssue(1), rawIssue(2, { pull_request: {} })], [rawIssue(3, { body: "b" })]));
     const issues = await new GhIssues(gh).listOpen();
     assert.deepEqual(
@@ -34,6 +36,7 @@ describe("GhIssues", () => {
     assert.deepEqual(issues[0], {
       number: 1,
       title: "T1",
+      url: "https://github.com/o/r/issues/1",
       author: "owner",
       labels: ["qa: to do"],
       body: "",
@@ -108,6 +111,8 @@ describe("GhTimeline", () => {
 describe("GhPullRequests", () => {
   const node = (fields: object = {}) => ({
     number: 9,
+    title: "T9",
+    url: "https://github.com/o/r/pull/9",
     isDraft: false,
     isCrossRepository: false,
     headRefName: "claude/1-x",
@@ -126,7 +131,7 @@ describe("GhPullRequests", () => {
     ...fields,
   });
 
-  it("lists open PRs across GraphQL pages, with a bot's login as REST writes it", async () => {
+  it("AC-24: lists open PRs across GraphQL pages, with title, page and a bot's login as REST writes it", async () => {
     const page = (nodes: object[]) => ({ data: { repository: { pullRequests: { nodes } } } });
     const gh = fakeGh(() =>
       JSON.stringify([page([node()]), page([node({ number: 10, author: { login: "owner", __typename: "User" } })])]),
@@ -134,6 +139,8 @@ describe("GhPullRequests", () => {
     const prs = await new GhPullRequests(gh).listOpen();
     assert.deepEqual(prs[0], {
       number: 9,
+      title: "T9",
+      url: "https://github.com/o/r/pull/9",
       author: "claude[bot]",
       draft: false,
       fromFork: false,
@@ -154,6 +161,7 @@ describe("GhPullRequests", () => {
       "-F",
       "repo={repo}",
     ]);
+    assert.match(gh.calls[0]!.args[8]!, /nodes \{ number title url /);
     assert.match(gh.calls[0]!.args[8]!, /^query=query\(\$owner: String!, \$repo: String!, \$endCursor: String\)/);
   });
 
@@ -266,6 +274,8 @@ describe("GhActions", () => {
     const raw = (id: number, fork: string | null) => ({
       id,
       display_title: "t",
+      url: `https://api.github.com/repos/o/r/actions/runs/${id}`,
+      html_url: `https://github.com/o/r/actions/runs/${id}`,
       event: "pull_request",
       head_branch: "b",
       head_sha: "s",
@@ -292,6 +302,7 @@ describe("GhActions", () => {
     assert.deepEqual(runs[0], {
       id: 1,
       title: "t",
+      url: "https://github.com/o/r/actions/runs/1",
       event: "pull_request",
       headBranch: "b",
       headSha: "s",

@@ -44,6 +44,7 @@ function toSummary(raw: any): IssueSummary {
   return {
     number: raw.number,
     title: raw.title,
+    url: raw.html_url,
     author: raw.user.login,
     labels: raw.labels.map((label: { name: string }) => label.name),
     body: raw.body ?? "",

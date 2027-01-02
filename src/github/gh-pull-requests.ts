@@ -5,7 +5,7 @@ import type { LinkedPullRequest, Mergeable, PullRequestSummary, PullRequests } f
 // A link can cross repos, and a number from another repo means nothing here, so each link names its repo.
 const LINK_REPO = "repository { nameWithOwner }";
 
-const FIELDS = `number isDraft isCrossRepository headRefName headRefOid baseRefName mergeable
+const FIELDS = `number title url isDraft isCrossRepository headRefName headRefOid baseRefName mergeable
   author { login __typename } labels(first: 100) { nodes { name } }
   ${LINK_REPO}
   closingIssuesReferences(first: 50) { nodes { number ${LINK_REPO} } }`;
@@ -95,6 +95,8 @@ function toSummary(raw: any): PullRequestSummary {
   const author = raw.author?.__typename === "Bot" ? `${raw.author.login}[bot]` : (raw.author?.login ?? "ghost");
   return {
     number: raw.number,
+    title: raw.title,
+    url: raw.url,
     author,
     draft: raw.isDraft,
     fromFork: raw.isCrossRepository,
