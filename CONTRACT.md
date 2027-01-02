@@ -237,7 +237,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | **Type** | `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs`, `type: idea` | issues | exactly one | whoever files it; the PM at triage |
 | **Priority** | `P0`, `P1`, `P2`, `P3` (kept short, with no group) | issues | exactly one after triage | the PM |
 | **Area** | `area: platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
-| **Gate** | `gate: <stage> signed off`, `gate: <stage> signed off with changes`, `gate: <stage> minor` | issues | zero or more | the owner or `resume.yml` (sign-offs); the role (`minor`) |
+| **Gate** | `gate: <stage> signed off`, `gate: <stage> signed off with changes` | issues | zero or more | the owner or `resume.yml` |
 | **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the owner (`review: skip`, which counts only from the owner) |
 
 **Status** reads `<role>: <state>`: the role that holds the issue, by its catalog `handle`, and what that role is doing. Each stage belongs to one role, and no role owns two, so a status never has two meanings. Two statuses name no role: `on hold` and `in review`. What each state means, and who may set it, is the agent protocol in `WORKFLOW.md` ("Where an issue is"); every allowed move is catalog data (below).
@@ -356,7 +356,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 |---|---|
 | `off` | The stage hands off by itself. |
 | `when-flagged` | The role decides. If its output includes an owner decision, it posts `Needs human` and sets `<role>: asking owner`, and the issue waits for `gate: <stage> signed off`. Otherwise it hands off. The engine can't tell a decision from a clarifying question, so **any** question the role asked the owner at that stage makes the issue need a sign-off before the next stage starts. |
-| `always` | Every issue waits for `gate: <stage> signed off` (or `gate: <stage> minor`, which the role may use for a minor change). |
+| `always` | Every issue waits for `gate: <stage> signed off`, however small the change. |
 
 How the owner signs off, and what each kind of reply does, is the agent protocol in `WORKFLOW.md` ("Owner sign-off: gates"). `resume.yml` turns a signing reply into the label.
 
@@ -457,5 +457,7 @@ Each decision, what was chosen, and how to reverse it.
 | 14 | How an agent gives an issue back (§5.8) | `‹r›: working → ‹r›: to do` by an agent, only with a reason that `set-status` posts and an open issue in `Depends on:`, so the engine doesn't claim it again at once. Any other unfinished run counts against the limit | Remove the rule from `catalog/transitions.yml` |
 | 15 | Who may set `on hold` (§5.8) | The owner, or an agent from its own `working` status with a reason, when the owner said to wait. The status keeps its name: a rename to `owner: to do` was built and dropped, because the owner has no other state and the name needed special cases | Remove the agent rule from `catalog/transitions.yml` |
 | 16 | Where comment headers are defined (§5.6, §5.8) | Every kind, who posts it and what for, is data in `catalog/comments.yml`, in one format, `**[<header>] <kind>:**`. Each agent gets its own kinds, its stage and its allowed status moves in a generated `team.yml`, which wins over add-ons like the base role and `WORKFLOW.md`, and a test holds the docs and the engine to the list | List the kinds in `WORKFLOW.md` and drop `team.yml` from `engine instructions` and `_agent.yml`'s prompt |
+| 17 | Small changes at a gated stage | No `gate: <stage> minor` label: every gated stage waits for the owner's sign-off, however small the change. The engine never checked who added `minor`, so any agent could skip a gate with it | Restore the label in `catalog/labels.yml` and `gate-state.ts`, accepted only from the owner or only at design |
+| 18 | Where an agent files a new issue | Always in `pm: to do`, so triage routes it. Only the owner files straight into a later stage, because an agent's issue counts as the owner's and would otherwise skip triage and planning | Give `agent` back the `none → ‹any›: to do` and `‹any›: backlog` rules in `catalog/transitions.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

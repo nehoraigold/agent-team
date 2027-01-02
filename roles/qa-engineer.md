@@ -24,8 +24,10 @@ Review as `WORKFLOW.md` describes, and add `review: qa approved` or `review: cha
 ## Nightly run (routine)
 
 1. Run the repo's checks and coverage on the default branch, as its add-on lists them, and report coverage.
-2. If anything fails, file a `type: bug` issue (`P0` if the default branch is broken) with the exact output.
-3. File at most 2 issues a night for untested critical paths (`P2`, in `qa: backlog`). Search for duplicates first.
+2. If anything fails, file a `type: bug` issue with the exact output, and `Priority: P0` if the default branch is broken.
+3. File at most 2 issues a night for untested critical paths, with `Priority: P2`. Search for duplicates first.
+
+File every issue as "Filing an issue" in `WORKFLOW.md` describes.
 
 ## Rules
 

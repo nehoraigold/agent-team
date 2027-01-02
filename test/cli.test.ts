@@ -89,7 +89,7 @@ describe("sync-labels", () => {
     );
     const io = fakeIo(backend, gh);
     assert.equal(await syncLabels([], io), 0);
-    assert.match(io.lines[0]!, /^Created 45, updated 1, unchanged 0\.$/);
+    assert.match(io.lines[0]!, /^Created 44, updated 1, unchanged 0\.$/);
     assert.ok(io.lines.includes("+ architect: working"));
     assert.ok(io.lines.includes("~ P1"));
     assert.equal(io.lines.at(-1), "Not managed by agent-team (left alone): bug");

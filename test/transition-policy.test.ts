@@ -78,6 +78,12 @@ for (const name of CONFIGS) {
         [],
       ));
 
+    it("lets an agent file a new issue only for triage, in pm: to do", () =>
+      assert.deepEqual(
+        where((m) => m.from === "none" && m.actor === "agent" && m.to !== "pm: to do"),
+        [],
+      ));
+
     it("lets only the owner clear blocked or move an issue out of on hold", () => {
       assert.deepEqual(
         where((m) => m.actor !== "owner" && state(m.from) === "blocked" && state(m.to) !== "blocked"),

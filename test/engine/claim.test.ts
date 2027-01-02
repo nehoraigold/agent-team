@@ -109,7 +109,7 @@ describe("Claim", () => {
 
   it("clears stale sign-offs when a gated stage starts a new round", async () => {
     const github = new FakeGitHub()
-      .addIssue({ number: 2, labels: ["designer: to do", "gate: design signed off", "gate: design minor"] })
+      .addIssue({ number: 2, labels: ["designer: to do", "gate: design signed off"] })
       .record(2, { kind: "labeled", label: "designer: working" });
     await claimIn("app", github, "design");
     assert.deepEqual(github.labelsOf(2), ["designer: working"]);
@@ -122,6 +122,20 @@ describe("Claim", () => {
       .record(2, { kind: "labeled", label: "gate: design signed off with changes" });
     await claimIn("app", github, "design");
     assert.deepEqual(github.labelsOf(2), ["gate: design signed off with changes", "designer: working"]);
+  });
+
+  it("lets the architect take a design the designer revised after a sign-off with changes", async () => {
+    // The owner signs off with changes, the designer applies them in its next round and hands off.
+    const github = new FakeGitHub()
+      .addIssue({ number: 2, labels: ["architect: to do", "gate: design signed off with changes"] })
+      .record(2, { kind: "labeled", label: "designer: working" })
+      .record(2, { kind: "labeled", label: "designer: asking owner" })
+      .record(2, { kind: "labeled", label: "gate: design signed off with changes", actor: OWNER })
+      .record(2, { kind: "labeled", label: "designer: to do" })
+      .record(2, { kind: "labeled", label: "designer: working" })
+      .record(2, { kind: "labeled", label: "architect: to do" });
+    assert.equal((await claimIn("app", github, "tech-plan")).number, 2);
+    assert.deepEqual(github.commentsOn(2), []);
   });
 
   it("drops a sign-off with changes from an earlier round", async () => {

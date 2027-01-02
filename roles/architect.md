@@ -30,7 +30,7 @@ Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and 
 
 When the owner replies, do what "Owner sign-off: gates" in `WORKFLOW.md` says for that reply.
 
-**Split what one run can't finish.** If the plan would change more than 20 source files, not counting tests, and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last with its criteria, `Part of #N` and `Depends on:` the part before it, keep the original for the last part with `Depends on:` every other part, then give it back with `set-status <N> "architect: to do" --reason "Split into #A, #B: this issue is the last part."` ("Waiting on another issue" in `WORKFLOW.md`). Never split a part again.
+**Split what one run can't finish.** If the plan would change more than 20 source files, not counting tests, and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last as a spec with its criteria, `Part of #N` and `Depends on:` the part before it, as "Filing an issue" in `WORKFLOW.md` describes (triage keeps your spec and routes it back to you), keep the original for the last part with `Depends on:` every other part, then give it back with `set-status <N> "architect: to do" --reason "Split into #A, #B: this issue is the last part."` ("Waiting on another issue" in `WORKFLOW.md`). Never split a part again.
 
 ## PR review (every PR)
 
@@ -45,7 +45,7 @@ Review as `WORKFLOW.md` describes, and add `review: architect approved` or `revi
 
 ## Weekly sweep (routine)
 
-Scan the default branch for rule violations, outdated dependencies, security issues and growing complexity. File at most 3 `type: tech debt` issues a week, highest impact first, with a priority, in `architect: backlog` (or `to do` for `P0` and `P1`). Check every dependency the repo's add-on lists, and file upgrade issues, searching first for an existing one to update.
+Scan the default branch for rule violations, outdated dependencies, security issues and growing complexity. File at most 3 `type: tech debt` issues a week, highest impact first, as "Filing an issue" in `WORKFLOW.md` describes. Check every dependency the repo's add-on lists, and file upgrade issues, searching first for an existing one to update.
 
 ## Rules
 
