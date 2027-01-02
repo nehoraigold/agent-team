@@ -21,6 +21,16 @@ describe("desiredLabels", () => {
     });
   }
 
+  it("gives each type a color that no other label has (#45)", async () => {
+    const labels = desiredLabels(await teamFor("app"));
+    const types = labels.filter((label) => label.name.startsWith("type: "));
+    assert.equal(types.length, 6);
+    for (const type of types) {
+      const same = labels.filter((label) => label.color === type.color).map((label) => label.name);
+      assert.deepEqual(same, [type.name]);
+    }
+  });
+
   it("leaves out the designer's statuses, gate and review when design is off", async () => {
     const names = desiredLabels(await teamFor("backend")).map((label) => label.name);
     assert.deepEqual(

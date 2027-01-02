@@ -28,12 +28,12 @@ P0                                       #b91c1c  Broken or unsafe: fix now
 P1                                       #ef4444  Next up
 P2                                       #fca5a5  Soon
 P3                                       #fee2e2  Nice to have
-type: feature                            #86efac  New behavior
-type: bug                                #86efac  Something isn't working
-type: tech debt                          #86efac  Code quality or architecture improvement
-type: ux                                 #86efac  Visual or UX change with no new behavior
-type: docs                               #86efac  Documentation only
-type: idea                               #86efac  Rough idea from the owner; the PM specs or declines it
+type: feature                            #22c55e  New behavior
+type: bug                                #9333ea  Something isn't working
+type: tech debt                          #b45309  Code quality or architecture improvement
+type: ux                                 #ec4899  Visual or UX change with no new behavior
+type: docs                               #2563eb  Documentation only
+type: idea                               #9ca3af  Rough idea from the owner; the PM specs or declines it
 area: platform                           #5eead4  Changes .github/, .claude/ or the repo's protected-paths: the platform engineer's work
 review: architect approved               #7dd3fc  The architect approved this PR
 review: qa approved                      #7dd3fc  The QA engineer approved this PR

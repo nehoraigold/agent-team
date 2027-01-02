@@ -242,7 +242,7 @@ The protocol is what the team leaves in GitHub, and what tools on either side ma
 
 #### Labels
 
-Every label belongs to one group and reads as plain English: `<group>: <value>`, with a colon and a space. **What the issue is** (type, priority, area) is separate from **where it is now** (status). Each group has its own color family, so the list is easy to scan.
+Every label belongs to one group and reads as plain English: `<group>: <value>`, with a colon and a space. **What the issue is** (type, priority, area) is separate from **where it is now** (status). Each group has its own color family, except that each type has its own color, so the list is easy to scan and an issue's type shows at a glance.
 
 | Group | Labels | On | How many | Set by |
 |---|---|---|---|---|
