@@ -155,6 +155,11 @@ describe("the /open-issue skill", () => {
     assert.ok(Number(/--limit (\d+)/.exec(command)?.[1]) >= 1000, command);
   });
 
+  it("reads the pin from the default branch it looks up, never from a hardcoded main", () => {
+    assert.match(skill, /defaultBranchRef/);
+    assert.doesNotMatch(skill, /origin[ /]main\b/);
+  });
+
   it("AC-13: starts only when typed, and pre-approves only commands that read", () => {
     const frontmatter = parse(/^---\n([^]*?)\n---\n/.exec(skill)![1]!);
     assert.equal(frontmatter["disable-model-invocation"], true);

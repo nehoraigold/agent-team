@@ -384,13 +384,13 @@ Agents never release, tag or move a pin.
 
 | Skill | Does | Runs in |
 |---|---|---|
-| `/platform` (#41) | The platform engineer's two jobs (below) | every repo with a team |
+| `/platform` (#41) | The platform engineer's three jobs (below) | every repo with a team |
 | `/update-agent-team` (#38) | Moves a repo's pin and makes the changes the new version requires | every repo with a team |
 | `/owner-inbox` (#36) | Lists what waits on the owner | every repo with a team |
 | `/open-issue` (#37) | Files the owner's idea as a spec | every repo with a team |
 | `/release-new-version` (#17) | Releases a version | agent-team only |
 
-**`/platform` has two jobs:** applying a `Needs platform` patch, and any other change to a repo's own team under `.github/` or `.claude/`: config, role add-ons, the setup action, CI, Dependabot, CODEOWNERS.
+**`/platform` has three jobs:** applying a `Needs platform` patch; any other change to a repo's own team under `.github/` or `.claude/` (config, role add-ons, the setup action, CI, Dependabot, CODEOWNERS); and fixing review feedback on a platform PR, which the developer never works on.
 
 **How they ship (#39):** the skills for every repo will be one Claude Code plugin from agent-team, installed once at user scope on the owner's machine. Nothing is copied into a calling repo. Until the plugin exists, a skill that's built lives in agent-team's `.claude/skills/` and runs only there. Where a skill doesn't exist yet or can't run, the owner does its job by hand, under the same rules.
 
