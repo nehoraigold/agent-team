@@ -1,6 +1,6 @@
 import type { Actions, WorkflowRun } from "./actions.ts";
 import type { GhApi } from "./gh-cli.ts";
-import { ghJson, ghPages, ghSend } from "./gh-pages.ts";
+import { ghJson, ghLines, ghSend } from "./gh-pages.ts";
 
 const REPO = "repos/{owner}/{repo}";
 
@@ -21,8 +21,7 @@ export class GhActions implements Actions {
 
   async runs(workflow: string, event: string, since: string): Promise<readonly WorkflowRun[]> {
     const query = `event=${event}&created=${encodeURIComponent(`>=${since}`)}&per_page=100`;
-    const pages = await ghPages(this.gh, `${REPO}/actions/workflows/${workflow}/runs?${query}`);
-    return pages.flatMap((page) => page.workflow_runs).map(toRun);
+    return (await ghLines(this.gh, `${REPO}/actions/workflows/${workflow}/runs?${query}`, RUN_FIELDS)).map(toRun);
   }
 
   rerunFailed(run: number): Promise<void> {
@@ -34,6 +33,11 @@ export class GhActions implements Actions {
   }
 }
 
+/** Only the fields toRun reads, so a week of runs stays small (a full run object is several KB). */
+const RUN_FIELDS =
+  ".workflow_runs[] | {id, display_title, event, head_branch, head_sha, status, conclusion, run_attempt, " +
+  "created_at, fromFork: (.head_repository.full_name != .repository.full_name)}";
+
 function toRun(raw: any): WorkflowRun {
   return {
     id: raw.id,
@@ -41,7 +45,7 @@ function toRun(raw: any): WorkflowRun {
     event: raw.event,
     headBranch: raw.head_branch,
     headSha: raw.head_sha,
-    fromFork: raw.head_repository?.full_name !== raw.repository.full_name,
+    fromFork: raw.fromFork,
     status: raw.status,
     conclusion: raw.conclusion,
     attempt: raw.run_attempt,

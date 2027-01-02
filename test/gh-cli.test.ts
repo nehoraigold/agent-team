@@ -26,6 +26,14 @@ describe("ghApi", () => {
     );
   });
 
+  it("returns output larger than Node's default 1 MiB buffer, as a busy repo's runs can be", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "loud-gh-"));
+    await writeFile(join(folder, "gh"), `#!/bin/sh\nhead -c ${3 * 1024 * 1024} /dev/zero | tr '\\0' 'x'\n`);
+    await chmod(join(folder, "gh"), 0o755);
+    const env = { ...process.env, PATH: `${folder}${delimiter}${process.env.PATH}` };
+    assert.equal((await ghApi(env)(["x"])).length, 3 * 1024 * 1024);
+  });
+
   it("fails with the exit status when gh says nothing", async () => {
     const folder = await mkdtemp(join(tmpdir(), "silent-gh-"));
     await writeFile(join(folder, "gh"), "#!/bin/sh\nexit 3\n");
