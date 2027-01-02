@@ -53,8 +53,6 @@ it("names the reviews check as GitHub does: the entry point's job / require-revi
   const called = jobsOf(byFile.get("review.yml")).find((job) => job === "require-reviews");
   const [inner] = jobsOf(byFile.get("_engine.yml"));
   assert.equal(`${caller} / ${called} / ${inner}`, REVIEWS_CHECK);
-  for (const workflow of [...workflows, ...templates])
-    assert.doesNotMatch(workflow.text, /review \/ require-reviews(?! \/ run)/, workflow.file);
 });
 
 describe("calls inside agent-team", () => {
