@@ -17,7 +17,7 @@ export interface GateView {
  * always: working at the stage makes it wait. when-flagged: asking the owner at the stage makes it wait.
  * Only a later sign-off from a trusted login clears it, and removing one makes it wait again. After a sign-off
  * with changes, the role's next round applies them and hands off without asking again, so that round doesn't
- * make the gate wait.
+ * make the gate wait. A retry of that round still does (#25).
  */
 export function gateState(events: readonly TimelineEvent[], gate: GateView): GateState {
   const waitsOn = `${gate.handle}: ${gate.mode === "always" ? "working" : "asking owner"}`;

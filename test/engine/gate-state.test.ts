@@ -44,11 +44,12 @@ describe("gateState, always", () => {
       "cleared",
     ],
     [
-      "a second round after the changes were applied",
+      "a new round after the changes were applied and handed off",
       [
         on("designer: working"),
         on("gate: design signed off with changes"),
         on("designer: working"),
+        on("architect: to do"),
         on("designer: working"),
       ],
       "waiting",
