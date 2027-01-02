@@ -2,7 +2,7 @@
 name: owner-inbox
 description: List everything that waits on the owner, and post their answers once they confirm.
 disable-model-invocation: true # CI agents check out this repo and must not start it
-allowed-tools: Bash(git fetch origin main), Bash(git show:*), Bash(gh repo view:*), Bash(gh api user --jq .login), Bash(bin/owner-inbox:*), Bash(gh issue view:*), Bash(gh pr view:*)
+allowed-tools: Bash(git fetch origin main), Bash(git show origin/main:*), Bash(gh repo view:*), Bash(gh api user --jq .login), Bash(bin/owner-inbox:*), Bash(gh issue view:*), Bash(gh pr view:*)
 ---
 
 # /owner-inbox

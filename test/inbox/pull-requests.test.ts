@@ -75,6 +75,14 @@ describe("owner-inbox: pull requests", () => {
     assert.deepEqual((await runInbox(github)).lines, [`- Merge #9: PR 9 ${prUrl(9)}`]);
   });
 
+  it("says to resolve the conflicts first, and leaves an agent's PR to the automation", async () => {
+    const conflicting = (author: string) => addReadyPr(new FakeGitHub(), { author, mergeable: "CONFLICTING" });
+    const todo = async (author: string) => (await runInbox(conflicting(author))).lines;
+    assert.deepEqual(await todo(OWNER), [`- Resolve the conflicts in #9, then merge it: PR 9 ${prUrl(9)}`]);
+    assert.deepEqual(await todo("stranger"), [`- Resolve the conflicts in #9, then approve it: PR 9 ${prUrl(9)}`]);
+    assert.deepEqual(await todo(BOT), [NOTHING]);
+  });
+
   it("AC-11: finds a fork's run even if its branch is named like this repo's default branch", async () => {
     const github = new FakeGitHub().addPr({ number: 9, fromFork: true, headRef: "main", labels: [SKIP] });
     github.record(9, { kind: "labeled", actor: OWNER, label: SKIP });
