@@ -135,9 +135,11 @@ describe("agent-team's engine workflows", () => {
     assert.match(checkout!.uses!, /^actions\/checkout@/);
     assert.equal(checkout!.with?.path, ".agent-team");
     assert.equal(prepare!.uses, "./.agent-team/actions/prepare-engine");
+    const conditionsOf = (step: Step) => step.if!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
+    // Without always(), a failed or timed-out agent would leave Finish no engine to send the issue back with.
+    for (const step of [checkout!, prepare!]) assert.ok(conditionsOf(step).includes("always()"), step.uses);
     for (const step of [checkout!, prepare!, ...checks]) {
-      const conditions = step.if!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
-      assert.ok(conditions.includes("steps.remove-copy.outcome == 'success'"), step.name ?? step.uses);
+      assert.ok(conditionsOf(step).includes("steps.remove-copy.outcome == 'success'"), step.name ?? step.uses);
       assert.doesNotMatch(step.if!, /\|\|/, "an || could run the step without the deletion");
     }
     assert.ok(checks.every((step) => step.run?.startsWith(".agent-team/bin/engine ")));
