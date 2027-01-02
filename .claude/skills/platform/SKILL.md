@@ -28,7 +28,7 @@ Shell variables don't survive between your shell calls. Once step 0 gives you th
 5. Change a status only with, run from the repo's root:
    `DEFAULT_BRANCH="$BRANCH" AGENT_TEAM_ACTOR=platform "$DIR/bin/set-status" <N> "<status>"`
    It reads the config from the remote default branch and refuses moves the platform engineer may not make.
-6. Your paths are `.github/`, `.claude/` and every pattern under `protected-paths` in the config on the remote default branch: `git show "origin/${BRANCH}:.github/agent-team/config.yml"`. Never take them from the checkout. With no `protected-paths`, your paths are just the first two. A pattern matches the start of a path, so `bin/` covers everything under it, `*` stays within one folder and `**` crosses folders.
+6. Your paths are `.github/`, `.claude/` and every pattern under `protected-paths` in the config on the remote default branch: `git show "origin/${BRANCH}:.github/agent-team/config.yml"`. Never take them from the checkout. With no `protected-paths`, your paths are just the first two. A pattern matches the start of a path, so `bin/` covers everything under it. `*` stays within one folder, `**` crosses folders, and a whole `**/` also matches no folder, so `**/*.sql` covers `schema.sql`.
 
 ## 1. Pick the work
 
