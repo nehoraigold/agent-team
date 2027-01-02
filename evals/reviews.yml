@@ -3,7 +3,7 @@
 # head: the commit that was reviewed. finds: every blocking item the original reviews found, none for a clean PR.
 # by: who should find it. Empty if a replay can't show the problem: then it's neither missed nor extra.
 # in: a pattern for the file the item names. words: a pattern for its text. Keep both narrow: one that also matches
-# another problem in the file counts a missed bug as found.
+# another problem in the file counts a missed bug as found. (?=.*a).*b matches a text that has both a and b.
 # said: what the original reviews wrote, shortened. A test holds each pattern to it.
 # Leave out items about a PR's description, issues or CI, because a replay has none of them. Never add a PR whose
 # answer is in the reviewers' instructions, team.yml included.
@@ -18,7 +18,7 @@ cases:
       - what: A run that died after opening its PR is built again instead of moving to in review
         by: [architect, qa-engineer]
         in: src/engine/release-stale-work\.ts
-        words: open(ed|ing)? (its|a|the) PR|open-PR|\bin review\b
+        words: \bopen(ed|ing)? (its|a|the) PR\b|\ban open PR\b|\bopen-PR check
         said:
           - file: src/engine/release-stale-work.ts
             problem: A developer whose run died after opening its PR is sent back to build again
@@ -27,7 +27,7 @@ cases:
       - what: A fresh claim is released while its agent works, because a removed label's old time counts
         by: [architect, qa-engineer]
         in: src/engine/release-stale-work\.ts
-        words: \bunlabeled\b|\blabeledAt\b|\b(old|older|fresh|just) claim|just claimed
+        words: \bunlabeled\b|\b(old|older|fresh) claim|\bjust claimed
         said:
           - file: src/engine/release-stale-work.ts:67
             problem: An issue this run just claimed can be released while its agent works
@@ -36,7 +36,7 @@ cases:
       - what: Deleting the sweep's call, or adding a trigger it doesn't know, leaves every test green
         by: [qa-engineer]
         in: test/|src/cli/commands/housekeeping\.ts
-        words: tests? (stays? |still )?green|untested|no test|nothing tests|still pass|PIPELINE_EVENTS
+        words: (?=.*(\bgreen\b|\buntested\b|\bno test|\bstill pass)).*(\b(delet|remov)\w* .*\bcall\b|\btriggers?\b|PIPELINE_EVENTS)
         said:
           - file: src/cli/commands/housekeeping.ts:37
             problem: Deleting the call would leave every test green
@@ -47,7 +47,7 @@ cases:
       - what: An approval with changes is lost if the run that applies them runs twice
         by: [architect, qa-engineer]
         in: src/engine/
-        words: \btwice\b|\bretr(y|ies|ied)\b|\bsecond claim\b
+        words: (?=.*(\bapprov|\bsign(ed)?[- ]off\b)).*(\btwice\b|\bretr(y|ies|ied)\b|\bsecond claim\b)
         said:
           - file: src/engine/gate-state.ts:31
             problem: An approval with changes is still lost if the round applying it runs twice
@@ -56,7 +56,7 @@ cases:
       - what: Triage has no rule that sends every split part back to the architect
         by: [architect, qa-engineer]
         in: roles/
-        words: \bsplit (part|issue)s?\b|\bPart of\b
+        words: \bsplit (part|issue)s?\b
         said:
           - file: roles/architect.md:33
             problem: Triage won't send every split part back to the architect
@@ -69,14 +69,14 @@ cases:
       - what: A pattern such as /db/migrations/ is accepted and never matches
         by: [architect]
         in: schema/config\.v1\.json|src/engine/(protected-)?paths\.ts
-        words: \bleading\b|\bnever match|\bmatch(es)? nothing
+        words: \bleading (slash|`?/)|(?=.*\b(never match|match(es)? nothing)).*[\s`'\"]\.?/\w
         said:
           - file: schema/config.v1.json
             problem: A pattern such as `/db/migrations/` passes the schema but never matches
       - what: Some text for agents still names only .github/ and .claude/
         by: [architect]
         in: roles/|catalog/|CONTRACT\.md
-        words: \bstill (says?|names?|lists?|describes?)\b|\bstale\b|\bonly `?\.github/|more narrowly
+        words: (?=.*(\bstill\b|\bstale\b|\bonly\b|\bnarrow)).*\.(github|claude)/
         said:
           - file: roles/architect.md:23
             problem: Some agent-facing text still says only `.github/` and `.claude/`
@@ -90,7 +90,7 @@ cases:
       - what: protectedPaths sits between ciRoles and its doc comment
         by: [architect]
         in: src/team/team\.ts
-        words: doc comment|undocumented|stacked comments
+        words: (?=.*\b(ciRoles|protectedPaths)\b).*(doc comment|\bundocumented\b|stacked comments)
         said:
           - file: src/team/team.ts:29
             problem: "`protectedPaths` was inserted between `ciRoles` and its doc comment"
@@ -121,7 +121,7 @@ cases:
       - what: The docs still say that npm run golden rewrites only test/golden
         by: [qa-engineer]
         in: docs/TESTING\.md|CLAUDE\.md
-        words: \bgolden\b
+        words: (?=.*\bgolden\b).*(WORKFLOW\.md|\bonly\b)
         said:
           - file: docs/TESTING.md:11
             problem: "`npm run golden` now also rewrites `WORKFLOW.md`, but the docs still say only `test/golden/`"
