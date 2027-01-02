@@ -1,6 +1,7 @@
 name: Fix conflicts
 
-# Public. The builder merges the default branch into a conflicting agent PR. Started by find-conflicts through
+# Public. The builder continues a PR: it merges the default branch into a conflicting one, or applies the owner's
+# answer to its question or after the review round limit. Started by find-conflicts and resume through
 # the calling repo's agent-fix-conflicts.yml, whose run-name tells the engine which PR a run was for.
 # Interface (CONTRACT.md §5.2): input pr; one secret; the agent permissions.
 
@@ -44,6 +45,20 @@ jobs:
       role: ${{ fromJSON(needs.team.outputs.plan).role }}
       pr: ${{ inputs.pr }}
       task: ${{ fromJSON(needs.team.outputs.plan).task }}
+
+  # A builder that pushed nothing starts no review. The command does nothing if it did push.
+  rerun-reviews:
+    needs: [team, fix]
+    uses: ./.github/workflows/_engine.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    with:
+      team_repo: ${{ needs.team.outputs.repo }}
+      team_sha: ${{ needs.team.outputs.sha }}
+      command: rerun-reviews
+      args: '["${{ inputs.pr }}"]'
 
   # The default branch can move while the fix runs, and checks skip a PR whose fix is still running.
   find-conflicts:

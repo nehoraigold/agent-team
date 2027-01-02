@@ -132,6 +132,11 @@ describe("judgeFailedRuns", () => {
       "1 9 retry",
     ]);
     assert.deepEqual(judge([fix], [pr({})], "conflict"), ["1 9 the PR isn't reported as conflicting (MERGEABLE)"]);
+    const sentBack = (labels: string[]) => judge([fix], [pr({ labels })], "conflict");
+    assert.deepEqual(sentBack(["review: changes requested"]), ["1 9 retry"], "it carried the owner's answer (#59)");
+    assert.deepEqual(sentBack(["review: changes requested", "review: asking owner"]), [
+      "1 9 the PR isn't reported as conflicting (MERGEABLE)",
+    ]);
     assert.deepEqual(judge([run({ title: "odd" })], [pr({})], "conflict"), ["1 - no open PR found for it"]);
   });
 
@@ -162,13 +167,13 @@ describe("RetryFailedRuns", () => {
     add("agent-review.yml", { id: 4, createdAt: "2025-01-01T00:00:00Z" });
     add("agent-review.yml", { id: 5, headBranch: "gone" });
     const { context, io } = await engineFor("backend", github);
-    assert.equal(await new RetryFailedRuns(context).run("2026-01-01T00:00:00Z"), 1);
-    assert.deepEqual(github.reruns, [2]);
+    assert.equal(await new RetryFailedRuns(context).run("2026-01-01T00:00:00Z"), 2);
+    assert.deepEqual(github.reruns, [2, 3]);
     assert.deepEqual(io.lines, [
       "Skipped agent-review.yml run 1 (PR 9): a reviewer requested changes.",
       "Skipped agent-review.yml run 5 (PR -): no open PR found for it.",
       "Re-ran the failed jobs of agent-pipeline.yml run 2 (PR 9).",
-      "Skipped agent-fix-conflicts.yml run 3 (PR 9): the PR isn't reported as conflicting (MERGEABLE).",
+      "Re-ran the failed jobs of agent-fix-conflicts.yml run 3 (PR 9).",
     ]);
   });
 });

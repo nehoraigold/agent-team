@@ -69,6 +69,6 @@ export function fixConflictsPlan(team: Team, pr: number): { role: string; task: 
   if (!builder) throw new Error("No role in this repo builds, so nobody can fix conflicts.");
   return {
     role: builder.id,
-    task: `PR #${pr} conflicts with the default branch. Resolve it as your role file describes under "Merge conflicts", then address any open review feedback on the PR.`,
+    task: `Continue PR #${pr}: it conflicts with the default branch, or the owner answered a question on it. Resolve any conflict as your role file describes under "Merge conflicts", then apply the owner's answer and address any open review feedback.`,
   };
 }

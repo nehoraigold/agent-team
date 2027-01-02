@@ -92,6 +92,8 @@ Ask instead of guessing whenever requirements are unclear or contradict each oth
 
 Post `**[Role] Needs human:**` with **one specific question** and the options you see, your recommendation first. Then run `set-status <N> "<your role>: asking owner"` and stop. Any reply from the owner moves the issue back to your `to do`, even one that only says they'll answer later, and the next run continues from what they wrote.
 
+**On a PR,** post the question on the PR and add `review: asking owner` instead of running `set-status`: the issue stays `in review`. If `review: changes requested` is on, leave it on. Then stop. Without the label, the owner's answer starts nothing.
+
 <!-- diagram asking: generated from catalog/ by npm run golden -->
 
 ```mermaid
@@ -153,7 +155,7 @@ stateDiagram-v2
   ready --> [*] : the owner approves
 ```
 
-Each reviewer posts **one** comment headed `**[Role] Approved:**` or `**[Role] Changes requested:**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <handle> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`. Then end with the same verdict as your structured output: `approved`, `changes requested` or `asking owner`. Only that verdict decides whether the PR can merge. Labels only show it and start the next step. The owner's reply on the PR (only the owner's counts there) removes `review: asking owner` and re-runs the waiting reviewers at once, unless the PR got new commits, a reviewer requested changes, or the review started more than 30 days ago (GitHub's limit for a re-run); then they run with the next commit. If another reviewer is still running at that moment, the next sweep re-runs them instead, within the retry limit.
+Each reviewer posts **one** comment headed `**[Role] Approved:**` or `**[Role] Changes requested:**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <handle> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`. Then end with the same verdict as your structured output: `approved`, `changes requested` or `asking owner`. Only that verdict decides whether the PR can merge. Labels only show it and start the next step. The owner's reply on the PR (only the owner's counts there) removes `review: asking owner`. If the builder asked, it starts the builder; otherwise it re-runs the waiting reviewers at once, unless the PR got new commits, a reviewer requested changes, or the review started more than 30 days ago (GitHub's limit for a re-run); then they run with the next commit. If another reviewer is still running at that moment, the next sweep re-runs them instead, within the retry limit.
 
 ```mermaid
 stateDiagram-v2
@@ -166,7 +168,7 @@ stateDiagram-v2
   running --> asking : a reviewer's question
   asking --> running : the owner answers, or new commits
   changes --> limit : too many rounds
-  limit --> changes : the owner requests changes
+  limit --> changes : the owner rules, or requests changes
   limit --> [*] : the owner merges as is
 ```
 
@@ -179,7 +181,7 @@ stateDiagram-v2
 
 **Re-reviews** check only whether your own earlier blocking items were fixed, and the diff since the commit you last reviewed. New blocking items are allowed only for problems the new commits introduced, or for a real bug or security issue. A reviewer whose area the new commits didn't touch approves again.
 
-`review: changes requested` sends the PR back to the developer, up to the `review_rounds` limit in `catalog/limits.yml`, after which the owner decides. That's true for every PR except `area: platform` ones, whose feedback the owner handles with `/platform`. The builder fixes every blocking item, applies the nits that touch only lines the PR already changes, updates the description, pushes, replies in one `**[Role] Review replies:**` comment with one line per item, and removes `review: changes requested`. If nothing needed a commit, such as after a fix to the description, the automation re-runs the reviewers who hadn't approved (on an `area: platform` PR, `/platform` does). If another reviewer is still running at that moment, the next sweep re-runs them instead. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
+`review: changes requested` sends the PR back to the developer, up to the `review_rounds` limit in `catalog/limits.yml`, after which the owner decides. At that limit, any comment from the owner on the PR, without a `**[Role]` header, is their **ruling**: it sends the builder back and restarts the count. The ruling overrides the reviewers. An item it drops or accepts is settled, and no reviewer raises it again. A blocking item it doesn't mention is still blocking. All of this is true for every PR except `area: platform` ones, whose feedback the owner handles with `/platform`. The builder fixes every blocking item, applies the nits that touch only lines the PR already changes, updates the description, pushes, replies in one `**[Role] Review replies:**` comment with one line per item, and removes `review: changes requested`. If nothing needed a commit, such as after a fix to the description, the automation re-runs the reviewers who hadn't approved (on an `area: platform` PR, `/platform` does). If another reviewer is still running at that moment, the next sweep re-runs them instead. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
 
 **A PR is ready for the owner** when CI is green and it has every approval that applies. The builder runs `.agent-team/bin/enable-auto-merge <PR>` right after opening the PR, so the owner's approval merges it. The command refuses if the base branch doesn't require an approval and the review check, because GitHub would then merge the PR before the owner saw it. The PR then stays open for the owner to merge, with the command's message in a comment. Agents never approve or merge a PR, and never turn on auto-merge any other way.
 

@@ -26,13 +26,13 @@ Never work on a PR labeled `area: platform`.
 
 When your PR conflicts with the default branch, the automation starts a run for you.
 1. `gh pr checkout <N>`, then merge the default branch. **Never rebase or force-push.**
-2. Resolve each conflict so both sides' intent survives. Regenerate lockfiles with the repo's tools instead of editing them. If resolving needs a product, design or architecture decision, ask the owner on the PR.
+2. Resolve each conflict so both sides' intent survives. Regenerate lockfiles with the repo's tools instead of editing them. If resolving needs a product, design or architecture decision, ask the owner on the PR, as "Asking the owner" in `WORKFLOW.md` describes.
 3. Run the checks, commit the merge, push, and comment on the PR with what you resolved.
 
 ## Review feedback (`review: changes requested`)
 
-1. Read every review comment you haven't replied to, including the owner's GitHub reviews and inline comments. Everything the owner asks for is blocking unless they say it's optional.
-2. Fix every blocking item. Apply the nits that touch only lines the PR already changes. Leave follow-ups. If you disagree, reply with your reasoning; a second disagreement on the same point goes to the owner.
+1. Read every review comment you haven't replied to, including the owner's GitHub reviews and inline comments. Everything the owner asks for is blocking unless they say it's optional. If the review round limit was reached, the owner's comment after it is a ruling: apply it as "PR review" in `WORKFLOW.md` describes.
+2. Fix every blocking item. Apply the nits that touch only lines the PR already changes. Leave follow-ups. If you disagree, reply with your reasoning; a second disagreement on the same point goes to the owner, as a question on the PR.
 3. If files changed, merge the default branch, run the checks and push. Update the PR description. If only the description or your reply settles the feedback, push nothing: the reviewers run again by themselves.
 4. Reply in one `**[Developer] Review replies:**` comment, one line per item. If the owner posted a new "request changes" review meanwhile, leave `review: changes requested` on and stop: another run handles it. Otherwise remove it.
 

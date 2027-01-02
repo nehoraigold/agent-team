@@ -1,8 +1,9 @@
 import type { Stage } from "../catalog/catalog.ts";
-import { REVIEW, gateLabel, isHeaderComment } from "../protocol/protocol.ts";
+import { ENTRY_POINTS, REVIEW, gateLabel, isHeaderComment } from "../protocol/protocol.ts";
 import type { EngineContext, StatusWriter } from "./context.ts";
 import { classifyReply } from "./reply.ts";
 import type { ReviewRerun } from "./rerun-reviews.ts";
+import { builderWaits } from "./reviews.ts";
 
 /** A new comment, as resume.yml's event gives it. */
 export interface NewComment {
@@ -17,6 +18,7 @@ export interface NewComment {
 /**
  * Turns the owner's answer to a waiting question into the next status, so the reply alone resumes the work.
  * On a gated stage, the reply may sign it off (CONTRACT.md §8). A delegate may answer on issues only.
+ * On a PR, it starts whoever waited: the builder, or else the reviewers.
  */
 export class Resume {
   private readonly context: EngineContext;
@@ -48,9 +50,21 @@ export class Resume {
 
   private async resumeReview(comment: NewComment): Promise<boolean> {
     if (!this.isOwner(comment)) return this.ignore("On a PR, only the owner's reply counts.");
-    await this.context.github.issues.removeLabel(comment.issue, REVIEW.askingOwner);
-    this.context.log(`The owner answered on PR #${comment.issue}.`);
-    await this.reviews.rerun(comment.issue);
+    const { github, log, team } = this.context;
+    const pr = comment.issue;
+    // Merging or closing a PR leaves the question's label on, and GitHub's "Close with comment" posts a comment too.
+    if (!(await github.pulls.listOpen()).some((open) => open.number === pr))
+      return this.ignore(`PR #${pr} isn't open, so nobody waits for an answer.`);
+    log(`The owner answered on PR #${pr}.`);
+    if (builderWaits(await github.timeline.events(pr), team)) {
+      // Dispatch first: without the label, a second try would find no question, and the answer would be lost.
+      await github.actions.dispatch(ENTRY_POINTS.fixConflicts, { pr: String(pr) });
+      log(`PR #${pr}: sent the answer to its builder (${ENTRY_POINTS.fixConflicts}).`);
+      await github.issues.removeLabel(pr, REVIEW.askingOwner);
+    } else {
+      await github.issues.removeLabel(pr, REVIEW.askingOwner);
+      await this.reviews.rerun(pr);
+    }
     return false;
   }
 

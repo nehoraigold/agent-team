@@ -2,13 +2,14 @@ name: Agent fix conflicts
 # The engine reads the PR number from this run-name, so keep it exactly as it is.
 run-name: "Agent fix conflicts: PR #${{ inputs.pr }}"
 
-# The builder merges the default branch into a conflicting agent PR. The engine starts it; the owner can too.
+# The builder continues an agent PR: it merges the default branch into a conflicting one, or applies the owner's
+# answer. The engine starts it; the owner can too.
 
 on:
   workflow_dispatch:
     inputs:
       pr:
-        description: Number of the conflicting pull request
+        description: Number of the pull request
         type: number
         required: true
 
