@@ -30,6 +30,7 @@ jobs:
 
   fix:
     needs: team
+    if: fromJSON(needs.team.outputs.plan).role != null
     uses: ./.github/workflows/_agent.yml
     permissions:
       contents: read
@@ -63,7 +64,7 @@ jobs:
   # The default branch can move while the fix runs, and checks skip a PR whose fix is still running.
   find-conflicts:
     needs: [team, fix]
-    if: ${{ !cancelled() && needs.team.result == 'success' }}
+    if: ${{ !cancelled() && needs.team.result == 'success' && fromJSON(needs.team.outputs.plan).role != null }}
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read

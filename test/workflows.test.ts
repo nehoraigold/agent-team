@@ -160,8 +160,23 @@ describe("agent-team's engine workflows", () => {
   it("run the pipeline when this repo's own PR closes either way, and look for conflicts only after a merge (#100)", () => {
     const { jobs } = engine.find((workflow) => workflow.file === "on-merge.yml")!;
     assert.equal(jobs.team!.if, "github.event.pull_request.head.repo.full_name == github.repository");
-    assert.equal(jobs["run-pipeline"]!.if, undefined);
-    assert.equal(jobs["find-conflicts"]!.if, "github.event.pull_request.merged");
+    assert.equal(jobs["run-pipeline"]!.if, "fromJSON(needs.team.outputs.plan).commands");
+    assert.match(jobs["find-conflicts"]!.if!, /&& github\.event\.pull_request\.merged$/);
+  });
+
+  it("start nothing after an empty plan, as in a repo with no config yet (#12)", () => {
+    // It runs only if an agent job did, and a job that the plan starts can't be one without a plan.
+    const afterAgents = ["pipeline.yml find-conflicts"];
+    for (const { file, jobs } of engine.filter((workflow) => "team" in workflow.jobs)) {
+      for (const [name, job] of Object.entries(jobs)) {
+        const needs = [job.needs ?? []].flat();
+        const byPlan = job.if?.includes("fromJSON(needs.team.outputs.plan)");
+        // GitHub skips a job when one it needs was skipped, unless its "if" says to run anyway.
+        const follows = needs.some((need) => need !== "team") && !/always\(\)|cancelled\(\)/.test(job.if ?? "");
+        const id = `${file} ${name}`;
+        if (needs.includes("team")) assert.ok(byPlan || follows || afterAgents.includes(id), id);
+      }
+    }
   });
 
   it("run the reviewers again after each builder run on a PR that succeeded (#92, #61)", () => {

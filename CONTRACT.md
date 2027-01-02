@@ -146,7 +146,7 @@ Every workflow needs `id-token: write`, because `_team.yml` finds the pinned com
 
 ### 5.3 Team config: `.github/agent-team/config.yml`
 
-It's read from the calling repo's **default branch**, validated against `schema/config.v1.json` by `_team.yml`, and the run fails with a clear message if it's invalid. v1 has only the settings the backend needs to differ:
+It's read from the calling repo's **default branch**, validated against `schema/config.v1.json` by `_team.yml`, and the run fails with a clear message if it's invalid. If the default branch has no config, the repo isn't set up yet: the plan is empty and every later job skips. v1 has only the settings the backend needs to differ:
 
 ```yaml
 version: 1                       # contract version; the engine refuses one it doesn't support
@@ -432,6 +432,8 @@ Agents never release, tag or move a pin.
    - **In the repo's settings,** allow auto-merge and squash merging.
 5. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
 6. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes. agent-team itself went through these steps first (#6).
+
+The PR that adds these files runs no agents. The team reads its config only from the default branch, so until that PR merges, its `team` job says the repo isn't set up yet and every later job skips.
 
 ## 12. agent-team's own engineering
 

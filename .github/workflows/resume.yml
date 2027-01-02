@@ -21,10 +21,11 @@ jobs:
       id-token: write
       pull-requests: read
     with:
-      plan: none
+      plan: commands
 
   resume:
     needs: team
+    if: fromJSON(needs.team.outputs.plan).commands
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read

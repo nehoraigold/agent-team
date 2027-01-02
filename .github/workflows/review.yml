@@ -52,7 +52,7 @@ jobs:
   # GitHub counts a skipped job as passed, so this runs whatever happened to the reviewers.
   require-reviews:
     needs: [team, reviewer]
-    if: ${{ always() && needs.team.result == 'success' }}
+    if: ${{ always() && needs.team.result == 'success' && fromJSON(needs.team.outputs.plan).pr != null }}
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read

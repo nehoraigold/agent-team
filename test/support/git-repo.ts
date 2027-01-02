@@ -26,3 +26,12 @@ export async function repoWithTamperedCheckout(
   await writeFile(join(clone, CONFIG_PATH), inCheckout);
   return clone;
 }
+
+/** A clone whose origin/main has no config, while its checkout does, as in the PR that sets a repo up. */
+export async function repoBeingSetUp(inCheckout = "version: 1 # from the setup PR\n"): Promise<string> {
+  const clone = await repoWithTamperedCheckout("version: 1\n", inCheckout);
+  git(clone, "rm", "-q", "--cached", CONFIG_PATH);
+  git(clone, "commit", "-qm", "no config");
+  git(clone, "update-ref", "refs/remotes/origin/main", "HEAD");
+  return clone;
+}

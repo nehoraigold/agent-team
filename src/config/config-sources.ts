@@ -29,6 +29,16 @@ export class DefaultBranchFiles implements RepoFiles {
   }
 }
 
+/** The default branch has no config, so the repo isn't set up yet. Any other failed read is a different error. */
+export class MissingConfigError extends Error {
+  readonly ref: string;
+
+  constructor(ref: string) {
+    super(`${ref} has no ${CONFIG_PATH}.`);
+    this.ref = ref;
+  }
+}
+
 /** Reads the config from the default branch, so a branch under review can't change it. */
 export class DefaultBranchConfigSource implements ConfigSource {
   private readonly files: DefaultBranchFiles;
@@ -41,7 +51,7 @@ export class DefaultBranchConfigSource implements ConfigSource {
 
   async read(): Promise<string> {
     const text = await this.files.read(CONFIG_PATH);
-    if (text === undefined) throw new Error(`origin/${this.branch} has no ${CONFIG_PATH}.`);
+    if (text === undefined) throw new MissingConfigError(`origin/${this.branch}`);
     return text;
   }
 }
