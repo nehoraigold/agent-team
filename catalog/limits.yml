@@ -1,5 +1,5 @@
-# The numbers the engine enforces, except weekly_tech_debt, which it only tells the architect. Inline in no workflow: the engine reads them at the pinned commit,
-# so an agent's branch can't raise them.
+# The numbers the engine enforces, except weekly_tech_debt, which it only tells the architect. Inline in no
+# workflow: the engine reads them at the pinned commit, so an agent's branch can't raise them.
 # developer and planning hold back only new issues, which no stage but triage has worked on since triage. Such an
 # issue waits in its "to do", and isn't counted, until there's room. P0, P1 and area: platform issues never wait.
 
