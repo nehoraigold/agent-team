@@ -17,13 +17,25 @@ const isPr = (diagram: string): boolean => diagram.includes('"reviewers running"
 const boxes = (diagram: string): Map<string, string> =>
   new Map([...diagram.matchAll(/state "([^"]+)" as (\w+)/g)].map(([, text, name]) => [name!, text!]));
 
-/** Each arrow as "from > to". The end of an issue's life isn't a status move, so arrows to it are left out. */
+/** The two ends of every arrow. One this can't read fails, so no arrow escapes the comparison. */
+function arrows(diagram: string): [from: string, to: string][] {
+  return diagram
+    .split("\n")
+    .filter((line) => line.includes("--"))
+    .map((line) => {
+      const ends = /^\s*(\[\*\]|\w+)\S* (?:-- "[^"]*" )?--> (\[\*\]|\w+)(?:\(\[[^\]]*\]\))?(?: : .*)?$/.exec(line);
+      assert.ok(ends, `unreadable arrow: ${line}`);
+      return [ends[1]!, ends[2]!];
+    });
+}
+
+/** Each status move as "from > to". The end of an issue's life isn't one, so arrows to it are left out. */
 function moves(diagram: string): string[] {
   const text = boxes(diagram).set("[*]", "none");
   const said = (name: string): string => text.get(name) ?? name;
-  return [...diagram.matchAll(/^\s*(\S+) --> (\S+) :/gm)]
-    .filter(([, , to]) => to !== "[*]")
-    .map(([, from, to]) => `${said(from!)} > ${said(to!)}`);
+  return arrows(diagram)
+    .filter(([, to]) => to !== "[*]")
+    .map(([from, to]) => `${said(from)} > ${said(to)}`);
 }
 
 /** A pattern from transitions.yml as the drawings say it: without its role, unless that's the next one. */
@@ -49,9 +61,9 @@ it("WORKFLOW.md's pipeline diagram has exactly the handoffs in catalog/stages.ym
   );
   const pipeline = diagrams.find((diagram) => diagram.startsWith("flowchart"))!;
   const handles = new Set(roleOf.values());
-  const shown = [...pipeline.matchAll(/^\s*(\w+)\S* (?:-- "[^"]*" )?--> (\w+)/gm)]
-    .filter(([, from, to]) => handles.has(from!) && handles.has(to!))
-    .map(([, from, to]) => `${from} > ${to}`);
+  const shown = arrows(pipeline)
+    .filter(([from, to]) => handles.has(from) && handles.has(to))
+    .map(([from, to]) => `${from} > ${to}`);
   assert.deepEqual(shown.sort(), handoffs.sort());
 });
 

@@ -147,11 +147,13 @@ stateDiagram-v2
   state "reviewers running" as running
   state "review: asking owner" as asking
   state "review: changes requested" as changes
+  state "round limit: the owner decides" as limit
 
   running --> asking : a reviewer's question
-  asking --> running : the owner answers
-  changes --> asking : round limit reached
-  asking --> changes : the owner requests changes
+  asking --> running : the owner answers, or new commits
+  changes --> limit : too many rounds
+  limit --> changes : the owner requests changes
+  limit --> [*] : the owner merges as is
 ```
 
 **Review items.** Each item starts with its kind:
