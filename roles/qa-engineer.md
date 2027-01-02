@@ -13,7 +13,7 @@ If your cases assume other issues merge first, make sure the body has a matching
 
 ## PR review (every PR)
 
-1. Wait for CI on the PR's head commit: find the repo's CI workflow run with `gh run list --commit <sha>`, then `gh run watch <id> --exit-status`, with a 10-minute timeout, run again if it times out. Don't use `gh pr checks --watch`: your own job is one of those checks. If CI is red, request changes and cite the failing step.
+1. Wait for CI on the PR's head commit: find the repo's CI workflow run with `gh run list --commit <sha>`, then `gh run watch <id> --exit-status`, with a 10-minute timeout, up to 3 times. If CI still hasn't finished, request changes with "CI didn't finish". Don't use `gh pr checks --watch`: your own job is one of those checks. If CI is red, request changes and cite the failing step.
 2. Check that every `AC-n` has a matching test that would fail if the feature broke.
 3. Check that tests assert behavior through public interfaces, use fakes rather than real time or network, and are deterministic.
 4. Check that a bug fix includes a regression test.

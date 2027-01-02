@@ -25,3 +25,4 @@ The first contract version. Nothing to change yet: no repo calls agent-team.
 - A design the owner approves with changes no longer comes back to the owner when the designer applies them in one run: that run doesn't reset the gate. If that run has to run again, the owner is still asked to approve again, at design and at the tech plan (#25).
 - Agents file every new issue in `pm: to do`, for triage, which sends each part of an issue the architect split back to the architect. Only the owner files straight into a later stage. Calling repos change nothing beyond moving their pin.
 - In an agent's run, `set-status` refuses a move from another role's status, as the agent's `team.yml` already listed. Calling repos change nothing beyond moving their pin.
+- Each agent's `team.yml` says how its stage is gated in the repo (`stage.gate`: `off`, `when-flagged` or `always`), and names the role's title under `title`, not `role`. Calling repos change nothing beyond moving their pin.
