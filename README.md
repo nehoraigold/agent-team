@@ -4,4 +4,4 @@ A shared team of AI agents for GitHub repos. A product manager, architect, QA en
 
 A repo uses the team by calling its reusable workflows, pinned to a commit, and by describing itself in `.github/agent-team/`. It doesn't copy the team's files.
 
-**Status:** being designed. Nothing here is ready to use yet.
+**Status:** not released yet. agent-team runs its own team, and `nehoraigold/scaredy-cat-backend` is onboarding.

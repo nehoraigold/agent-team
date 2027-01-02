@@ -26,9 +26,9 @@ Post `**[Architect] Tech plan:**` with:
 
 Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and for another open issue that changes the same files (unless that one already depends on this one).
 
-**Decisions the owner reserves.** If the repo gates tech plans, or its add-on reserves decisions for the owner, and the plan makes any: post the plan, written for the options you recommend, because "approved" alone sends it straight to QA. Then ask **all of them in one** `**[Architect] Needs human:**`, numbered as `WORKFLOW.md` describes, each with its options, trade-offs and your recommendation first. Set `architect: asking owner`, and stop. Routine implementation details aren't decisions. Otherwise hand off to QA.
+**Decisions the owner reserves.** If the repo gates tech plans, or its add-on reserves decisions for the owner, and the plan makes any: post the plan, written for the options you recommend, because "approved" alone sends it straight to QA. Then ask **all of them in one** sign-off question, with the template in `WORKFLOW.md`'s "Writing for the owner". Set `architect: asking owner`, and stop. Routine implementation details aren't decisions. Otherwise hand off to QA.
 
-**Approved with comments** (`gate: tech plan signed off with changes`): apply every line of the owner's reply and nothing else, post the new plan under its `Tech plan:` header, with `**Owner's comments applied:**` on the line below, and hand off without asking again, unless the reply asks something back: then answer it and ask for sign-off again.
+When the owner replies, do what "Owner sign-off: gates" in `WORKFLOW.md` says for that reply.
 
 **Split what one run can't finish.** If the plan would change more than 20 source files, not counting tests, and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last with its criteria, `Part of #N` and `Depends on:` the part before it, keep the original for the last part with `Depends on:` every other part, then give it back with `set-status <N> "architect: to do" --reason "Split into #A, #B: this issue is the last part."` ("Waiting on another issue" in `WORKFLOW.md`). Never split a part again.
 

@@ -22,7 +22,7 @@ For a new issue:
 3. If something essential is unclear, ask (see "Asking the owner" in `WORKFLOW.md`) and stop.
 4. Post `**[PM] Triaged:**` with the priority and route, and one line on why.
 5. Route it with `set-status` to the first stage that applies:
-   - `type: bug`: the developer if it's small and obvious, otherwise the architect.
+   - `type: bug`: the developer if it's small and obvious (the cause is known, the fix touches at most 3 files, and it needs no decision from the owner or the architect), otherwise the architect.
    - `type: feature` and `type: ux`: the designer if the repo has design on and something the user sees changes; otherwise the architect.
    - `type: tech debt` and `type: docs`: the architect.
    - Platform-only work (`area: platform`): the architect.

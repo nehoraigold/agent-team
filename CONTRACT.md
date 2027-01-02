@@ -1,8 +1,8 @@
 # Agent team contract
 
-**Status:** contract version `1`, pre-release. The engine is built and tested; no repo uses it yet. This document settles what the agent team provides, what a repo that uses it (a *calling repo*) must provide, and how the two talk to each other.
+**Status:** contract version `1`, not released yet. agent-team runs its own team (#6), and `scaredy-cat-backend` is onboarding. This document settles what the agent team provides, what a repo that uses it (a *calling repo*) must provide, and how the two talk to each other.
 
-The decisions this needed were taken as proposed so the engine could be built. Each is marked **Decision (adopted):** and collected, with how to reverse it, in [Decisions](#13-decisions).
+Each design decision is marked **Decision:** where it applies, and collected with how to reverse it in [Decisions](#13-decisions).
 
 ## 1. Principles
 
@@ -102,7 +102,7 @@ templates/.github/            # entry points, config and a Setup stub to start a
 
 A reusable workflow checks out the *calling* repo, and an expression can't go in `uses:`. So the engine finds its own commit from the `job_workflow_sha` claim of the job's OIDC token. The token is already granted through `id-token: write`. `_team.yml` resolves the commit once per run and passes it on, and each job checks out agent-team at that commit into `.agent-team/` before using `./.agent-team/actions/...`.
 
-**Decision (adopted):** `job_workflow_sha` it is, with `job_workflow_ref` giving the repository. agent-team's CI calls `_team.yml` as a nested reusable workflow on every change and checks that the commit it resolves is the one the run checked out. What no CI here can show is a call from *another* repo, so the first backend run is the real confirmation. If it fails, the fallback is a `team_ref` input that every entry point passes, which repeats the SHA in each file.
+**Decision:** `job_workflow_sha` it is, with `job_workflow_ref` giving the repository. agent-team's CI calls `_team.yml` as a nested reusable workflow on every change and checks that the commit it resolves is the one the run checked out. What no CI here can show is a call from *another* repo, so the first backend run is the real confirmation. If it fails, the fallback is a `team_ref` input that every entry point passes, which repeats the SHA in each file.
 
 **Consequence for guardrails:** a calling repo's branch can't change agent-team's files at a pinned commit. So a guardrail check may live in an agent-team script or action, not only inline in a workflow. That lets checks be DRY without making them easier to tamper with. Checks never live in the calling repo's files.
 
@@ -142,7 +142,7 @@ Every workflow needs `id-token: write`, because `_team.yml` finds the pinned com
 
 **The list is generated, not maintained.** `test/golden/interfaces.txt` lists each public workflow's inputs, secrets and permissions, computed from the workflow files, and each entry point's triggers. A change to any of them shows up in the PR as a diff of that file.
 
-**Decision (adopted):** one entry point per concern. It matches single responsibility, keeps each run's purpose clear in the Actions tab, and lets each file grant only what its workflow needs.
+**Decision:** one entry point per concern. It matches single responsibility, keeps each run's purpose clear in the Actions tab, and lets each file grant only what its workflow needs.
 
 ### 5.3 Team config: `.github/agent-team/config.yml`
 
@@ -221,7 +221,7 @@ An add-on holds what only the repo knows: commands, stack, layers, domain rules.
 
 The interface declares it `required: false`. A run that needs it and lacks it fails at once with a message naming the secret.
 
-**Decision (adopted): A, each calling repo stores the secret once.** You asked for the token to default to the one in agent-team unless the calling repo provides its own. **GitHub doesn't allow that:** a reusable workflow never gets secrets from its own repo, only the ones its caller passes, and repos under a personal account share none. The onboarding step (§11) sets it with `gh secret set`, and a rotation is one command per repo. The alternative is to move the repos into a GitHub organization and share an org-level secret, which is closest to a single default but a bigger change than this project.
+**Decision: each calling repo stores the secret once.** The owner wanted the token to default to agent-team's own unless a calling repo provides one. **GitHub doesn't allow that:** a reusable workflow never gets secrets from its own repo, only the ones its caller passes, and repos under a personal account share none. The onboarding step (§11) sets it with `gh secret set`, and a rotation is one command per repo. The alternative is to move the repos into a GitHub organization and share an org-level secret, which is closest to a single default but a bigger change than this project.
 
 ### 5.8 Protocol
 
@@ -233,39 +233,20 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 
 | Group | Labels | On | How many | Set by |
 |---|---|---|---|---|
-| **Status** | `<role>: <state>`, plus `on hold` and `in review` (below) | issues | **exactly one** while open | the engine and agents, only through `set-status` |
+| **Status** | `<role>: <state>`, plus `on hold` and `in review` | issues | **exactly one** while open | the engine and agents, only through `set-status` |
 | **Type** | `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs`, `type: idea` | issues | exactly one | whoever files it; the PM at triage |
 | **Priority** | `P0`, `P1`, `P2`, `P3` (kept short, with no group) | issues | exactly one after triage | the PM |
 | **Area** | `area: platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
 | **Gate** | `gate: <stage> signed off`, `gate: <stage> signed off with changes`, `gate: <stage> minor` | issues | zero or more | the owner or `resume.yml` (sign-offs); the role (`minor`) |
 | **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the owner (`review: skip`, which counts only from the owner) |
 
-**Status** starts with the role that holds the issue and ends with its state, so one label says who has it and what it's waiting for. GitHub sorts labels alphabetically, so each agent's statuses sit together.
-
-| State | Meaning | Example |
-|---|---|---|
-| `backlog` | Held back until there's room under the WIP limits | `designer: backlog` |
-| `to do` | The agent will pick it up, in priority order, once its `Depends on:` issues are closed. Many issues can be `to do` at once. | `architect: to do` |
-| `working` | The agent is working on it now | `developer: working` |
-| `asking owner` | The agent asked the owner, and it waits for the answer | `designer: asking owner` |
-| `blocked` | Waiting on something outside the repo. Only the owner clears it. | `developer: blocked` |
-
-**Who sets `backlog` and `to do`:**
-- **Only triage, or an agent filing a new issue, puts an issue in `backlog`.** The PM sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`.
-- **The automation moves `backlog` to `to do`** when there's room. Agents never count the work themselves.
-- **A handoff between stages always goes to `to do`,** never to `backlog`. When the designer finishes, it sets `architect: to do`.
-
-The role is each role's short `handle` from the catalog: `pm`, `designer`, `architect`, `qa`, `developer` and `platform` (the platform engineer, run locally). Each stage belongs to one role, so the role also says which stage the issue is in. The catalog enforces that no role owns two stages, so a status never has two meanings. Two statuses name no role:
-- **`on hold`:** the owner said to wait. The automation leaves it alone, and only the owner moves it on. An agent may set it from its own `working` status, with a reason.
-- **`in review`:** its PR is open. The PR's `review:` labels and checks say more. The issue closes when the PR merges.
+**Status** reads `<role>: <state>`: the role that holds the issue, by its catalog `handle`, and what that role is doing. Each stage belongs to one role, and no role owns two, so a status never has two meanings. Two statuses name no role: `on hold` and `in review`. What each state means, and who may set it, is the agent protocol in `WORKFLOW.md` ("Where an issue is"); every allowed move is catalog data (below).
 
 Gate labels name what the owner approved, not who asked: `gate: design signed off` means the design is approved.
 
 Each label's description says what the agent is doing, so hovering over `architect: working` says "The architect is writing the tech plan". The labels job generates exactly the status labels the repo's active roles need, so the backend has no `designer: *` labels.
 
 Labels with spaces need quotes in GitHub search, for example `label:"developer: working"`. The label picker doesn't care.
-
-**This replaces** `needs-<stage>`, `ready-for-dev`, `in-progress`, `parked:*`, `needs-platform` and issue `needs-human` with one status label each. `P0`–`P3` stay as they are. `bug`, `enhancement`, `tech-debt`, `ux`, `idea`, `platform`, the approval labels, `changes-requested` and `no-agent-review` become their grouped versions. The labels job doesn't touch labels outside these groups, such as GitHub's defaults. Deleting those is the owner's choice.
 
 #### Changing status: `set-status`
 
@@ -281,61 +262,7 @@ A sweep in `pipeline.yml` reports any open issue whose status labels break "exac
 
 #### How an issue moves
 
-Between stages:
-
-```mermaid
-flowchart LR
-  file([Owner files an issue]) --> triage
-  idea(["/open-issue"]) --> triage
-  triage["triage · PM"] -->|UI change, design on| design
-  triage -->|no UI| techplan
-  triage -->|small, obvious bug| develop
-  triage -->|owner says wait| hold(["on hold"])
-  design["design · Designer"] -->|owner signs off| techplan
-  techplan["tech plan · Architect"] -->|gate passes| testplan
-  testplan["test plan · QA"] --> develop
-  develop["develop · Developer"] -->|opens PR| review(["in review"])
-  develop -.->|needs a .github/ or .claude/ change| platform["platform · Platform engineer, local"]
-  platform -.->|opens PR| review
-  review -->|owner merges| closed([closed])
-```
-
-Inside each stage, for example the architect's:
-
-```mermaid
-stateDiagram-v2
-  state "architect: backlog" as backlog
-  state "architect: to do" as todo
-  state "architect: working" as working
-  state "architect: asking owner" as asking
-  state "architect: blocked" as blocked
-
-  [*] --> backlog: triage, for a new P2 or P3 issue
-  [*] --> todo: triage for P0 or P1, or a handoff from the previous stage
-  backlog --> todo: room under the WIP limits
-  todo --> working: the architect claims it
-  working --> todo: run failed, so the sweep retries
-  working --> todo: waits on another issue (the architect, with a reason)
-  working --> asking: the architect asks the owner
-  asking --> todo: the owner answers
-  todo --> blocked: external dependency
-  blocked --> todo: the owner clears it
-  working --> [*]: handoff to "qa: to do"
-```
-
-**Example:** a `P2` feature with UI in the app.
-
-| Step | Labels |
-|---|---|
-| Owner files it | `type: feature` `pm: to do` |
-| PM triages it | `type: feature` `P2` `designer: backlog` |
-| Room opens up | `designer: to do` |
-| Designer picks it up | `designer: working` |
-| Designer asks for approval | `designer: asking owner` |
-| Owner replies "approved" | `gate: design signed off` `architect: to do` |
-| Architect picks it up | `architect: working` |
-| … through QA and the developer … | |
-| Developer opens the PR | `in review` (the PR collects `review: qa approved` …) |
+`WORKFLOW.md` ("The pipeline") describes the stages an issue goes through, and the golden files below list every move the rules allow.
 
 #### Transitions as data
 
@@ -358,47 +285,15 @@ Each stage in `stages.yml` lists its possible `next` stages, for example triage 
 - **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. `<Role>` is the role's `header` from the catalog (`QA`, not `qa`), or `Automation` for the engine. The kinds, who posts each and what for, are data in [`catalog/comments.yml`](catalog/comments.yml). Each agent's generated `team.yml` lists its own, and a test holds every doc and the engine to the list.
 - **Issue body lines:** `Depends on: #N`.
 
-Priority lives only in the `P0`–`P3` label. A `Priority: Pn` or `Owner priority: Pn` line in a new issue from the owner or an agent is the owner's priority: triage sets the label from it. Triage removes the line from every issue, so there's one source.
+Priority lives only in the `P0`–`P3` label. How triage reads a priority line and keeps a spec as written is the PM's role (`roles/product-manager.md`).
 
-Triage keeps the body of an issue from the owner or an agent that's already a spec (Problem, Proposal, Acceptance criteria), and rewrites any other.
+**Decision:** one `<role>: <state>` label: an issue has exactly one, and a change is one swap. Two labels (`role: <x>` plus `state: <y>`) would need only about 11 labels instead of about 30, but would have to be kept in step with each other.
 
-**Decision (adopted):** one `<role>: <state>` label: an issue has exactly one, and a change is one swap. Two labels (`role: <x>` plus `state: <y>`) would need only about 11 labels instead of about 30, but would have to be kept in step with each other.
-
-## 6. Example files
+## 6. How a run works, and the calling repos
 
 ### 6.1 agent-team: the public and internal workflows
 
-The real files are the reference: [`pipeline.yml`](.github/workflows/pipeline.yml), [`_team.yml`](.github/workflows/_team.yml), [`_agent.yml`](.github/workflows/_agent.yml) and [`_engine.yml`](.github/workflows/_engine.yml). The shape of every public workflow:
-
-```yaml
-# agent-team/.github/workflows/pipeline.yml (excerpt)
-jobs:
-  team:                                   # finds the pinned commit and plans the run
-    uses: ./.github/workflows/_team.yml
-    with: { plan: pipeline }
-
-  stage:                                  # one agent per stage the plan names
-    needs: team
-    if: fromJSON(needs.team.outputs.plan).stages[0] != null
-    strategy:
-      matrix:
-        job: ${{ fromJSON(needs.team.outputs.plan).stages }}
-    uses: ./.github/workflows/_agent.yml
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-    with:
-      team_repo: ${{ needs.team.outputs.repo }}
-      team_sha: ${{ needs.team.outputs.sha }}
-      role: ${{ matrix.job.role }}
-      stage: ${{ matrix.job.stage }}
-
-  housekeeping:                           # no Claude: one engine command
-    needs: team
-    if: fromJSON(needs.team.outputs.plan).housekeeping
-    uses: ./.github/workflows/_engine.yml
-    permissions: { contents: read, issues: write, pull-requests: read, actions: write }
-    with: { team_repo: …, team_sha: …, command: housekeeping, lock: agent-housekeeping }
-```
+The real files are the reference: [`pipeline.yml`](.github/workflows/pipeline.yml), [`_team.yml`](.github/workflows/_team.yml), [`_agent.yml`](.github/workflows/_agent.yml) and [`_engine.yml`](.github/workflows/_engine.yml).
 
 Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same commit, so the internal workflows are always the ones that shipped with the public one. Every check in them runs from `.agent-team/` at the pinned commit. `_agent.yml` checks agent-team out again after the agent runs, before any check, because the agent could have changed those files while it worked.
 
@@ -425,146 +320,11 @@ flowchart TD
   G -- no --> RED[Check fails]
 ```
 
-### 6.3 scaredy-cat-backend: entry points
+### 6.3 The calling repos
 
-The templates in `templates/.github/workflows/` are these files. Two of them, as the backend would use them:
-
-```yaml
-# scaredy-cat-backend/.github/workflows/agent-pipeline.yml
-name: Agent pipeline
-
-on:
-  issues: { types: [opened, labeled] }
-  pull_request: { types: [labeled] }
-  pull_request_review: { types: [submitted] }
-  schedule:
-    - cron: "17 */4 * * *"       # safety net for missed events
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
-  id-token: write
-  actions: write
-
-jobs:
-  pipeline:
-    uses: nehoraigold/agent-team/.github/workflows/pipeline.yml@<sha> # v1.0.0
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-```
-
-```yaml
-# scaredy-cat-backend/.github/workflows/agent-schedule.yml
-name: Agent schedule
-
-# The repo chooses which routines run and when (UTC). The routines themselves are in agent-team's catalog.
-on:
-  schedule:
-    - cron: "0 4 * * *"          # qa-engineer
-    - cron: "0 6 * * 1"          # architect, Mondays
-    - cron: "30 7 * * *"         # product-manager
-  workflow_dispatch:
-    inputs:
-      role: { type: choice, options: [qa-engineer, architect, product-manager] }
-      task: { type: string, default: "" }
-
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
-  id-token: write
-  actions: write
-
-jobs:
-  routine:
-    uses: nehoraigold/agent-team/.github/workflows/routine.yml@<sha> # v1.0.0
-    secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-    with:
-      role: >-
-        ${{ inputs.role
-          || (github.event.schedule == '0 4 * * *' && 'qa-engineer')
-          || (github.event.schedule == '0 6 * * 1' && 'architect')
-          || 'product-manager' }}
-      task: ${{ inputs.task }}
-```
-
-### 6.4 scaredy-cat-backend: its implementation of the contract
-
-```yaml
-# scaredy-cat-backend/.github/agent-team/config.yml
-version: 1
-stages:
-  design: false
-gates:
-  tech-plan: when-flagged        # or always: see §8
-intake:
-  authors: owner                 # public repo: only the owner's issues
-ci:
-  workflow: ci.yml
-tools:
-  - "Bash(npm ci)"
-  - "Bash(npm run check)"
-  - "Bash(npm run format)"
-  - "Bash(npx vitest:*)"         # not "npm run *": that would include pipeline and import
-```
-
-```yaml
-# scaredy-cat-backend/.github/agent-team/setup/action.yml
-name: Agent setup
-description: Implements the agent-team Setup interface for Node.
-runs:
-  using: composite
-  steps:
-    - uses: actions/setup-node@<sha> # vX.Y.Z
-      with: { node-version-file: .nvmrc, cache: npm }
-    - run: npm ci
-      shell: bash
-```
-
-```markdown
-<!-- scaredy-cat-backend/.github/agent-team/roles/architect.md -->
-# Architect in scaredy-cat-backend
-
-- Every architecture, infrastructure or API decision is the owner's. Present the options, trade-offs and a
-  recommendation as `**[Architect] Needs human:**`, set the status to `architect: asking owner`, and stop. Routine implementation details
-  aren't decisions.
-- When a decision creates a lasting rule, add one line to `docs/ARCHITECTURE.md` ending with `(why: #N)`.
-```
-
-```markdown
-<!-- scaredy-cat-backend/.github/agent-team/roles/developer.md -->
-# Developer in scaredy-cat-backend
-
-- Build pipeline stages and their tests. Never run `npm run pipeline` or `npm run import`. CI has no database
-  or data credentials for them anyway.
-- Never put movie data in a comment, PR, commit message or log, and never store wheresthejump descriptions.
-- Run `npm run check` before you push.
-```
-
-### 6.5 scaredy-cat (app), after migrating
-
-Its entry points are the same files with its own cron times. It differs only in config, setup and add-ons:
-
-```yaml
-# scaredy-cat/.github/agent-team/config.yml
-version: 1
-stages:
-  design: true
-design:
-  paths: ["lib/ui/", "lib/screens/", "lib/components/", "test/**/goldens/"]
-gates:
-  tech-plan: off                 # the design gate is the app's owner checkpoint
-intake:
-  authors: anyone                # the PM triages outsider issues as untrusted data
-ci:
-  workflow: ci.yml
-tools: ["Bash(flutter:*)", "Bash(dart:*)"]
-```
-
-`setup/action.yml` wraps today's `setup-flutter` and `flutter pub get`. `ios-build.yml`, `ci.yml` and the `/design`, `/deploy-ios` and `/add-movie-data` skills stay in the app and aren't part of the team.
+Every calling repo copies the entry points in `templates/.github/workflows/` as they are, with its own pin and cron times, and implements config, Setup and add-ons in `.github/agent-team/`. agent-team's own `.github/agent-team/` is a complete, tested example. The two calling repos differ only there:
+- **`scaredy-cat-backend`** (onboarding in its PR #28): no design stage, `tech-plan: when-flagged` (§8), and only the owner's issues. Its add-ons keep every architecture and API decision with the owner, and keep the developer away from the data pipeline and movie data.
+- **`scaredy-cat`** (the app, after its label migration, §11): design on, with `design.paths` for its UI folders, `tech-plan: off` because the design gate is its owner checkpoint, issues from anyone, and Flutter's tools. Its `ios-build.yml`, `ci.yml` and its own skills stay in the app.
 
 ## 7. Guardrails
 
@@ -582,7 +342,7 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 
 **What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off. The schema allows only values that are equal to or stricter than the defaults, except for `tools`, which must match the catalog's allowed patterns. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
 
-**Decision (adopted):** the owner's delegate account lives in agent-team's [`catalog/trust.yml`](catalog/trust.yml), matched by user id. It's per owner, not per repo, at the cost of agent-team serving only this owner until it's a setting. `resume.yml` is the only place that reads it.
+**Decision:** the owner's delegate account lives in agent-team's [`catalog/trust.yml`](catalog/trust.yml), matched by user id. It's per owner, not per repo, at the cost of agent-team serving only this owner until it's a setting. `resume.yml` is the only place that reads it.
 
 **Tools:** the schema accepts only `Bash(<fixed command>)` entries. It rejects shells and network tools in any form, bare interpreters (`Bash(node:*)`, `Bash(npx:*)`; `Bash(npx vitest:*)` is fine), and any character that could break the quoting of claude's `--allowedTools` (quotes, backslashes, `$`, backticks, commas, newlines).
 
@@ -590,17 +350,17 @@ tools: ["Bash(flutter:*)", "Bash(dart:*)"]
 
 **Always (agent-team):** merging, releasing, moving pins, guardrail and platform changes, unclear requirements, disagreements between agents (after one round), and the review round limit.
 
-**Per repo, as gates.** A gate is an owner checkpoint after a stage. It's enforced inline by the engine, so the issue can't move on without the owner. The design gate the app uses today becomes the general mechanism:
+**Per repo, as gates.** A gate is an owner checkpoint after a stage. The engine enforces it inline, so the issue can't move on without the owner:
 
 | `gates.<stage>` | Effect |
 |---|---|
 | `off` | The stage hands off by itself. |
 | `when-flagged` | The role decides. If its output includes an owner decision, it posts `Needs human` and sets `<role>: asking owner`, and the issue waits for `gate: <stage> signed off`. Otherwise it hands off. The engine can't tell a decision from a clarifying question, so **any** question the role asked the owner at that stage makes the issue need a sign-off before the next stage starts. |
-| `always` | Every issue waits for `gate: <stage> signed off` (or `gate: <stage> minor`, which the role may use for trivial changes, as with design today). |
+| `always` | Every issue waits for `gate: <stage> signed off` (or `gate: <stage> minor`, which the role may use for a minor change). |
 
-Sign-off comes from an owner's reply whose first line is exactly "approved", which `resume.yml` turns into the label, as it does for designs now. One question may list several numbered decisions, and any decision the signing reply doesn't answer takes the role's recommendation.
+How the owner signs off, and what each kind of reply does, is the agent protocol in `WORKFLOW.md` ("Owner sign-off: gates"). `resume.yml` turns a signing reply into the label.
 
-**Decision (adopted), backend:** `tech-plan: when-flagged` matches its CLAUDE.md ("routine implementation details don't need a question"). With `always`, the owner approves every plan, even for a one-line fix. It's one line in the backend's config, so it can change any time.
+**Decision, backend:** `tech-plan: when-flagged` matches its CLAUDE.md ("routine implementation details don't need a question"). With `always`, the owner approves every plan, even for a one-line fix. It's one line in the backend's config, so it can change any time.
 
 ## 9. Versioning and upgrades
 
@@ -676,7 +436,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 
 ## 13. Decisions
 
-Taken as proposed so the engine could be built. Each is cheap to reverse before the first repo migrates.
+Each decision, what was chosen, and how to reverse it.
 
 | # | Decision | Adopted | To reverse |
 |---|---|---|---|
