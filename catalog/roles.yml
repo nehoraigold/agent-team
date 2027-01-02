@@ -4,6 +4,7 @@
 # title: how label descriptions name the role ("The architect is writing the tech plan").
 # reviews: whether the role reviews PRs and adds "review: <handle> approved": always, or design-paths for only
 #   the PRs that change the calling repo's design.paths.
+# unskippable: the role reviews an agent's PR even when the owner adds "review: skip".
 # builds: the role writes the code and opens the PR, so it never works on PRs that change protected paths.
 # timeout: the minutes the agent may run, at most 55, because its GitHub token expires after an hour. The job gets
 #   more, for the steps around the agent.
@@ -51,6 +52,19 @@ qa-engineer:
   setup: true
   reviews: always
   routine: Do your nightly run on main.
+
+# Reviews and a routine, but no stage: it never holds an issue, so it has no statuses.
+security-engineer:
+  handle: security
+  header: Security
+  title: security engineer
+  model: claude-opus-5-6
+  max_turns: 60
+  timeout: 30
+  setup: false # it reads code and never needs to run a PR's
+  reviews: always
+  unskippable: true
+  routine: Do your weekly security sweep.
 
 developer:
   handle: developer

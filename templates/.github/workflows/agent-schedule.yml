@@ -6,6 +6,7 @@ name: Agent schedule
 on:
   schedule:
     - cron: "0 3 * * *" # qa-engineer: nightly run
+    - cron: "0 5 * * 2" # security-engineer: weekly security sweep, Tuesdays
     - cron: "0 5 * * 4" # architect: weekly sweep, Thursdays
     - cron: "0 6 * * *" # product-manager: daily grooming
   workflow_dispatch:
@@ -13,7 +14,7 @@ on:
       role:
         description: Agent to run now
         type: choice
-        options: [qa-engineer, product-manager, architect]
+        options: [qa-engineer, product-manager, architect, security-engineer]
       task:
         description: Optional one-off task that replaces the routine (runs with higher limits)
         type: string
@@ -35,6 +36,7 @@ jobs:
       role: >-
         ${{ inputs.role
           || (github.event.schedule == '0 3 * * *' && 'qa-engineer')
+          || (github.event.schedule == '0 5 * * 2' && 'security-engineer')
           || (github.event.schedule == '0 5 * * 4' && 'architect')
           || 'product-manager' }}
       task: ${{ inputs.task }}

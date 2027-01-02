@@ -6,6 +6,7 @@ import { parseVerdict, reviewRounds, reviewersFor, skippedByOwner } from "../../
 import type { TimelineEvent } from "../../src/github/issues.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
 import { ENGINE, OWNER, engineFor } from "../support/engine.ts";
+import { Team } from "../../src/team/team.ts";
 import { teamFor } from "../support/team.ts";
 
 const pr = (labels: string[] = [], draft = false) => ({
@@ -28,22 +29,42 @@ describe("reviewersFor", async () => {
   const backend = await teamFor("backend");
   const ids = (roles: readonly { id: string }[]) => roles.map((role) => role.id);
 
-  it("asks QA and the architect on every PR", () =>
-    assert.deepEqual(ids(reviewersFor(app, pr(), ["README.md"], false)), ["architect", "qa-engineer"]));
+  it("asks QA, the architect and the security engineer on every PR", () =>
+    assert.deepEqual(ids(reviewersFor(app, pr(), ["README.md"], false)), [
+      "architect",
+      "qa-engineer",
+      "security-engineer",
+    ]));
 
   it("adds the designer when the PR changes a design path", () =>
     assert.deepEqual(ids(reviewersFor(app, pr(), ["test/x/goldens/a.png"], false)), [
       "designer",
       "architect",
       "qa-engineer",
+      "security-engineer",
     ]));
 
   it("never asks the designer where design is off", () =>
-    assert.deepEqual(ids(reviewersFor(backend, pr(), ["lib/ui/a"], false)), ["architect", "qa-engineer"]));
+    assert.deepEqual(ids(reviewersFor(backend, pr(), ["lib/ui/a"], false)), [
+      "architect",
+      "qa-engineer",
+      "security-engineer",
+    ]));
 
-  it("asks nobody on a draft or a skipped PR", () => {
+  it("asks nobody on a draft", () => {
     assert.deepEqual(reviewersFor(app, pr([], true), [], false), []);
-    assert.deepEqual(reviewersFor(app, pr(), [], true), []);
+    assert.deepEqual(reviewersFor(app, pr([], true), [], true), []);
+  });
+
+  it("asks only the security engineer on an agent's skipped PR, and nobody on the owner's (#10)", () => {
+    assert.deepEqual(ids(reviewersFor(app, pr(), ["lib/ui/a"], true)), ["security-engineer"]);
+    assert.deepEqual(reviewersFor(app, { ...pr(), author: OWNER }, ["lib/ui/a"], true), []);
+  });
+
+  it("leaves the security engineer out where the repo switched that review off (#10)", () => {
+    const off = new Team(app.catalog, { ...app.config, reviews: { "security-engineer": false } });
+    assert.deepEqual(ids(reviewersFor(off, pr(), ["README.md"], false)), ["architect", "qa-engineer"]);
+    assert.deepEqual(reviewersFor(off, pr(), ["README.md"], true), []);
   });
 });
 
@@ -104,10 +125,15 @@ describe("ReviewRounds", () => {
     assert.equal(await new ReviewRounds(context).allowed(9, false), true);
   });
 
-  it("stops at the limit and asks the owner", async () => {
+  const atLimit = () => {
     const github = new FakeGitHub().addPr({ number: 9 });
     for (let round = 0; round < 3; round++)
       github.record(9, { kind: "labeled", label: "review: changes requested", actor: "claude[bot]" });
+    return github;
+  };
+
+  it("stops at the limit and asks the owner", async () => {
+    const github = atLimit();
     const { context } = await engineFor("backend", github);
     assert.equal(await new ReviewRounds(context).allowed(9, false), false);
     assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
@@ -117,6 +143,18 @@ describe("ReviewRounds", () => {
     );
     const choices = [...github.commentsOn(9)[0]!.matchAll(/^- \*\*(.+):\*\* .+\.$/gm)].map((match) => match[1]);
     assert.deepEqual(choices, ["Rule on it", "Send everything back", "Merge it as it is"]);
+  });
+
+  it("says at the limit who still has to approve an agent's PR, only where that review is on (#10)", async () => {
+    const { catalog, config } = await teamFor("backend");
+    const commentFor = async (on: boolean) => {
+      const github = atLimit();
+      const team = new Team(catalog, { ...config, reviews: { "security-engineer": on } });
+      await new ReviewRounds((await engineFor(team, github)).context).allowed(9, false);
+      return github.commentsOn(9)[0]!;
+    };
+    assert.match(await commentFor(true), /On an agent's PR, the security engineer still has to approve\./);
+    assert.doesNotMatch(await commentFor(false), /security/);
   });
 
   it("records the owner's GitHub review as the label, which resets the count", async () => {

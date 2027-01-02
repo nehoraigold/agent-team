@@ -118,6 +118,7 @@ describe("loadCatalog", () => {
         header: undefined,
         title: "soloist",
         reviews: undefined,
+        unskippable: false,
         builds: false,
         routine: undefined,
         local: false,

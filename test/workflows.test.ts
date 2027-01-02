@@ -76,7 +76,19 @@ describe("agent-team's engine workflows", () => {
   const PLAN = "fromJSON(needs.team.outputs.plan)";
   const conditionsOf = ({ if: condition }: Step | Job) => condition!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
   const engine = workflows.filter((workflow) => workflow.file !== "ci.yml");
+
   const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
+
+  it("offers and schedules in the template only routines the catalog has (#10)", () => {
+    const text = templates.find(({ file }) => file === "agent-schedule.yml")!.text;
+    const offered = /options: \[([^\]]+)\]/.exec(text)![1]!.split(", ");
+    const routines = catalog.roles.filter((role) => role.routine !== undefined).map((role) => role.id);
+    assert.deepEqual([...offered].sort(), routines.sort());
+    const crons = [...text.matchAll(/- cron: "([^"]+)" # ([\w-]+):/g)];
+    assert.deepEqual(crons.map((match) => match[2]!).sort(), routines);
+    for (const [, cron, role] of crons.slice(0, -1))
+      assert.ok(text.includes(`github.event.schedule == '${cron}' && '${role}'`), role);
+  });
 
   it("hold no logic in run steps: each calls bin/engine, except the two that run without a copy to trust", () => {
     const inline = steps.filter((step: Step) => step.run && !step.run.includes(".agent-team/bin/engine"));

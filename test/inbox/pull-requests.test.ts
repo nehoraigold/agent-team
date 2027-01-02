@@ -58,10 +58,12 @@ describe("owner-inbox: pull requests", () => {
     for (const [kind, actor] of events) github.record(9, { kind, actor, label: SKIP });
     return github;
   };
-  it("AC-9: needs no approval when the owner skipped the review", async () => {
-    assert.deepEqual((await runInbox(skipped([SKIP], ["labeled", OWNER]))).lines, [APPROVE]);
-    const labels = [SKIP, "review: changes requested"];
+  const SECURE = "review: security approved";
+  it("AC-9: needs only the security approval when the owner skipped the review of an agent's PR", async () => {
+    assert.deepEqual((await runInbox(skipped([SKIP, SECURE], ["labeled", OWNER]))).lines, [APPROVE]);
+    const labels = [SKIP, SECURE, "review: changes requested"];
     assert.deepEqual((await runInbox(skipped(labels, ["labeled", OWNER]))).lines, [APPROVE]);
+    assert.deepEqual((await runInbox(skipped([SKIP], ["labeled", OWNER]))).lines, [NOTHING]);
   });
 
   it("AC-9: ignores a skip that an agent added", async () => {
@@ -84,7 +86,7 @@ describe("owner-inbox: pull requests", () => {
   });
 
   it("AC-11: finds a fork's run even if its branch is named like this repo's default branch", async () => {
-    const github = new FakeGitHub().addPr({ number: 9, fromFork: true, headRef: "main", labels: [SKIP] });
+    const github = new FakeGitHub().addPr({ number: 9, fromFork: true, headRef: "main", labels: [SKIP, SECURE] });
     github.record(9, { kind: "labeled", actor: OWNER, label: SKIP });
     github.workflowRuns.push(prRun(1, { headBranch: "main", fromFork: true }));
     github.commitDates.set("main", "2026-02-20T00:00:00Z");

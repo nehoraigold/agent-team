@@ -48,9 +48,9 @@ export class PullRequestItems implements InboxSource {
   }
 
   private async passedReview(pr: PullRequestSummary): Promise<boolean> {
-    if (skippedByOwner(await this.reads.timeline.events(pr.number), this.owner)) return true;
-    if (pr.labels.includes(REVIEW.changesRequested)) return false;
-    const reviewers = reviewersFor(this.team, pr, await this.reads.pulls.files(pr.number), false);
+    const skipped = skippedByOwner(await this.reads.timeline.events(pr.number), this.owner);
+    if (!skipped && pr.labels.includes(REVIEW.changesRequested)) return false;
+    const reviewers = reviewersFor(this.team, pr, await this.reads.pulls.files(pr.number), skipped);
     return reviewers.every((role) => pr.labels.includes(REVIEW.approved(role.handle)));
   }
 

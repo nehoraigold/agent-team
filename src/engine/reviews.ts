@@ -1,20 +1,41 @@
 import type { Role } from "../catalog/catalog.ts";
+import type { GitHub } from "../github/github.ts";
 import type { TimelineEvent } from "../github/issues.ts";
 import type { PullRequestSummary } from "../github/pull-requests.ts";
 import { AUTOMATION, REVIEW, VERDICTS, header } from "../protocol/protocol.ts";
 import type { Team } from "../team/team.ts";
 import { matchesAny } from "./paths.ts";
 
-/** The reviewers a PR needs: every "always" reviewer, and the design-paths ones if it changes design.paths. */
+/**
+ * The reviewers a PR needs: every "always" reviewer, and the design-paths ones if it changes design.paths.
+ * skipped: the owner added "review: skip", so only an agent's PR is reviewed, by the roles nothing skips.
+ */
 export function reviewersFor(
   team: Team,
   pr: PullRequestSummary,
   files: readonly string[],
   skipped: boolean,
 ): readonly Role[] {
-  if (pr.draft || skipped) return [];
+  if (pr.draft) return [];
   const touchesDesign = matchesAny(files, team.config.design?.paths ?? []);
-  return team.reviewers.filter((role) => role.reviews === "always" || touchesDesign);
+  const byAgent = pr.author === team.catalog.trust.bot;
+  return team.reviewers
+    .filter((role) => role.reviews === "always" || touchesDesign)
+    .filter((role) => !skipped || (byAgent && role.unskippable));
+}
+
+/**
+ * Reads the PR and finds its reviewers. The plan that starts them and the required check both call this, so the
+ * check never passes because fewer reviewers ran than it expects.
+ */
+export async function reviewersOf(
+  { pulls, timeline }: Pick<GitHub, "pulls" | "timeline">,
+  team: Team,
+  number: number,
+  owner: string,
+): Promise<readonly Role[]> {
+  const [pr, files, events] = await Promise.all([pulls.get(number), pulls.files(number), timeline.events(number)]);
+  return reviewersFor(team, pr, files, skippedByOwner(events, owner));
 }
 
 /** Whether "review: skip" is on the PR because the owner put it there. Any agent can add the label. */

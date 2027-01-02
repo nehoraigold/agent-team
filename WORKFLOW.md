@@ -16,7 +16,7 @@ Every open issue has **exactly one** status label. It names the role that holds 
 | `on hold` | The owner said to wait. The automation leaves it alone, and only the owner moves it on. An agent (not the platform engineer, who asks the owner in person) sets it only when the owner said to wait, from its own `working` status, with `--reason` saying where the owner said so. |
 | `in review` | Its PR is open. The issue closes when the PR merges. |
 
-The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos with a UI), `architect` (tech plan), `qa` (test plan), `developer` (build), and `platform` (the platform engineer, run by the owner on their own machine).
+The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos with a UI), `architect` (tech plan), `qa` (test plan), `developer` (build), and `platform` (the platform engineer, run by the owner on their own machine). The security engineer (`security`) only reviews PRs and sweeps the default branch. It holds no issues, so it has no statuses.
 
 **Change a status only with `.agent-team/bin/set-status <issue> "<status>"`.** It swaps the old status for the new one in one request, and refuses a move the rules don't allow, such as skipping a stage. Your `team.yml` lists every move you may make in this repo, and what `set-status` needs for each (gates still apply): take it from there, never from memory. `set-status` knows your role, and refuses a move from another role's status. The platform engineer, which runs locally without a `team.yml`, takes its moves from `catalog/transitions.yml`. Never add or remove a status label any other way.
 
@@ -137,7 +137,7 @@ A **gated stage** waits for the owner's approval before the next stage starts. `
 
 ## PR review
 
-When a PR opens or gets new commits, its reviewers run in parallel. QA and the architect review every PR. The designer reviews PRs that change the repo's design paths.
+When a PR opens or gets new commits, its reviewers run in parallel. QA, the architect and the security engineer review every PR, unless the repo switched the security review off. The designer reviews PRs that change the repo's design paths. `review: skip`, which counts only from the owner, skips every reviewer except the security engineer on an agent's PR.
 
 ```mermaid
 stateDiagram-v2
@@ -290,7 +290,8 @@ Technical detail (files, functions, labels, tables, code) comes after the summar
 | What to build, priority, scope | PM | owner |
 | New UI | owner, through the design gate | |
 | Other UX and visual design | designer | owner |
-| Code structure, tech choices, security | architect, unless the repo reserves them for the owner | owner |
+| Code structure, tech choices, security design | architect, unless the repo reserves them for the owner | owner |
+| Whether a change is secure enough to ship | security engineer, or the architect where that review is off | owner |
 | Whether quality is good enough to ship | QA | owner |
 
 Disagreements get one round of discussion on the issue. After that, the agent that still disagrees asks the owner, with both positions and its recommendation.

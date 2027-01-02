@@ -46,4 +46,4 @@ reviews:
   values:
     changes requested: A reviewer requested changes
     asking owner: A reviewer asked the owner and waits for an answer
-    skip: Skip the agent reviewers
+    skip: "Skip the agent reviewers, except the security engineer (if it's on) on an agent's PR"

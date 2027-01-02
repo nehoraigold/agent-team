@@ -9,7 +9,7 @@ import { fakeIo } from "./fakes.ts";
 import { FIXTURES } from "./team.ts";
 
 export const SHA = "a".repeat(40);
-export const APPROVALS = ["review: qa approved", "review: architect approved"];
+export const APPROVALS = ["review: qa approved", "review: architect approved", "review: security approved"];
 
 export interface InboxRun {
   /** A fixture's name, or the path of a config file. */

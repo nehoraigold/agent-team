@@ -24,8 +24,9 @@ export class Team {
   }
 
   get reviewers(): readonly Role[] {
-    const active = new Set(this.stageRoles.map((role) => role.id));
-    return this.catalog.roles.filter((role) => role.reviews !== undefined && active.has(role.id));
+    return this.catalog.roles.filter(
+      (role) => role.reviews !== undefined && this.isActive(role) && this.isReviewOn(role),
+    );
   }
 
   /** Paths agents may never change: .github/, .claude/ and the repo's config "protected-paths". */
@@ -33,10 +34,9 @@ export class Team {
     return [...ALWAYS_PROTECTED, ...(this.config["protected-paths"] ?? [])];
   }
 
-  /** Roles that run in CI: the active stages' roles and every role with a routine, but never a local role. */
+  /** Roles that run in CI: every active role but a local one. */
   get ciRoles(): readonly Role[] {
-    const active = new Set(this.stageRoles.map((role) => role.id));
-    return this.catalog.roles.filter((role) => !role.local && (active.has(role.id) || role.routine !== undefined));
+    return this.catalog.roles.filter((role) => !role.local && this.isActive(role));
   }
 
   /** Stages the owner signs off, whether always or because the repo's config gates them. */
@@ -82,6 +82,17 @@ export class Team {
   nextHandles(handle: string): readonly string[] {
     const next = this.stageOf(handle)?.next ?? [];
     return this.stages.filter((stage) => next.includes(stage.id)).map((stage) => this.roleOf(stage).handle);
+  }
+
+  /** A role with a stage is active while that stage is on. A role with no stage always is. */
+  private isActive({ id }: Role): boolean {
+    const holds = ({ roleId }: Stage) => roleId === id;
+    return this.stages.some(holds) || !this.catalog.stages.some(holds);
+  }
+
+  /** A review is on unless the config switches it off. The schema says which ones it may. */
+  private isReviewOn({ id }: Role): boolean {
+    return (this.config.reviews as Record<string, boolean> | undefined)?.[id] !== false;
   }
 
   private isSwitchedOn(stageId: string): boolean {

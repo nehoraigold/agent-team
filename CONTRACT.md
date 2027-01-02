@@ -9,7 +9,7 @@ Each design decision is marked **Decision:** where it applies, and collected wit
 1. **SOLID, DRY and interface-first, everywhere.** This applies to the team's own YAML, scripts and config as much as to app code. Every workflow, script and file has one reason to change. The interfaces (§5) are written before the implementations, and both sides depend only on them.
 2. **One boundary rule.** agent-team owns *how the team works*. The calling repo owns *what the team works on* (§3).
 3. **Guardrails only tighten.** A calling repo can make the team stricter, never looser (§7).
-4. **Open for extension, closed for modification.** In v1, roles and stages are defined here and a repo can only switch optional stages on or off. The config schema reserves room for a repo's own roles and stages, so adding them later is a minor release, not a breaking change (§5.4).
+4. **Open for extension, closed for modification.** In v1, roles and stages are defined here and a repo can only switch optional stages, and the security review, on or off. The config schema reserves room for a repo's own roles and stages, so adding them later is a minor release, not a breaking change (§5.4).
 5. **Extract only what the backend needs.** A setting exists only because a repo really needs a different value. Everything else stays fixed here until a repo needs it.
 6. **Trusted sources only.** Agents read their instructions from agent-team at the pinned commit, and from the calling repo's default branch. They never read them from a branch under review.
 
@@ -35,7 +35,7 @@ Each design decision is marked **Decision:** where it applies, and collected wit
 
 | Concern | agent-team | Calling repo |
 |---|---|---|
-| Stages, their order, handoff rules | ✅ catalog | switches optional stages on or off |
+| Stages, their order, handoff rules | ✅ catalog | switches optional stages, and the security review, on or off |
 | Roles: responsibilities, models, turns, timeouts | ✅ catalog and base role files | role add-ons: stack, commands, domain rules |
 | Labels and their meaning | ✅ derived from the catalog | — |
 | Guardrails: actor checks, protected paths, trusted loading, never merge | ✅ fixed | may only tighten them |
@@ -154,6 +154,9 @@ version: 1                       # contract version; the engine refuses one it d
 stages:
   design: false                  # optional catalog stages, on or off. Required stages can't be listed.
 
+reviews:
+  security-engineer: true        # optional: false switches the security review off. No other review can be listed.
+
 gates:
   tech-plan: when-flagged        # off | when-flagged | always (§8)
 
@@ -197,7 +200,7 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 
 | File | Defines |
 |---|---|
-| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
+| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, even ones with `review: skip` (`unskippable`), and its routine |
 | [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, its `gate` (`always`, or `config` for the calling repo to decide), and what the pipeline diagram says on the `arrows` to its next stages |
 | [`catalog/transitions.yml`](catalog/transitions.yml) | Every status change allowed, and who may make it (§5.8) |
 | [`catalog/comments.yml`](catalog/comments.yml) | Every kind of comment header, who posts it and what for. Each agent's `team.yml` lists its own |
@@ -205,7 +208,7 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 
 **Rules the tests enforce on the catalog:** every handle and every header is unique, no role owns two stages, every `next` names a later stage that exists, and every transition pattern and actor is valid.
 
-A role is active when a stage that uses it is on, or when it has a routine. A switched-off stage takes its role's reviews and labels with it, so the backend has no designer, no `designer: *` statuses and no `review: designer approved`.
+A role is active when a stage that uses it is on, or when no stage uses it, as for the security engineer. That role only reviews PRs and runs its routine, so it has no statuses. `reviews: { security-engineer: false }` removes its review and its approval label, not its routine, whose switch is its cron line. A switched-off stage takes its role's reviews and labels with it, so the backend has no designer, no `designer: *` statuses and no `review: designer approved`.
 
 **Room to grow:** the schema reserves a `roles:` key, and `stages:` accepts only the catalog's optional stages, so custom roles and stages are rejected today. Supporting them later adds a new kind of entry and changes no existing one.
 
@@ -333,7 +336,7 @@ flowchart TD
   V --> T{check-verdict:<br/>verdict is approved?}
   T -- yes --> P[Job passes]
   T -- "no, or none" --> F[Job fails]
-  P --> G{require-reviews:<br/>every reviewer job passed,<br/>or the owner added review: skip?}
+  P --> G{require-reviews:<br/>every reviewer job passed,<br/>or the PR needs none?}
   F --> G
   G -- yes --> OK[Check passes. The owner reviews.]
   G -- no --> RED[Check fails]
@@ -354,13 +357,13 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 - Agents never merge or approve, never push to `main`, and never force-push.
 - Agents turn on auto-merge only with `bin/enable-auto-merge <PR>`. It refuses unless the base branch's rulesets require an approval and the check `review / require-reviews / run`.
 - Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
-- The review check trusts each reviewer's structured verdict from its own job, and `review: skip` only from the owner. It never trusts labels an agent can add (§6.2).
+- The review check trusts each reviewer's structured verdict from its own job, and `review: skip` only from the owner. It never trusts labels an agent can add (§6.2). On an agent's PR, `review: skip` doesn't skip the security engineer. That review is defense in depth, not a boundary: a model that reads what an agent wrote can be misled by it.
 - Untrusted text never reaches `run:` through `${{ }}`. The secret reaches only the agent step.
 - Least-privilege `permissions:` per job. Upper limits on turns and timeouts: each agent stops at its own limit, always before its job's, so that a timeout counts as an unfinished run.
 
 **Where checks live:** inline in an agent-team workflow, or in an agent-team script or action at the pinned commit (§4.2). Never in calling-repo files.
 
-**What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off, more `protected-paths`. The schema allows only values that are equal to or stricter than the defaults, except for `tools`, which must match the catalog's allowed patterns. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
+**What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off, more `protected-paths`. The schema allows only values that are equal to or stricter than the defaults, with two exceptions: `tools`, which must match the catalog's allowed patterns, and `reviews`, which can switch off the security review because it isn't a guardrail. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
 
 **Decision:** the owner's delegate account lives in agent-team's [`catalog/trust.yml`](catalog/trust.yml), matched by user id. It's per owner, not per repo, at the cost of agent-team serving only this owner until it's a setting. `resume.yml` is the only place that reads it.
 
@@ -430,7 +433,7 @@ Agents never release, tag or move a pin.
    - **Use two active rulesets on it, not one.** You can't approve your own PRs, `/platform` ones included, so you merge those by bypass. A bypass skips every rule in its ruleset, so the checks need a ruleset without one. Agents can't read classic branch protection, so with that they'd leave auto-merge off.
    - **The approval ruleset** requires a pull request with 1 approval and a code owner's review, and dismisses approvals when new commits are pushed. Its bypass list has only Repository admin, "for pull requests only". Name yourself the owner of `*` in `.github/CODEOWNERS`.
    - **The checks ruleset** has an empty bypass list. It blocks deletions and force-pushes, and requires the checks `review / require-reviews / run` (exactly that name, from GitHub Actions) and each of the repo's own CI checks. Create it only once the PR that adds these files has merged: the review check never arrives on that PR, so it couldn't merge.
-   - **To merge past the agent reviewers,** such as on a pin PR, add `review: skip` and re-run all jobs of the PR's "Agent review" run, because adding a label starts nothing. The review check then passes.
+   - **To merge past the agent reviewers,** such as on a pin PR, add `review: skip` and re-run all jobs of the PR's "Agent review" run, because adding a label starts nothing. The review check then passes, except that on an agent's PR the security engineer still has to approve (§7).
    - **If the run's `team` job fails,** such as on a broken pin, the review check never arrives and the label can't help. Fix the cause. If only merging that PR can fix it, take the review check out of the ruleset, merge, and put it back.
    - **In the repo's settings,** allow auto-merge and squash merging.
 5. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
@@ -505,5 +508,6 @@ Each decision, what was chosen, and how to reverse it.
 | 28 | When the pipeline looks for more work (§5.2, #88) | Also right after a run that finished, if its stage has another ready issue, and when an issue closes that another waited only for. `issue-closed.yml` needs `actions: write` for the second. The 4-hour schedule is only the safety net | Drop the checks in `engine finish` and `engine issue-closed`, and the permission |
 | 29 | How the owner's comment restarts the builder on a PR (#59, #61) | `resume` dispatches `agent-fix-conflicts.yml`, which already starts the builder on a PR by number, if the builder or the round limit asked. At the limit, any comment of the owner's is a ruling. Re-running the stopped pipeline run would fail after 30 days, and a new input on `pipeline.yml` would change every entry point | Drop the builder branch in `Resume`, and the ruling from the round-limit comment |
 | 30 | How many rulesets protect the default branch (§11, #91) | Two: the approval, which the owner may bypass for their own PRs, and the required checks, which nobody may. With one, every bypass skipped the checks too: #81 merged before its `check` job had finished | Put the required checks back in the approval ruleset |
+| 31 | Who reviews security (§5.4, #10) | A security engineer on Opus reviews every PR and sweeps weekly. It's on by default, a repo can switch the review off, and `review: skip` doesn't skip it on an agent's PR. The sweep reads GitHub's public advisory database, so no repo has to add a tool | Remove `security-engineer` from the catalog, its role file and its cron line |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

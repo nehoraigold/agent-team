@@ -39,6 +39,7 @@ function toRole(id: string, raw: Raw): Role {
     header: raw.header,
     title: raw.title,
     reviews: raw.reviews,
+    unskippable: raw.unskippable === true,
     builds: raw.builds === true,
     routine: raw.routine,
     local: raw.local === true,

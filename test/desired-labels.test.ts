@@ -31,6 +31,17 @@ describe("desiredLabels", () => {
     }
   });
 
+  it("leaves out the security approval where that review is off (#10)", async () => {
+    const { catalog } = await teamFor("minimal");
+    const names = (team: Team) => desiredLabels(team).map((label) => label.name);
+    const all = names(new Team(catalog, { version: 1 }));
+    const off = names(new Team(catalog, { version: 1, reviews: { "security-engineer": false } }));
+    assert.deepEqual(
+      all.filter((name) => !off.includes(name)),
+      ["review: security approved"],
+    );
+  });
+
   it("leaves out the designer's statuses, gate and review when design is off", async () => {
     const names = desiredLabels(await teamFor("backend")).map((label) => label.name);
     assert.deepEqual(

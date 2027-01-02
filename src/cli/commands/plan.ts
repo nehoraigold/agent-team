@@ -1,8 +1,7 @@
 import { CONFIG_PATH, MissingConfigError } from "../../config/config-sources.ts";
 import { agentSettings, fixConflictsPlan, routineTask } from "../../engine/agent-settings.ts";
 import { planPipeline } from "../../engine/pipeline-plan.ts";
-import { reviewersFor } from "../../engine/reviews.ts";
-import { REVIEW } from "../../protocol/protocol.ts";
+import { reviewersOf } from "../../engine/reviews.ts";
 import type { Team } from "../../team/team.ts";
 import { loadTeam, positiveInt, requireEnv } from "../environment.ts";
 import { readEvent } from "../context.ts";
@@ -50,12 +49,9 @@ async function teamIfSetUp(io: Io): Promise<Team | undefined> {
 
 async function planReview(team: Team, io: Io): Promise<object> {
   const number = positiveInt(String((await readEvent(io.env)).payload.pull_request?.number ?? ""), "The PR number");
-  const [pr, files] = await Promise.all([io.github.pulls.get(number), io.github.pulls.files(number)]);
-  // Trusting the label here only saves runs: require-reviews checks that the owner added it.
-  return {
-    pr: String(number),
-    reviewers: reviewersFor(team, pr, files, pr.labels.includes(REVIEW.skip)).map((role) => ({ role: role.id })),
-  };
+  const owner = requireEnv(io.env, "GITHUB_REPOSITORY_OWNER");
+  const reviewers = await reviewersOf(io.github, team, number, owner);
+  return { pr: String(number), reviewers: reviewers.map((role) => ({ role: role.id })) };
 }
 
 /**

@@ -12,6 +12,8 @@
 - Remote actions and workflows are pinned to a full commit ID with the version in a comment. agent-team's own commit IDs have 64 characters.
 - agent-team's own entry points are the templates plus one pinned commit. They never call `./.github/workflows/`, which would run a branch's engine with the Claude token (why: #6).
 - The review check trusts only each reviewer job's structured verdict and the owner's `review: skip`, never a label an agent can add (why: #33).
+- The security review is defense in depth. Never loosen a deterministic guardrail because the security engineer reviews the change (why: #10).
+- The plan that starts a PR's reviewers and the required check find them with the same function, `reviewersOf`, so the check can't pass because a reviewer never ran (why: #10).
 - Only the owner decides when agent-team is released and when a pin moves. Agents never release, tag or move a pin, and no bot opens pin PRs (why: #40).
 - Only a reply whose first line is exactly "approved" signs off a gate; the engine reads anything else as not approved: asking again is cheaper than a skipped gate (why: #30).
 - After the agent, `_agent.yml` deletes `.agent-team/` before checking it out again, and no later step runs unless that worked: checkout reuses the git state of a folder that exists (why: #80).
