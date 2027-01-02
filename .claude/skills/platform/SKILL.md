@@ -43,7 +43,7 @@ Moving the pin has its own skill, `/update-agent-team` (#38). Until that exists,
 
 `set-status <N> "platform: working"`
 
-If the owner let you take an issue that isn't in `platform: to do`, skip this and step 8's `set-status`: both would be refused. Once your PR is open, the sweep moves the issue to `in review` if it waits in a `to do` or `backlog`. From any other status, ask the owner to set the label.
+If the owner let you take an issue that has no `platform:` status, skip every `set-status` in this skill (here and in steps 6 and 8), because all of them would be refused. Once your PR is open, the sweep moves the issue to `in review` if it waits in a `to do` or `backlog`. From any other status, ask the owner to set the label.
 
 ## 3. Read everything first, and check who wrote it
 
