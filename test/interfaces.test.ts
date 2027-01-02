@@ -14,6 +14,7 @@ const INTERFACE_FILES = [
   "github/github.ts",
   "github/issues.ts",
   "github/pull-requests.ts",
+  "github/releases.ts",
   "inbox/inbox.ts",
   "labels/label.ts",
 ];

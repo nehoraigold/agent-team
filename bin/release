@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Runs src/cli/release.ts with the Node that agent-team pins. Only the owner runs it, through
+# /release-new-version. See CONTRACT.md §4.1.
+exec "${AGENT_TEAM_NODE:-node}" "${BASH_SOURCE[0]%/*}/../src/cli/release.ts" "$@"

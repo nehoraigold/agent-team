@@ -3,6 +3,7 @@ import type { BranchRequirements, BranchRules } from "../../src/github/branch-ru
 import type { GitHub, IssueLabels, RepoLabels } from "../../src/github/github.ts";
 import type { IssueSummary, Issues, Timeline, TimelineEvent } from "../../src/github/issues.ts";
 import type { LinkedPullRequest, PullRequestSummary, PullRequests } from "../../src/github/pull-requests.ts";
+import { FakeReleases } from "./fake-releases.ts";
 import type { Label } from "../../src/labels/label.ts";
 
 type IssueData = Omit<IssueSummary, "labels">;
@@ -156,6 +157,8 @@ export class FakeGitHub implements GitHub {
     files: async (pr) => this.files.get(pr) ?? [],
     enableAutoMerge: async (pr) => void this.autoMerge.push(pr),
   };
+
+  readonly releases = new FakeReleases();
 
   readonly branchRules: BranchRules = {
     requirements: async (branch) => {
