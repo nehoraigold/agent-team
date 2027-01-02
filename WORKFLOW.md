@@ -13,7 +13,7 @@ Every open issue has **exactly one** status label. It names the role that holds 
 | `<role>: working` | The role's agent is working on it now. |
 | `<role>: asking owner` | The role asked the owner, and waits for the answer. |
 | `<role>: blocked` | Waits on something outside the repo. Only the owner clears it. |
-| `owner: to do` | The owner holds it, and the automation leaves it alone until they move it on. An agent sets it only when the owner said to wait, from its own `working` status, with `--reason` saying where the owner said so. |
+| `on hold` | The owner said to wait. The automation leaves it alone, and only the owner moves it on. An agent sets it only when the owner said to wait, from its own `working` status, with `--reason` saying where the owner said so. |
 | `in review` | Its PR is open. The issue closes when the PR merges. |
 
 The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos with a UI), `architect` (tech plan), `qa` (test plan), `developer` (build), and `platform` (the platform engineer, run by the owner on their own machine).

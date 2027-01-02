@@ -53,12 +53,12 @@ describe("GhIssues", () => {
   it("comments and adds a label with JSON bodies", async () => {
     const gh = fakeGh();
     await new GhIssues(gh).comment(4, "hi");
-    await new GhIssues(gh).addLabel(4, "owner: to do");
+    await new GhIssues(gh).addLabel(4, "on hold");
     assert.deepEqual(gh.calls, [
       { args: ["--method", "POST", "repos/{owner}/{repo}/issues/4/comments", "--input", "-"], input: '{"body":"hi"}' },
       {
         args: ["--method", "POST", "repos/{owner}/{repo}/issues/4/labels", "--input", "-"],
-        input: '{"labels":["owner: to do"]}',
+        input: '{"labels":["on hold"]}',
       },
     ]);
   });

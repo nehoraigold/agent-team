@@ -9,9 +9,7 @@ import { CONFIGS, realCatalog, teamFor } from "./support/team.ts";
 describe("desiredLabels", () => {
   for (const name of CONFIGS) {
     it(`matches the reviewed label list for the ${name} repo`, async () => {
-      const lines = desiredLabels(await teamFor(name)).map(
-        (l) => `${l.name.padEnd(40)} #${l.color}  ${l.description}${l.formerly ? `  (formerly "${l.formerly}")` : ""}`,
-      );
+      const lines = desiredLabels(await teamFor(name)).map((l) => `${l.name.padEnd(40)} #${l.color}  ${l.description}`);
       await assertGolden(`labels.${name}.txt`, lines.join("\n") + "\n");
     });
 

@@ -10,10 +10,11 @@ permissions: {}
 
 jobs:
   team:
-    # Every status label has ": " or is "in review", so issues with none start no runner.
+    # Every status label has ": " or is "in review" / "on hold", so issues with none start no runner.
     if: >-
       contains(join(github.event.issue.labels.*.name, ','), ': ') ||
-      contains(github.event.issue.labels.*.name, 'in review')
+      contains(github.event.issue.labels.*.name, 'in review') ||
+      contains(github.event.issue.labels.*.name, 'on hold')
     uses: ./.github/workflows/_team.yml
     permissions:
       contents: read

@@ -20,8 +20,7 @@ export class GhRepoLabels implements RepoLabels {
   }
 
   async create(label: Label): Promise<void> {
-    const body = JSON.stringify({ name: label.name, color: label.color, description: label.description });
-    await this.gh(["--method", "POST", "repos/{owner}/{repo}/labels", "--input", "-"], body);
+    await this.gh(["--method", "POST", "repos/{owner}/{repo}/labels", "--input", "-"], JSON.stringify(label));
   }
 
   async update(existingName: string, label: Label): Promise<void> {

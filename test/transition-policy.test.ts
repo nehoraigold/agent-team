@@ -1,4 +1,3 @@
-import { FIXED_STATUSES } from "../src/status/status.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { TransitionRule } from "../src/catalog/catalog.ts";
@@ -9,10 +8,8 @@ import { CONFIGS, teamFor } from "./support/team.ts";
 import { describeAllowed, transitionSpace, type Move } from "./support/transition-space.ts";
 
 const status = (label: string): Status => parseStatus(label)!;
-// A fixed status such as "owner: to do" reads like "<role>: <state>", but names no role and has no state.
-const isFixed = (label: string) => (FIXED_STATUSES as readonly string[]).includes(label);
-const role = (label: string) => (label.includes(": ") && !isFixed(label) ? label.split(": ")[0] : undefined);
-const state = (label: string) => (isFixed(label) ? undefined : label.split(": ")[1]);
+const role = (label: string) => (label.includes(": ") ? label.split(": ")[0] : undefined);
+const state = (label: string) => label.split(": ")[1];
 
 for (const name of CONFIGS) {
   describe(`every possible move, ${name} repo`, async () => {
@@ -80,23 +77,23 @@ for (const name of CONFIGS) {
         [],
       ));
 
-    it("lets only the owner clear blocked or move an issue out of owner: to do", () => {
+    it("lets only the owner clear blocked or move an issue out of on hold", () => {
       assert.deepEqual(
         where((m) => m.actor !== "owner" && state(m.from) === "blocked" && state(m.to) !== "blocked"),
         [],
       );
       assert.deepEqual(
-        where((m) => m.actor !== "owner" && m.from === "owner: to do"),
+        where((m) => m.actor !== "owner" && m.from === "on hold"),
         [],
       );
     });
 
-    it("lets an agent hand an issue to the owner only from its own work, and only with a reason", () =>
+    it("lets an agent put an issue on hold only from its own work, and only with a reason", () =>
       assert.deepEqual(
         where(
           (m) =>
             m.actor !== "owner" &&
-            m.to === "owner: to do" &&
+            m.to === "on hold" &&
             !(m.actor === "agent" && state(m.from) === "working" && m.requires.join() === "reason"),
         ),
         [],
