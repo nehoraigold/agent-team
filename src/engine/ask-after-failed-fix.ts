@@ -1,10 +1,9 @@
 import type { WorkflowRun } from "../github/actions.ts";
 import type { PullRequestSummary } from "../github/pull-requests.ts";
-import { AUTOMATION, ENTRY_POINTS, REVIEW, fixConflictsTitle, header } from "../protocol/protocol.ts";
+import { ENTRY_POINTS, REVIEW, fixConflictsTitle } from "../protocol/protocol.ts";
 import type { EngineContext } from "./context.ts";
 import { judgeFailedRuns } from "./failed-runs.ts";
-
-const QUESTION = `${header(AUTOMATION, "Needs human")} This PR still conflicts`;
+import { CONFLICT_QUESTION } from "./pr-questions.ts";
 
 /**
  * Asks the owner about an agent's PR whose conflict fix gave up. FindConflicts starts one fix per version of the
@@ -42,7 +41,8 @@ export class AskAfterFailedFix {
   private async hasAsked(pr: number, since: string): Promise<boolean> {
     const { github, team } = this.context;
     return (await github.timeline.events(pr)).some(
-      ({ actor, at, body = "" }) => actor === team.catalog.trust.engine && at > since && body.startsWith(QUESTION),
+      ({ actor, at, body = "" }) =>
+        actor === team.catalog.trust.engine && at > since && body.startsWith(CONFLICT_QUESTION),
     );
   }
 
@@ -52,10 +52,10 @@ export class AskAfterFailedFix {
     await github.issues.addLabel(pr, REVIEW.askingOwner);
     await github.issues.comment(
       pr,
-      `${QUESTION} with \`${defaultBranch}\`, and the automation stopped trying to fix it ([last run](${fix.url})). ` +
+      `${CONFLICT_QUESTION} with \`${defaultBranch}\`, and the automation stopped trying to fix it ([last run](${fix.url})). ` +
         "What next?\n\n" +
         "- **Let the builder try again:** comment here, with how to resolve the conflict if you know.\n" +
-        `- **Resolve it yourself:** push the fix to this PR's branch, then remove the label \`${REVIEW.askingOwner}\`.\n` +
+        "- **Resolve it yourself:** push the fix to this PR's branch. The next sweep then clears this question.\n" +
         "- **Drop it:** close this PR. The automation then asks what to do with its issue.",
     );
     log(`PR #${pr}: its conflict fix gave up, so asked the owner.`);

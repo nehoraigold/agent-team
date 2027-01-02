@@ -423,6 +423,15 @@ describe("engine housekeeping", () => {
     assert.equal(github.commentsOn(9).length, 1);
   });
 
+  it("in a sweep, clears that question once the conflict is gone, then retries the PR's failed review (#130)", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, headSha: "new", labels: ["review: asking owner"] });
+    github.record(9, { kind: "commented", body: "**[Automation] Needs human:** This PR still conflicts with `main`" });
+    github.workflowRuns.push({ ...failedReview("new"), createdAt: new Date().toISOString() });
+    await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual(github.labelsOf(9), []);
+    assert.equal(github.reruns.length, 1);
+  });
+
   it("does nothing, and runs nothing, for an event it doesn't handle", async () => {
     const github = new FakeGitHub().addIssue({ number: 1 });
     await runEngine(["housekeeping"], { github, event: { name: "pull_request", payload: {} } });

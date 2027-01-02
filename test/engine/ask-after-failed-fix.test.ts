@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AskAfterFailedFix } from "../../src/engine/ask-after-failed-fix.ts";
-import { builderWaits } from "../../src/engine/reviews.ts";
+import { ClearConflictQuestions } from "../../src/engine/clear-conflict-questions.ts";
+import { builderWaits, reviewRounds } from "../../src/engine/reviews.ts";
 import type { WorkflowRun } from "../../src/github/actions.ts";
 import type { PullRequestSummary } from "../../src/github/pull-requests.ts";
 import { BOT, OWNER, engineFor } from "../support/engine.ts";
@@ -98,5 +99,51 @@ describe("AskAfterFailedFix", () => {
     const github = conflicting({});
     github.record(9, { kind: "commented", actor: BOT, body: "**[Automation] Needs human:** This PR still conflicts" });
     assert.equal((await ask(github)).asked, 1);
+  });
+});
+
+describe("ClearConflictQuestions", () => {
+  /** PR 9 had two review rounds, then the engine asked about its conflict. */
+  async function asked() {
+    const github = conflicting({});
+    for (let round = 0; round < 2; round++)
+      github.record(9, { kind: "labeled", label: "review: changes requested", actor: BOT });
+    const { team } = await ask(github);
+    return { github, trust: team.catalog.trust };
+  }
+  async function clear(github: FakeGitHub, pr: Partial<PullRequestSummary> = { mergeable: "MERGEABLE" }) {
+    github.prData.set(9, { ...github.prData.get(9)!, ...pr });
+    const { context } = await engineFor("backend", github);
+    await new ClearConflictQuestions(context).run();
+    return github.labelsOf(9);
+  }
+
+  it("clears the question once the conflict is gone, and keeps the count of review rounds", async () => {
+    const { github, trust } = await asked();
+    assert.deepEqual(await clear(github), []);
+    assert.equal(reviewRounds(github.eventsOf(9), trust), 2);
+  });
+
+  it("keeps it while the PR conflicts, or while GitHub doesn't know", async () => {
+    for (const mergeable of ["CONFLICTING", "UNKNOWN"] as const)
+      assert.deepEqual(await clear((await asked()).github, { mergeable }), [ASKING], mergeable);
+  });
+
+  it("keeps it if an agent or the round limit also asked, and the answer then resets the rounds", async () => {
+    for (const question of [
+      { actor: BOT, body: "**[QA] Needs human:** Which one?" },
+      { actor: "github-actions[bot]", body: "**[Automation] Needs human:** 5 review rounds" },
+    ]) {
+      const { github, trust } = await asked();
+      github.record(9, { kind: "commented", ...question });
+      assert.deepEqual(await clear(github), [ASKING], question.body);
+      await github.issues.removeLabel(9, ASKING);
+      assert.equal(reviewRounds(github.eventsOf(9), trust), 0);
+    }
+  });
+
+  it("leaves a label with no question, and the owner's own PRs, alone", async () => {
+    assert.deepEqual(await clear(new FakeGitHub().addPr({ number: 9, labels: [ASKING] })), [ASKING]);
+    assert.deepEqual(await clear((await asked()).github, { mergeable: "MERGEABLE", author: OWNER }), [ASKING]);
   });
 });

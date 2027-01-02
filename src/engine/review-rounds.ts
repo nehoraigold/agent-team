@@ -24,7 +24,7 @@ export class ReviewRounds {
       return true;
     }
     const limit = team.catalog.limits.reviewRounds;
-    const rounds = reviewRounds(await github.timeline.events(pr), team.catalog.trust.engine);
+    const rounds = reviewRounds(await github.timeline.events(pr), team.catalog.trust);
     log(`PR #${pr} is on review round ${rounds} of ${limit}.`);
     if (rounds < limit) return true;
     await github.issues.addLabel(pr, REVIEW.askingOwner);

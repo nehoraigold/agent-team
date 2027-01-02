@@ -9,6 +9,8 @@ import { BOT, ENGINE, OWNER, engineFor } from "../support/engine.ts";
 import { REPLY_ON_17 } from "../support/owner-replies.ts";
 import type { ConfigName } from "../support/team.ts";
 
+const TRUST = { bot: BOT, engine: ENGINE, delegates: [] };
+
 const DELEGATE_ID = 373415601;
 
 async function reply(name: ConfigName, github: FakeGitHub, comment: Partial<NewComment> & { issue: number }) {
@@ -253,7 +255,7 @@ describe("Resume on a PR", () => {
       assert.equal(resumed, false);
       assert.deepEqual([github.dispatched, github.reruns], [toBuilder, []]);
       assert.deepEqual(github.labelsOf(9), ["review: changes requested"]);
-      assert.equal(reviewRounds(github.eventsOf(9), ENGINE), 0);
+      assert.equal(reviewRounds(github.eventsOf(9), TRUST), 0);
       assert.equal(lines[1], "PR #9: sent the answer to its builder (agent-fix-conflicts.yml).");
     }
   });
