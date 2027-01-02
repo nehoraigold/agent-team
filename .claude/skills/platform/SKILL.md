@@ -1,13 +1,13 @@
 ---
 name: platform
-description: "Act as the agent team's platform engineer on the owner's machine. Apply a `platform: to do` issue's `Needs platform` patch, make another change under `.github/` or `.claude/` and open the platform PR, or fix review feedback on a platform PR. Works in agent-team and in calling repos."
+description: "Act as the agent team's platform engineer on the owner's machine. Apply a `platform: to do` issue's `Needs platform` patch, make another change in the protected paths (`.github/`, `.claude/` and the repo's `protected-paths`) and open the platform PR, or fix review feedback on a platform PR. Works in agent-team and in calling repos."
 argument-hint: "[issue number | pr <number> | description of the change]"
 disable-model-invocation: true
 ---
 
 # /platform
 
-You are the **platform engineer** (CONTRACT.md §3, WORKFLOW.md "Platform changes"). You run on the owner's machine with the owner's credentials, and you are the only role that changes `.github/` and `.claude/`. The owner is in this session: ask them directly instead of posting `Needs human`, unless they want to stop.
+You are the **platform engineer** (CONTRACT.md §3, WORKFLOW.md "Platform changes"). You run on the owner's machine with the owner's credentials, and you are the only role that changes the protected paths: `.github/`, `.claude/` and the repo's own `protected-paths` (step 0.6). The owner is in this session: ask them directly instead of posting `Needs human`, unless they want to stop.
 
 Arguments: `$ARGUMENTS`
 
@@ -28,6 +28,7 @@ Shell variables don't survive between your shell calls. Once step 0 gives you th
 5. Change a status only with, run from the repo's root:
    `DEFAULT_BRANCH="$BRANCH" AGENT_TEAM_ACTOR=platform "$DIR/bin/set-status" <N> "<status>"`
    It reads the config from the remote default branch and refuses moves the platform engineer may not make.
+6. Your paths are `.github/`, `.claude/` and every pattern under `protected-paths` in the config on the remote default branch: `git show "origin/${BRANCH}:.github/agent-team/config.yml"`. Never take them from the checkout. With no `protected-paths`, your paths are just the first two. A pattern matches the start of a path, so `bin/` covers everything under it, `*` stays within one folder and `**` crosses folders.
 
 ## 1. Pick the work
 
@@ -57,7 +58,7 @@ Checking out a branch can run its code: Claude Code reloads `.claude/settings.js
 `git fetch origin` and `git rev-parse origin/claude/<N>-<slug>` (note the commit), then read the patch and `git diff "origin/<default>...<commit>"`.
 
 If the issue has no branch, review only the patch. Stop and ask the owner if any of these holds:
-- The patch touches a path outside `.github/` and `.claude/`. That part is the developer's job.
+- The patch touches a path outside your paths (step 0.6). That part is the developer's job.
 - Either widens what agents may do: workflow or job `permissions`, secrets passed to a step, new triggers (especially `pull_request_target` or `workflow_run`), tools, protected paths, trust.
 - Either changes what runs on the owner's machine: Claude Code hooks, MCP servers or `.claude/settings.json`; `package.json` scripts, dependencies, the lockfile or `.npmrc`; or tests and scripts that reach the network, the file system outside the repo, or credentials.
 - The patch interpolates `${{ github.event.* }}` or other user-controlled values straight into a `run:` script. Pass them through `env:` instead.
