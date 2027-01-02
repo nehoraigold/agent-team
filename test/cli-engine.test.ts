@@ -202,6 +202,7 @@ const failedReview = (headSha: string) => ({
   workflow: "agent-review.yml",
   id: 50,
   title: "Agent review",
+  url: "https://github.com/owner/repo/actions/runs/1",
   event: "pull_request",
   headBranch: "claude/9-work",
   headSha,

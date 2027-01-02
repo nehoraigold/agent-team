@@ -2,6 +2,8 @@
 export interface IssueSummary {
   readonly number: number;
   readonly title: string;
+  /** Its page on GitHub. */
+  readonly url: string;
   readonly author: string;
   readonly labels: readonly string[];
   readonly body: string;

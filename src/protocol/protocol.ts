@@ -18,6 +18,9 @@ export const header = (author: string, kind: string): string => `**[${author}] $
 
 export const isHeaderComment = (body: string): boolean => body.startsWith("**[");
 
+/** Whether a comment asks the owner something. Anyone can write one, so check its author before trusting it. */
+export const isQuestion = (body: string): boolean => /^\*\*\[[^\]\n]+\] Needs human:\*\*/.test(body);
+
 export const REVIEW = {
   changesRequested: "review: changes requested",
   askingOwner: "review: asking owner",

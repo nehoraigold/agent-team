@@ -36,6 +36,7 @@ export class FakeGitHub implements GitHub {
     const { labels = [], ...data } = issue;
     this.issueData.set(issue.number, {
       title: `Issue ${issue.number}`,
+      url: `https://github.com/owner/repo/issues/${issue.number}`,
       author: "owner",
       body: "",
       open: true,
@@ -48,6 +49,8 @@ export class FakeGitHub implements GitHub {
   addPr(pr: Partial<PrData> & { number: number; labels?: string[]; files?: string[] }): this {
     const { labels = [], files = [], ...data } = pr;
     this.prData.set(pr.number, {
+      title: `PR ${pr.number}`,
+      url: `https://github.com/owner/repo/pull/${pr.number}`,
       author: "claude[bot]",
       draft: false,
       fromFork: false,

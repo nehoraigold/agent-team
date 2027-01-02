@@ -16,6 +16,7 @@ const pipelineRun = (fields: Partial<WorkflowRun>) => ({
   event: "schedule",
   headBranch: "main",
   headSha: "s1",
+  url: "https://github.com/owner/repo/actions/runs/1",
   fromFork: false,
   status: "in_progress",
   conclusion: null,

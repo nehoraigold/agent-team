@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Runs src/cli/owner-inbox.ts with the Node that agent-team pins. It only reads GitHub. See CONTRACT.md §4.1.
+exec "${AGENT_TEAM_NODE:-node}" "${BASH_SOURCE[0]%/*}/../src/cli/owner-inbox.ts" "$@"

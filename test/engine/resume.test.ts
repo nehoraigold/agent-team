@@ -163,6 +163,7 @@ describe("Resume on a PR", () => {
     event: "pull_request",
     headBranch: "claude/9-work",
     headSha: "a".repeat(40),
+    url: "https://github.com/owner/repo/actions/runs/1",
     fromFork: false,
     status: "completed",
     conclusion: "failure",
