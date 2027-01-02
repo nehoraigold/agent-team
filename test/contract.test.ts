@@ -122,7 +122,7 @@ describe("the /open-issue skill", () => {
   const LABELS = "catalog/labels.yml";
   const TRIAGE_ROLE = "roles/product-manager.md";
   const READ_ONLY = [
-    "Bash(git fetch origin main)",
+    "Bash(git fetch origin)",
     "Bash(gh api user --jq .login)",
     "Bash(gh repo view:*)",
     "Bash(gh issue list:*)",
