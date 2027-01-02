@@ -4,6 +4,8 @@
 
 ## Running
 
+The tests need Node from `.nvmrc`, `git` and `jq` (GitHub's Ubuntu runners have all three).
+
 - `npm run check` is what CI runs: Prettier, `tsc`, then every test under `c8` with 100% coverage of `src/`. CI also runs actionlint on `.github/workflows/` and `templates/.github/workflows/`, and the pin probe. Every push to `main` gets its own CI run that no later push cancels, because it's the only run that tests the merged code. A new push to a PR cancels that PR's older run. `test/workflows.test.ts` holds this rule.
 - `npm run test:fast` runs the tests without coverage. `node --test test/<file>.test.ts` runs one file.
 - `npm run golden` rewrites `test/golden/` after an intended change. Read the diff: it's the plain-English record of what changed.
