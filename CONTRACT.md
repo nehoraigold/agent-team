@@ -255,6 +255,8 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 
 **Status** reads `<role>: <state>`: the role that holds the issue, by its catalog `handle`, and what that role is doing. Each stage belongs to one role, and no role owns two, so a status never has two meanings. Two statuses name no role: `on hold` and `in review`. What each state means, and who may set it, is the agent protocol in `WORKFLOW.md` ("Where an issue is"); every allowed move is catalog data (below).
 
+Each type has its own color, so the issue list shows an issue's type at a glance. The other groups have one color family each.
+
 Gate labels name what the owner approved, not who asked: `gate: design signed off` means the design is approved.
 
 Each label's description says what the agent is doing, so hovering over `architect: working` says "The architect is writing the tech plan". The labels job generates exactly the status labels the repo's active roles need, so the backend has no `designer: *` labels. It leaves labels outside these groups alone, such as GitHub's defaults: deleting those is the owner's choice.

@@ -31,7 +31,8 @@ function priorityLabels(team: Team): Label[] {
 
 function groupLabels(team: Team): Label[] {
   const { types, areas } = team.catalog.labels;
-  return [...valueLabels("type", types, {}), ...valueLabels("area", areas, {})];
+  const byType = Object.entries(types).map(([name, labelStyle]) => styled(`type: ${name}`, labelStyle, {}));
+  return [...byType, ...valueLabels("area", areas, {})];
 }
 
 function gateLabels(team: Team): Label[] {

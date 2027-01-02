@@ -1,6 +1,7 @@
 # How each label group looks. Names read "<group>: <value>"; status labels read "<handle>: <state>".
 # Placeholders: {title} and {doing} come from roles.yml and stages.yml, {stage} is a stage id in words.
 # Colors are hex without "#". Each group has its own family; status colors follow the state, not the role.
+# Each type has its own color, so an issue list shows it at a glance. None is red, because the priorities are.
 
 statuses:
   backlog: { color: d4d4d8, description: "The {title} gets it once every issue it depends on is closed" }
@@ -20,14 +21,12 @@ priorities:
   P3: { color: fee2e2, description: "Nice to have" }
 
 types:
-  color: 86efac
-  values:
-    feature: New behavior
-    bug: Something isn't working
-    tech debt: Code quality or architecture improvement
-    ux: Visual or UX change with no new behavior
-    docs: Documentation only
-    idea: Rough idea from the owner; the PM specs or declines it
+  feature: { color: 22c55e, description: New behavior }
+  bug: { color: 9333ea, description: Something isn't working }
+  tech debt: { color: b45309, description: Code quality or architecture improvement }
+  ux: { color: ec4899, description: Visual or UX change with no new behavior }
+  docs: { color: 2563eb, description: Documentation only }
+  idea: { color: 9ca3af, description: Rough idea from the owner; the PM specs or declines it }
 
 areas:
   color: 5eead4
