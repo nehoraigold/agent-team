@@ -299,7 +299,7 @@ Priority lives only in the `P0`–`P3` label. How triage reads a priority line a
 
 The real files are the reference: [`pipeline.yml`](.github/workflows/pipeline.yml), [`_team.yml`](.github/workflows/_team.yml), [`_agent.yml`](.github/workflows/_agent.yml) and [`_engine.yml`](.github/workflows/_engine.yml).
 
-Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same commit, so the internal workflows are always the ones that shipped with the public one. Every check in them runs from `.agent-team/` at the pinned commit. `_agent.yml` checks agent-team out again after the agent runs, before any check, because the agent could have changed those files while it worked.
+Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same commit, so the internal workflows are always the ones that shipped with the public one. Every check in them runs from `.agent-team/` at the pinned commit. After the agent, `_agent.yml` deletes `.agent-team/` and checks it out again before any check, because the agent could have changed those files while it worked. If the deletion fails, no check runs.
 
 ### 6.2 What a run does
 
@@ -354,7 +354,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 - **Merging and pushing:** only a repo's ruleset enforces these rules. The owner's approval and the `require-reviews` check block a merge only where it requires a code owner's review and that check, and a push to `main` or a force-push is stopped only on branches where it blocks them. agent-team's own ruleset covers `main`, not other branches. agent-team doesn't check a calling repo's ruleset yet (#20).
 - **Protected paths:** they are checked before an agent works on a PR, not when an agent pushes.
 - **Tokens:** a job's `permissions:` limit its `github.token`, not the Claude GitHub App's token, which agents push with. Whether that token can write workflows is unconfirmed (#77).
-- **Checks after the agent:** agent-team is checked out again once the agent ends. That repairs ordinary edits to `.agent-team/`, but not tampering with `.agent-team/.git` (#80), code the agent left running or other changes to the same machine. `require-reviews` runs in a separate job.
+- **Checks after the agent:** `.agent-team/` is deleted and checked out again once the agent ends, so the checks run from the pinned commit's files. If it can't be deleted, they don't run: a review counts as not approved, and a later sweep sends an issue back. This doesn't undo code the agent left running or other changes to the same machine. `require-reviews` runs in a separate job.
 
 ## 8. What needs a human
 
@@ -426,7 +426,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 | **Logic** (`src/`) | Status parsing, transition policy, label generation, config validation | Unit tests, with in-memory fakes |
 | **Adapters** (`gh`, `git`) | The exact `gh api` and GraphQL calls and their parsing; reading files from `origin/<default>`, never the checkout | A fake `gh` function; a throwaway git repo whose checkout differs from `origin/main` |
 | **Commands** (`bin/`) | What a workflow or agent really runs: arguments, outputs, exit codes | Every engine command through its `main`, with temporary event files; the real scripts end to end with a fake `gh` program first on `PATH` |
-| **Workflows** | Guardrails: SHA pins, permissions, no persisted credentials, no event text in `run:`, timeouts, no `secrets: inherit`, the token only in the agent step, Claude run only by `_agent.yml`, agent-team checked out only at the pin and again after the agent, every `run:` step calling `bin/engine` except the one that finds the pin, bot names matching `catalog/trust.yml` | Static tests on each YAML file, and `actionlint` with shellcheck in CI |
+| **Workflows** | Guardrails: SHA pins, permissions, no persisted credentials, no event text in `run:`, timeouts, no `secrets: inherit`, the token only in the agent step, Claude run only by `_agent.yml`, agent-team checked out only at the pin, and deleted and checked out again after the agent, every `run:` step calling `bin/engine` except the one that finds the pin and the one that deletes the agent's copy, bot names matching `catalog/trust.yml` | Static tests on each YAML file, and `actionlint` with shellcheck in CI |
 | **Contract** | Every call's inputs, secrets and permissions against the called workflow's interface; each template against its public workflow, granting exactly what it needs; the generated interface list | `test/contract.test.ts` and `test/golden/interfaces.txt` |
 | **The pin** | `_team.yml` resolves the commit it was called at | A CI job that calls it and compares |
 
@@ -472,5 +472,6 @@ Each decision, what was chosen, and how to reverse it.
 | 20 | Which moves an agent may make (§5.8) | Only moves from its own role's statuses, or from no status: `set-status` checks the role `_agent.yml` passes in `AGENT_TEAM_ROLE`, not just the actor | Drop the check in `src/commands/set-status.ts` and the env line in `_agent.yml` |
 | 21 | Which files agents never change (§5.3, §7) | `.github/`, `.claude/` and the repo's `protected-paths`, all handled by the platform engineer. agent-team lists its rules and their enforcement there | Remove `protected-paths` from the schema, in a major release |
 | 22 | Whether to narrow the base tools per subcommand (§7) | No: agents can run any code through files they write and the repo's own commands, so narrowing `gh` and `git` would stall runs without containing anyone. §7 says what does contain an agent | List `gh` and `git` subcommands in `catalog/tools.yml` |
+| 23 | Where the checks after an agent run (§7, #80) | In the same job, from a copy of agent-team made after the agent ended. A job of its own would also rule out code the agent left running, but adds a machine start to every run, and a reviewer that misbehaves could just say it approves | Move the steps after the agent in `_agent.yml` to their own job |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

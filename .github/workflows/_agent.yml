@@ -202,10 +202,17 @@ jobs:
             --allowedTools "${{ fromJSON(needs.prepare.outputs.settings).allowed_tools }}"
             ${{ fromJSON(needs.prepare.outputs.settings).extra_args }}
 
-      # The agent could have changed .agent-team while it worked, so the checks below run from a fresh copy.
-      # always(): a timed-out run must still send its issue back.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The agent could have changed .agent-team while it worked, so the checks below run from a new copy.
+      # Deleted first, because checkout reuses a folder's git state, hooks included. sudo: the agent may have left
+      # files this user can't delete. always(): a timed-out run must still send its issue back.
+      - name: Delete the agent's copy of agent-team
+        id: remove-copy
         if: always()
+        run: sudo rm -rf .agent-team
+
+      # Every later step needs the deletion to have worked, so none can run from the agent's copy.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: always() && steps.remove-copy.outcome == 'success'
         with:
           repository: ${{ inputs.team_repo }}
           ref: ${{ inputs.team_sha }}
@@ -213,11 +220,11 @@ jobs:
           persist-credentials: false
 
       - uses: ./.agent-team/actions/prepare-engine
-        if: always()
+        if: always() && steps.remove-copy.outcome == 'success'
 
       # An agent can end without an error and without finishing. This sends the issue back, and retries or asks.
       - name: Finish
-        if: always() && inputs.stage != '' && needs.prepare.outputs.number != ''
+        if: always() && steps.remove-copy.outcome == 'success' && inputs.stage != '' && needs.prepare.outputs.number != ''
         env:
           GH_TOKEN: ${{ github.token }}
           STAGE: ${{ inputs.stage }}
@@ -230,7 +237,7 @@ jobs:
       # The required check trusts this job's result, not labels: it passes only if the reviewer's own structured
       # output says "approved". A reviewer without a verdict fails too, so the sweep's retry-failed-runs runs it again.
       - name: Require an approval
-        if: ${{ !cancelled() && inputs.review }}
+        if: ${{ !cancelled() && steps.remove-copy.outcome == 'success' && inputs.review }}
         env:
           ROLE: ${{ inputs.role }}
           PR: ${{ inputs.pr }}
