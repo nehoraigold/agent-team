@@ -95,7 +95,7 @@ If something fails and the fix isn't obvious and inside the patch's scope, ask t
 
 1. Commit in the imperative mood, one logical change. Push the branch.
 2. Show the owner the PR title and body, then open it as the owner with the label `area: platform`. With that label, the reviewers review the owner's PR instead of skipping it.
-3. The body leads with the outcome: `Closes #N` (if there's an issue), a summary of 5 bullets or fewer, anything that departs from the patch, and what's unverified. If the PR changes `.github/workflows/`, say whether the reviewers at the current pin can run on it, or whether the owner will merge it by bypass.
+3. The body leads with the outcome: `Closes #N` (if there's an issue), a summary of 5 bullets or fewer, anything that departs from the patch, and what's unverified. If the PR changes `.github/workflows/`, say whether the reviewers at the current pin can run on it, or whether the owner needs `review: skip` to merge it (CONTRACT.md §11, step 4).
 4. Never approve or merge, and don't turn on auto-merge. That's a deliberate exception to WORKFLOW.md, which tells builders to turn it on: the owner is this PR's author and merges it themselves.
 
 ## 8. Hand off
