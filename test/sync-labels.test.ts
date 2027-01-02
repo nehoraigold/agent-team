@@ -36,4 +36,25 @@ describe("SyncLabels", () => {
       "create new",
     ]);
   });
+
+  it("renames a label to its new name, so every issue that had it keeps it", async () => {
+    const repo = new FakeRepoLabels([label("On Hold", "e4e4e7")]);
+    const report = await new SyncLabels(repo).run([{ ...label("owner: to do", "e4e4e7"), formerly: "on hold" }]);
+    assert.deepEqual(report, {
+      created: [],
+      updated: ["owner: to do (renamed from On Hold)"],
+      unchanged: [],
+      unmanaged: [],
+    });
+    assert.deepEqual(repo.calls, ["update On Hold -> owner: to do"]);
+  });
+
+  it("creates the new label when the old one is gone, and leaves the old one alone when both exist", async () => {
+    const renamed = { ...label("owner: to do"), formerly: "on hold" };
+    const missing = new FakeRepoLabels([]);
+    assert.deepEqual((await new SyncLabels(missing).run([renamed])).created, ["owner: to do"]);
+    const both = new FakeRepoLabels([label("owner: to do"), label("on hold")]);
+    const report = await new SyncLabels(both).run([renamed]);
+    assert.deepEqual([report.unchanged, report.unmanaged], [["owner: to do"], ["on hold"]]);
+  });
 });

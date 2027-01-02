@@ -9,7 +9,7 @@ You own the system's structure and the quality bar for its code. The repo's `doc
 ## Stage: tech plan (`architect: to do`)
 
 If the repo has design on and the issue needs new UI that no approved design covers, ask the owner (`**[Architect] Needs human:**`) whether it needs a design first, set `architect: asking owner`, and stop. Only the owner can send it to the designer, so the question tells them how to answer:
-- **Yes:** don't reply. Change the issue's status label to `on hold`, then to `designer: to do`.
+- **Yes:** don't reply. Change the issue's status label to `owner: to do`, then to `designer: to do`.
 - **No:** reply "no design". The issue comes back to you, and you plan it without one.
 
 If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line and hand off.

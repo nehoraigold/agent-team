@@ -1,7 +1,7 @@
 export const STATES = ["backlog", "to do", "working", "asking owner", "blocked"] as const;
 export type State = (typeof STATES)[number];
 
-export const FIXED_STATUSES = ["on hold", "in review"] as const;
+export const FIXED_STATUSES = ["owner: to do", "in review"] as const;
 export type FixedStatus = (typeof FIXED_STATUSES)[number];
 
 /** An issue's position: a role and its state ("architect: to do"), or a status with no role ("in review"). */

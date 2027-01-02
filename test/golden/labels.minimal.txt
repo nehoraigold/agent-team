@@ -23,7 +23,7 @@ platform: to do                          #93c5fd  The platform engineer picks it
 platform: working                        #facc15  The platform engineer is making the platform change
 platform: asking owner                   #f97316  The platform engineer asked the owner and waits for an answer
 platform: blocked                        #52525b  Blocked outside the repo at the platform engineer's stage; the owner clears it
-on hold                                  #e4e4e7  The owner said to wait; the automation leaves it alone
+owner: to do                             #e4e4e7  The owner holds it; nothing moves until they do  (formerly "on hold")
 in review                                #a78bfa  Its PR is open; the PR's review labels say more
 P0                                       #b91c1c  Broken or unsafe: fix now
 P1                                       #ef4444  Next up

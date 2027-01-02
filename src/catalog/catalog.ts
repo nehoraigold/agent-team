@@ -47,6 +47,8 @@ export interface TransitionRule {
 export interface LabelStyle {
   readonly color: string;
   readonly description: string;
+  /** The label's old name: label sync renames it in place, so every issue that had it keeps it. */
+  readonly formerly?: string;
 }
 
 export interface ValueGroup {

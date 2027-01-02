@@ -39,9 +39,9 @@ describe("GhRepoLabels", () => {
     assert.match(gh.calls[0]!.args.at(-1)!, /\.description \/\/ ""/);
   });
 
-  it("creates a label with a POST", async () => {
+  it("creates a label with a POST, sending only what GitHub stores", async () => {
     const gh = fakeGh();
-    await new GhRepoLabels(gh).create({ name: "qa: to do", color: "93c5fd", description: "d" });
+    await new GhRepoLabels(gh).create({ name: "qa: to do", color: "93c5fd", description: "d", formerly: "x" });
     assert.deepEqual(gh.calls, [
       {
         args: ["--method", "POST", "repos/{owner}/{repo}/labels", "--input", "-"],

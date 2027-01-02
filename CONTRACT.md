@@ -232,7 +232,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 
 | Group | Labels | On | How many | Set by |
 |---|---|---|---|---|
-| **Status** | `<role>: <state>`, plus `on hold` and `in review` (below) | issues | **exactly one** while open | the engine and agents, only through `set-status` |
+| **Status** | `<role>: <state>`, plus `owner: to do` and `in review` (below) | issues | **exactly one** while open | the engine and agents, only through `set-status` |
 | **Type** | `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs`, `type: idea` | issues | exactly one | whoever files it; the PM at triage |
 | **Priority** | `P0`, `P1`, `P2`, `P3` (kept short, with no group) | issues | exactly one after triage | the PM |
 | **Area** | `area: platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
@@ -255,7 +255,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 - **A handoff between stages always goes to `to do`,** never to `backlog`. When the designer finishes, it sets `architect: to do`.
 
 The role is each role's short `handle` from the catalog: `pm`, `designer`, `architect`, `qa`, `developer` and `platform` (the platform engineer, run locally). Each stage belongs to one role, so the role also says which stage the issue is in. The catalog enforces that no role owns two stages, so a status never has two meanings. Two statuses name no role:
-- **`on hold`:** the owner said to wait. The automation leaves it alone.
+- **`owner: to do`:** the owner holds it. The automation leaves it alone until they move it on. It reads like a role's status, but the owner isn't a catalog role: no role may take the handle `owner`.
 - **`in review`:** its PR is open. The PR's `review:` labels and checks say more. The issue closes when the PR merges.
 
 Gate labels name what the owner approved, not who asked: `gate: design signed off` means the design is approved.
@@ -289,7 +289,7 @@ flowchart LR
   triage["triage · PM"] -->|UI change, design on| design
   triage -->|no UI| techplan
   triage -->|small, obvious bug| develop
-  triage -->|owner says wait| hold(["on hold"])
+  triage -->|owner says wait| hold(["owner: to do"])
   design["design · Designer"] -->|owner signs off| techplan
   techplan["tech plan · Architect"] -->|gate passes| testplan
   testplan["test plan · QA"] --> develop
@@ -694,5 +694,6 @@ Taken as proposed so the engine could be built. Each is cheap to reverse before 
 | 12 | Which replies sign off a gated stage (§8, #30) | Only one whose first line is exactly "approved" (any case, at most a period). Lines after it are the changes. Replaced #49's rule, which read many forms of "starts by approving", for one the owner can't get wrong and the engine can't misread | Change `src/engine/reply.ts` and "Owner sign-off: gates" in `WORKFLOW.md` |
 | 13 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |
 | 14 | How an agent gives an issue back (§5.8) | `‹r›: working → ‹r›: to do` by an agent, only with a reason that `set-status` posts and an open issue in `Depends on:`, so the engine doesn't claim it again at once. Any other unfinished run counts against the limit | Remove the rule from `catalog/transitions.yml` |
+| 15 | What the owner holds (§5.8) | `owner: to do`, renamed from `on hold`, so the status says who must act. An agent may set it, with a reason, when the owner said to wait. Label sync renames the old label in place (`formerly` in `catalog/labels.yml`) | Rename it back in `src/status/status.ts` and `catalog/labels.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

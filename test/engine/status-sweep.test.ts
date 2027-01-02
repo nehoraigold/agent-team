@@ -35,10 +35,10 @@ describe("StatusSweep", () => {
   });
 
   it("reports an issue with two statuses and changes nothing", async () => {
-    const github = new FakeGitHub().addIssue({ number: 1, labels: ["qa: to do", "on hold"] });
+    const github = new FakeGitHub().addIssue({ number: 1, labels: ["qa: to do", "owner: to do"] });
     const { context, io } = await engineFor("backend", github);
     assert.equal(await new StatusSweep(context).run(), 0);
-    assert.deepEqual(io.lines, ["::warning::#1 has 2 statuses (qa: to do, on hold). Leave it one."]);
+    assert.deepEqual(io.lines, ["::warning::#1 has 2 statuses (qa: to do, owner: to do). Leave it one."]);
   });
 
   it("looks at only the issue it's given", async () => {

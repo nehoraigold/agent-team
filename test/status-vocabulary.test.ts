@@ -15,7 +15,7 @@ describe("StatusVocabulary", async () => {
         .all()
         .slice(-2)
         .map((status) => backend.format(status)),
-      ["on hold", "in review"],
+      ["owner: to do", "in review"],
     );
   });
 

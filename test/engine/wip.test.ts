@@ -38,7 +38,7 @@ describe("WipRules.usage", () => {
       .addIssue({ number: 4, labels: ["architect: blocked"] })
       .addIssue({ number: 5, labels: ["platform: to do"] })
       .addIssue({ number: 6, labels: ["pm: to do"] })
-      .addIssue({ number: 7, labels: ["on hold"] });
+      .addIssue({ number: 7, labels: ["owner: to do"] });
     const app = await rules("app");
     const usage = app.usage(await issues(github), await prs(github));
     assert.deepEqual(usage, { developer: 0, waiting: 0, planning: { design: 2, "tech-plan": 0, "test-plan": 0 } });

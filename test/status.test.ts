@@ -23,7 +23,7 @@ describe("parseStatus and formatStatus", () => {
     "architect:to do",
     "architect:  to do",
     "architect: to do ",
-    " on hold",
+    " owner: to do",
     "on-hold",
     "in-review",
     "P1",

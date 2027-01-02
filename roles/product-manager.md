@@ -26,7 +26,7 @@ For a new issue:
    - `type: feature` and `type: ux`: the designer if the repo has design on and something the user sees changes; otherwise the architect.
    - `type: tech debt` and `type: docs`: the architect.
    - Platform-only work (`area: platform`): the architect.
-   - `P0`, `P1` and platform-only work go to that stage's `to do`; any other `P2` or `P3` to its `backlog`. If the owner said to wait, use `on hold` and say so.
+   - `P0`, `P1` and platform-only work go to that stage's `to do`; any other `P2` or `P3` to its `backlog`. If the owner said to wait, hand the issue to them with `set-status <N> "owner: to do" --reason "<what the owner said, and where>"`.
 
 ```
 ## Problem

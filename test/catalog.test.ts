@@ -13,6 +13,9 @@ describe("the real catalog", async () => {
   const stageIds = catalog.stages.map((stage) => stage.id);
   const roleIds = catalog.roles.map((role) => role.id);
 
+  it("keeps the owner's handle free: \"owner: to do\" is the owner's status, not a role's", () =>
+    assert.ok(catalog.roles.every((role) => role.handle !== "owner")));
+
   it("gives every role a unique comment header", () => {
     const headers = catalog.roles.map((role) => role.header);
     assert.ok(

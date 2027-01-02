@@ -69,7 +69,8 @@ function styled(name: string, labelStyle: LabelStyle, fill: Readonly<Record<stri
     if (value === undefined) throw new LabelError(`No value for ${placeholder} in the label "${name}".`);
     return value;
   });
-  return { name, color: labelStyle.color, description };
+  const label = { name, color: labelStyle.color, description };
+  return labelStyle.formerly ? { ...label, formerly: labelStyle.formerly } : label;
 }
 
 function checked(label: Label): Label {

@@ -9,8 +9,9 @@ statuses:
   asking owner: { color: f97316, description: "The {title} asked the owner and waits for an answer" }
   blocked: { color: 52525b, description: "Blocked outside the repo at the {title}'s stage; the owner clears it" }
 
+# formerly: a label's old name. Label sync renames it in place, so every issue that had it keeps it.
 fixed_statuses:
-  on hold: { color: e4e4e7, description: "The owner said to wait; the automation leaves it alone" }
+  "owner: to do": { color: e4e4e7, description: "The owner holds it; nothing moves until they do", formerly: on hold }
   in review: { color: a78bfa, description: "Its PR is open; the PR's review labels say more" }
 
 priorities:
