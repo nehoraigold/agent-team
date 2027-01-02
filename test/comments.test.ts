@@ -50,7 +50,8 @@ describe("comment headers", async () => {
 
   it("the engine writes headers only through header(), never by hand", () => {
     // Allowed: header() itself, the check that a comment has a header, the matcher for the old format, and comments.
-    const exempt = /export const header =|isHeaderComment = |UNFINISHED_PREFIX = |^\s*(\/\*\*|\*|\/\/)|\.ignore\(/;
+    const exempt =
+      /export const header =|isHeaderComment = |UNFINISHED_PREFIX = |^\s*(\/\*\*|\*(?!\*)|\/\/)|\.ignore\(/;
     for (const { name, text } of code)
       for (const line of text.split("\n").filter((candidate) => candidate.includes("**[")))
         assert.match(line, exempt, `src/${name}: ${line.trim()}`);
