@@ -1,3 +1,4 @@
+import type { StatusDiagram } from "./status-diagrams.ts";
 import type { Actor } from "./actors.ts";
 
 export interface Role {
@@ -47,10 +48,10 @@ export interface TransitionRule {
   readonly by: readonly (Actor | "any")[];
   readonly requires?: readonly Requirement[];
   /** The diagrams in WORKFLOW.md that show the move, and what its arrow says there. */
-  readonly draw?: readonly ("stage" | "asking" | "recovery")[];
+  readonly draw?: readonly StatusDiagram[];
   readonly text?: string;
   /** Why a move is in no diagram. */
-  readonly not_drawn?: string;
+  readonly undrawn?: string;
 }
 
 export interface LabelStyle {

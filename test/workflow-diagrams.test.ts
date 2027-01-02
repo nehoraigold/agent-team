@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { STATUS_DIAGRAMS } from "../src/catalog/status-diagrams.ts";
 import { DIAGRAMS, drawnIn, redrawn } from "./support/diagrams.ts";
 import { ROOT, realCatalog } from "./support/team.ts";
 
@@ -35,11 +36,16 @@ describe("WORKFLOW.md's generated diagrams", () => {
 
 describe("catalog/transitions.yml", () => {
   it("says for every move where it's drawn and what its arrow says, or why it isn't drawn", () => {
-    for (const { from, to, draw, text: arrow, not_drawn: reason } of catalog.transitions) {
+    for (const { from, to, draw, text: arrow, undrawn: reason } of catalog.transitions) {
       const drawn = draw !== undefined && draw.length > 0 && Boolean(arrow) && reason === undefined;
       const left = draw === undefined && arrow === undefined && Boolean(reason);
       assert.ok(drawn || left, `${from} → ${to}`);
     }
+  });
+
+  it("draws only in diagrams that exist", () => {
+    for (const { from, to, draw = [] } of catalog.transitions)
+      for (const name of draw) assert.ok(STATUS_DIAGRAMS.includes(name), `${from} → ${to}: "${name}"`);
   });
 
   it("draws in stages.yml only arrows to a stage's own next", () => {

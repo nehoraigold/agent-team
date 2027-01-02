@@ -1,6 +1,10 @@
 import type { Catalog, TransitionRule } from "../../src/catalog/catalog.ts";
+import type { StatusDiagram } from "../../src/catalog/status-diagrams.ts";
 
-/** WORKFLOW.md's diagrams of what the catalog decides, drawn from it so they can't disagree with it. */
+/**
+ * WORKFLOW.md's diagrams of what the catalog decides, drawn from it so they can't disagree with it.
+ * The few arrows written here, such as a merge, are no status move and no stage's next, so no catalog entry has them.
+ */
 export const DIAGRAMS = {
   stage: (catalog: Catalog) => statusDiagram(catalog, "stage", ["in review --> [*] : PR merged"]),
   pipeline: pipelineDiagram,
@@ -9,7 +13,6 @@ export const DIAGRAMS = {
 } as const;
 
 type DiagramName = keyof typeof DIAGRAMS;
-type StatusDiagram = NonNullable<TransitionRule["draw"]>[number];
 
 const BLOCK = /(<!-- diagram (\w+): [^\n]* -->\n\n```mermaid\n).*?(```\n\n<!-- \/diagram -->)/gs;
 

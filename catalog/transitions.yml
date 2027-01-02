@@ -7,7 +7,7 @@
 # requires: what set-status checks first. reason: --reason "<why>", which it posts on the issue. open dependency:
 #   the issue's "Depends on:" line names an open issue, or the engine would move it straight back to "to do".
 # draw: the diagrams in WORKFLOW.md that show the move: stage, asking or recovery. text: what its arrow says.
-# not_drawn: for a move in no diagram, why not. "npm run golden" draws them (test/support/diagrams.ts).
+# undrawn: for a move in no diagram, why not. "npm run golden" draws them (test/support/diagrams.ts).
 
 - { from: none, to: "pm: to do", by: [any], draw: [stage], text: "every new issue, for triage" }
 - { from: "‹r›: to do", to: "‹r›: backlog", by: [engine], draw: [stage], text: "a dependency is open" }
@@ -41,7 +41,7 @@
     to: "on hold",
     by: [agent],
     requires: [reason],
-    not_drawn: "the arrow from any status covers it",
+    undrawn: "the arrow from any status covers it",
   }
 - { from: "*", to: "‹r›: blocked", by: [agent, owner], draw: [recovery], text: "waits on something outside the repo" }
 - { from: "on hold", to: "‹any›: to do", by: [owner], draw: [recovery], text: "the owner" }
@@ -53,8 +53,8 @@
 - { from: none, to: "in review", by: [engine], draw: [recovery], text: "no status, but an open PR" }
 
 # The platform engineer runs locally through /platform, and acts only on its own stage.
-- { from: "platform: to do", to: "platform: working", by: [platform], not_drawn: "every role's move" }
-- { from: "platform: working", to: "platform: to do", by: [platform], not_drawn: "every role's move" }
-- { from: "platform: working", to: "platform: asking owner", by: [platform], not_drawn: "every role's move" }
-- { from: "platform: working", to: "platform: blocked", by: [platform], not_drawn: "every role's move" }
-- { from: "platform: working", to: "in review", by: [platform], not_drawn: "the developer's move" }
+- { from: "platform: to do", to: "platform: working", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "platform: to do", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "platform: asking owner", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "platform: blocked", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "in review", by: [platform], undrawn: "the developer's move" }
