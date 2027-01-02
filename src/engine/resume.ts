@@ -52,13 +52,19 @@ export class Resume {
     if (!this.isOwner(comment)) return this.ignore("On a PR, only the owner's reply counts.");
     const { github, log, team } = this.context;
     const pr = comment.issue;
-    const builder = builderWaits(await github.timeline.events(pr), team); // Read first: clearing the label settles it.
-    await github.issues.removeLabel(pr, REVIEW.askingOwner);
+    // Merging or closing a PR leaves the question's label on, and GitHub's "Close with comment" posts a comment too.
+    if (!(await github.pulls.listOpen()).some((open) => open.number === pr))
+      return this.ignore(`PR #${pr} isn't open, so nobody waits for an answer.`);
     log(`The owner answered on PR #${pr}.`);
-    if (builder) {
+    if (builderWaits(await github.timeline.events(pr), team)) {
+      // Dispatch first: without the label, a second try would find no question, and the answer would be lost.
       await github.actions.dispatch(ENTRY_POINTS.fixConflicts, { pr: String(pr) });
       log(`PR #${pr}: sent the answer to its builder (${ENTRY_POINTS.fixConflicts}).`);
-    } else await this.reviews.rerun(pr);
+      await github.issues.removeLabel(pr, REVIEW.askingOwner);
+    } else {
+      await github.issues.removeLabel(pr, REVIEW.askingOwner);
+      await this.reviews.rerun(pr);
+    }
     return false;
   }
 

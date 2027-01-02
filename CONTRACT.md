@@ -134,7 +134,7 @@ Each public workflow takes the event from the GitHub context, so it has few inpu
 |---|---|---|---|
 | `pipeline.yml`, `review.yml`, `fix-conflicts.yml` | — (`fix-conflicts.yml`: `pr`) | yes | the **agent permissions**: `contents: read`, `issues: write`, `pull-requests: write`, `id-token: write`, `actions: write` |
 | `routine.yml` | `role` (a catalog role with a routine), `task` (optional) | yes | the agent permissions |
-| `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions, re-runs the reviewers who asked and starts the pipeline) |
+| `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions, starts a PR's builder or re-runs its reviewers, whoever asked, and starts the pipeline) |
 | `on-merge.yml` | — | no | `contents: read`, `pull-requests: read`, `id-token: write`, `actions: write` |
 | `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write`, `actions: write` |
 
@@ -249,7 +249,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 | **Priority** | `P0`, `P1`, `P2`, `P3` (kept short, with no group) | issues | exactly one after triage | the PM |
 | **Area** | `area: platform` | issues, PRs | zero or one | the PM or architect; the platform engineer on its PRs |
 | **Gate** | `gate: <stage> signed off`, `gate: <stage> signed off with changes` | issues | zero or more | the owner or `resume.yml` |
-| **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the owner (`review: skip`, which counts only from the owner) |
+| **Review** | `review: <role> approved`, `review: changes requested`, `review: asking owner`, `review: skip` | PRs | zero or more | reviewers, for display and to start the builder (the review check reads verdicts, §6.2); the builder and the engine (`review: asking owner`); the owner (`review: skip`, which counts only from the owner) |
 
 **Status** reads `<role>: <state>`: the role that holds the issue, by its catalog `handle`, and what that role is doing. Each stage belongs to one role, and no role owns two, so a status never has two meanings. Two statuses name no role: `on hold` and `in review`. What each state means, and who may set it, is the agent protocol in `WORKFLOW.md` ("Where an issue is"); every allowed move is catalog data (below).
 
@@ -299,7 +299,7 @@ Each stage in `stages.yml` lists its possible `next` stages, for example triage 
 
 #### Other protocol
 
-- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. `<Role>` is the role's `header` from the catalog (`QA`, not `qa`), or `Automation` for the engine. The kinds, who posts each and what for, are data in [`catalog/comments.yml`](catalog/comments.yml). Each agent's generated `team.yml` lists its own, and a test holds every doc and the engine to the list.
+- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. `<Role>` is the role's `header` from the catalog (`QA`, not `qa`), or `Automation` for the engine. The kinds, who posts each and what for, are data in [`catalog/comments.yml`](catalog/comments.yml). Each agent's generated `team.yml` lists its own, and a test holds every doc and the engine to the list. On a PR, the engine also reads who posted `Needs human`, to know whether the builder or a reviewer waits for the owner's answer.
 - **Issue body lines:** `Depends on: #N`.
 
 Priority lives only in the `P0`–`P3` label. How triage reads a priority line and keeps a spec as written is the PM's role (`roles/product-manager.md`).

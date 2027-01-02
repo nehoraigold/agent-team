@@ -92,6 +92,8 @@ Ask instead of guessing whenever requirements are unclear or contradict each oth
 
 Post `**[Role] Needs human:**` with **one specific question** and the options you see, your recommendation first. Then run `set-status <N> "<your role>: asking owner"` and stop. Any reply from the owner moves the issue back to your `to do`, even one that only says they'll answer later, and the next run continues from what they wrote.
 
+**On a PR,** post the question on the PR and add `review: asking owner` instead of running `set-status`: the issue stays `in review`. If `review: changes requested` is on, leave it on. Then stop. Without the label, the owner's answer starts nothing.
+
 <!-- diagram asking: generated from catalog/ by npm run golden -->
 
 ```mermaid

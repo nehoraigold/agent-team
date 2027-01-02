@@ -272,6 +272,22 @@ describe("Resume on a PR", () => {
     }
   });
 
+  it("starts nothing on a PR that closed or merged with the question still on it", async () => {
+    for (const state of ["CLOSED", "MERGED"] as const) {
+      const github = asked(LIMIT, ENGINE).closePr(9, state);
+      const { lines } = await reply("backend", github, { issue: 9, isPullRequest: true, labels: [] });
+      assert.deepEqual([github.dispatched, github.reruns], [[], []]);
+      assert.deepEqual(lines, ["PR #9 isn't open, so nobody waits for an answer."]);
+    }
+  });
+
+  it("keeps the question on the PR if the builder can't be started, so a second try still finds it", async () => {
+    const github = asked(LIMIT, ENGINE);
+    github.actions.dispatch = () => Promise.reject(new Error("GitHub is down"));
+    await assert.rejects(reply("backend", github, { issue: 9, isPullRequest: true }), /GitHub is down/);
+    assert.ok(github.labelsOf(9).includes("review: asking owner"));
+  });
+
   it("starts nothing for a stranger's comment or one with a header", async () => {
     const github = asked(QUESTION, BOT);
     await reply("backend", github, { issue: 9, isPullRequest: true, authorLogin: "stranger" });

@@ -113,6 +113,8 @@ describe("ReviewRounds", () => {
       github.commentsOn(9)[0]!,
       /^\*\*\[Automation\] Needs human:\*\* This PR reached the review round limit \(3 of 3\)/,
     );
+    const choices = [...github.commentsOn(9)[0]!.matchAll(/^- \*\*(.+):\*\* .+\.$/gm)].map((match) => match[1]);
+    assert.deepEqual(choices, ["Rule on it", "Send everything back", "Merge it as it is"]);
   });
 
   it("records the owner's GitHub review as the label, which resets the count", async () => {
