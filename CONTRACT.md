@@ -350,6 +350,12 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Tools:** the schema accepts only `Bash(<fixed command>)` entries. It rejects shells and network tools in any form, bare interpreters (`Bash(node:*)`, `Bash(npx:*)`; `Bash(npx vitest:*)` is fine), and any character that could break the quoting of claude's `--allowedTools` (quotes, backslashes, `$`, backticks, commas, newlines).
 
+**What the tool list protects, and what it doesn't.** The allowed tools keep an honest agent from running commands it has no reason to run. They don't contain a hostile or misled agent. An agent can write files and run the repo's own commands, so it can run any code: a test command runs tests it wrote, a commit runs a git hook it wrote, and `gh` reaches GitHub's whole API. The tool list is therefore not narrowed per subcommand. What contains an agent is in the list at the top of this section, within these limits:
+- **Merging and pushing:** only a repo's ruleset enforces these rules. The owner's approval and the `require-reviews` check block a merge only where it requires a code owner's review and that check, and a push to `main` or a force-push is stopped only on branches where it blocks them. agent-team's own ruleset covers `main`, not other branches. agent-team doesn't check a calling repo's ruleset yet (#20).
+- **Protected paths:** they are checked before an agent works on a PR, not when an agent pushes.
+- **Tokens:** a job's `permissions:` limit its `github.token`, not the Claude GitHub App's token, which agents push with. Whether that token can write workflows is unconfirmed (#77).
+- **Checks after the agent:** agent-team is checked out again once the agent ends. That repairs ordinary edits to `.agent-team/`, but not tampering with `.agent-team/.git` (#80), code the agent left running or other changes to the same machine. `require-reviews` runs in a separate job.
+
 ## 8. What needs a human
 
 **Always (agent-team):** merging, releasing, moving pins, guardrail and platform changes, unclear requirements, disagreements between agents (after one round), and the review round limit.
@@ -465,5 +471,6 @@ Each decision, what was chosen, and how to reverse it.
 | 19 | Where an agent files a new issue | Always in `pm: to do`, so triage routes it. Only the owner files straight into a later stage, because an agent's issue counts as the owner's and would otherwise skip triage and planning | Give `agent` back the `none → ‹any›: to do` and `‹any›: backlog` rules in `catalog/transitions.yml` |
 | 20 | Which moves an agent may make (§5.8) | Only moves from its own role's statuses, or from no status: `set-status` checks the role `_agent.yml` passes in `AGENT_TEAM_ROLE`, not just the actor | Drop the check in `src/commands/set-status.ts` and the env line in `_agent.yml` |
 | 21 | Which files agents never change (§5.3, §7) | `.github/`, `.claude/` and the repo's `protected-paths`, all handled by the platform engineer. agent-team lists its rules and their enforcement there | Remove `protected-paths` from the schema, in a major release |
+| 22 | Whether to narrow the base tools per subcommand (§7) | No: agents can run any code through files they write and the repo's own commands, so narrowing `gh` and `git` would stall runs without containing anyone. §7 says what does contain an agent | List `gh` and `git` subcommands in `catalog/tools.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.
