@@ -2,7 +2,7 @@
 // A stand-in for the gh CLI, so end-to-end tests never reach GitHub.
 // It keeps issues and repo labels in the JSON file named by FAKE_GH_STATE, and records every call there.
 // FAKE_GH_FAIL=1 makes it fail like gh does on an API error.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 
 const statePath = process.env.FAKE_GH_STATE;
 const state = JSON.parse(readFileSync(statePath, "utf8"));
@@ -47,4 +47,8 @@ function fail(message) {
 }
 
 reply();
-writeFileSync(statePath, JSON.stringify(state));
+// Calls can run at once, and a rename swaps the file whole, so none reads it half written. A call that overlaps
+// another can still lose its changes, so a test that reads the state afterwards must not run calls at once.
+const written = `${statePath}.${process.pid}`;
+writeFileSync(written, JSON.stringify(state));
+renameSync(written, statePath);
