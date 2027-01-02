@@ -1,4 +1,5 @@
 import type { LabelStyle, ValueGroup } from "../catalog/catalog.ts";
+import { fillPlaceholders } from "../catalog/placeholders.ts";
 import type { Team } from "../team/team.ts";
 import { statesOf } from "../status/status-vocabulary.ts";
 import { FIXED_STATUSES } from "../status/status.ts";
@@ -69,11 +70,8 @@ function style(styles: Readonly<Record<string, LabelStyle>>, key: string): Label
 }
 
 function styled(name: string, labelStyle: LabelStyle, fill: Readonly<Record<string, string>>): Label {
-  const description = labelStyle.description.replace(/\{(\w+)\}/g, (placeholder, key: string) => {
-    const value = fill[key];
-    if (value === undefined) throw new LabelError(`No value for ${placeholder} in the label "${name}".`);
-    return value;
-  });
+  const missing = (placeholder: string) => new LabelError(`No value for ${placeholder} in the label "${name}".`);
+  const description = fillPlaceholders(labelStyle.description, fill, missing);
   return { name, color: labelStyle.color, description };
 }
 

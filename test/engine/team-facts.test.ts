@@ -6,6 +6,7 @@ import { parse } from "yaml";
 import type { Actor } from "../../src/catalog/actors.ts";
 import { teamFacts, teamYaml } from "../../src/engine/team-facts.ts";
 import { transitionSpace } from "../../src/status/transition-space.ts";
+import { Team } from "../../src/team/team.ts";
 import { assertGolden } from "../support/golden.ts";
 import { ROOT, teamFor } from "../support/team.ts";
 
@@ -26,6 +27,13 @@ describe("teamFacts", async () => {
     const backend = await teamFor("backend");
     const architect = backend.ciRoles.find((role) => role.id === "architect")!;
     assert.equal(teamFacts(backend, architect).stage?.gate, "when-flagged");
+  });
+
+  it("lists the security engineer as a reviewer only where that review is on, so the architect covers it where it's off", () => {
+    const architect = app.role("architect");
+    const off = new Team(app.catalog, { ...app.config, reviews: { "security-engineer": false } });
+    assert.ok(teamFacts(app, architect).reviewers.includes("security engineer"));
+    assert.deepEqual(teamFacts(off, architect).reviewers, ["designer", "architect", "QA engineer"]);
   });
 });
 

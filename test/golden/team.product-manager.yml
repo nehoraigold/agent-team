@@ -17,6 +17,11 @@ stage:
   id: triage
   queue: "pm: to do"
   gate: off
+reviewers:
+  - designer
+  - architect
+  - QA engineer
+  - security engineer
 protected_paths:
   - .github/
   - .claude/

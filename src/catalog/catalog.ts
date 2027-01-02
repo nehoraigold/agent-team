@@ -92,6 +92,8 @@ export interface Limits {
   readonly unfinishedRuns: number;
   readonly retries: number;
   readonly retryLookbackDays: number;
+  /** The default for a repo's limits.weekly-tech-debt. */
+  readonly weeklyTechDebt: number;
   readonly oneOff: { readonly maxTurns: number; readonly timeout: number };
 }
 

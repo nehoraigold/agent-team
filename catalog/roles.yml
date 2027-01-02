@@ -8,7 +8,7 @@
 # builds: the role writes the code and opens the PR, so it never works on PRs that change protected paths.
 # timeout: the minutes the agent may run, at most 55, because its GitHub token expires after an hour. The job gets
 #   more, for the steps around the agent.
-# routine: the role's scheduled task, if it has one.
+# routine: the role's scheduled task, if it has one. {weekly_tech_debt} becomes the repo's limit.
 # local: runs on the owner's machine through /platform, never in CI.
 
 product-manager:
@@ -40,7 +40,7 @@ architect:
   timeout: 30
   setup: true
   reviews: always
-  routine: Do your weekly sweep of main.
+  routine: Do your weekly sweep of main. File at most {weekly_tech_debt} tech debt issues, not counting upgrades.
 
 qa-engineer:
   handle: qa

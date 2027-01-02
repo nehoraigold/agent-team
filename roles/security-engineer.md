@@ -18,7 +18,7 @@ Review as `WORKFLOW.md` describes, and add `review: security approved` or `revie
 
 ## Weekly sweep (routine)
 
-1. **Advisories.** Check the exact versions in the lockfiles and the pinned actions: `gh api "/advisories?ecosystem=<npm, pub, actions, …>&affects=<name>@<version>,<name>@<version>"`. Also read `gh api repos/{owner}/{repo}/dependabot/alerts` and run the repo's audit command, where they're available.
+1. **Advisories.** Check the exact versions in the lockfiles and the pinned actions: `gh api "/advisories?ecosystem=<npm, pub, actions, …>&affects=<name>@<version>,<name>@<version>"`. Also read `gh api repos/{owner}/{repo}/dependabot/alerts` and run the repo's audit command, where they're available. Upgrades with no advisory are the architect's. An advisory gets its own issue even if an upgrade issue covers that package: link the two.
 2. **Code.** Scan the default branch for the list above, starting with what merged since the last sweep.
 3. **Issues.** File at most 3 a week, worst first, as "Filing an issue" in `WORKFLOW.md` describes, and say in the last one if you found more. A vulnerability is a `type: bug` with `Priority: P0` (exploitable now) or `P1`. Hardening is `type: tech debt` with `P2` or `P3`.
 

@@ -210,6 +210,25 @@ describe("routineTask and fixConflictsPlan", async () => {
     });
   });
 
+  it("tells the architect how many tech debt issues the repo allows, and leaves the owner's task as typed (#5)", () => {
+    const allowed = (limit?: number) => {
+      const limits = limit === undefined ? {} : { "weekly-tech-debt": limit };
+      return routineTask(new Team(backend.catalog, { version: 1, limits }), "architect", "").task;
+    };
+    assert.match(allowed(), /at most 3 tech debt issues/);
+    assert.match(allowed(7), /at most 7 tech debt issues/);
+    assert.match(allowed(0), /at most 0 tech debt issues/);
+    assert.equal(routineTask(backend, "architect", "Fix {this}").task, "Fix {this}");
+  });
+
+  it("fills every routine in the catalog, and refuses one with a placeholder it doesn't know (#5)", () => {
+    for (const role of backend.catalog.roles.filter(({ routine }) => routine))
+      assert.doesNotMatch(routineTask(backend, role.id, "").task, /[{}]/, role.id);
+    const roles = backend.catalog.roles.map((role) => (role.routine ? { ...role, routine: "Do {what}." } : role));
+    const odd = new Team({ ...backend.catalog, roles }, { version: 1 });
+    assert.throws(() => routineTask(odd, "architect", ""), /No value for \{what\} in the routine of "architect"/);
+  });
+
   it("refuses a role without a routine", () => {
     assert.throws(() => routineTask(backend, "developer", ""), /"developer" has no routine/);
   });

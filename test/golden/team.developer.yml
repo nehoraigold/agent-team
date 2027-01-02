@@ -19,6 +19,11 @@ stage:
   id: develop
   queue: "developer: to do"
   gate: off
+reviewers:
+  - designer
+  - architect
+  - QA engineer
+  - security engineer
 protected_paths:
   - .github/
   - .claude/
