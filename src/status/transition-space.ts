@@ -5,6 +5,13 @@ import { StatusVocabulary } from "./status-vocabulary.ts";
 import { TransitionPolicy } from "./transition-policy.ts";
 import { formatStatus, type Status } from "./status.ts";
 
+/**
+ * Whether a move starts from the role's own status, or from "none" for an issue it files. An agent may make
+ * only these: set-status checks it, and team.yml lists only these.
+ */
+export const startsFromOwn = (handle: string, from: string): boolean =>
+  from === "none" || from.startsWith(`${handle}: `);
+
 export interface Move {
   /** A status label, or "none" for an issue with no status yet. */
   readonly from: string;

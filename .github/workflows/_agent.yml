@@ -172,6 +172,10 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         id: agent
         timeout-minutes: 55
+        # set-status reads it, so this agent may move only its own role's issues. An env var, not a flag: the
+        # agent's allowed command must start with set-status, so it can't name another role.
+        env:
+          AGENT_TEAM_ROLE: ${{ inputs.role }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # github-actions: runs the engine dispatches, which the prepare job's actor check allows.

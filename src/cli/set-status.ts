@@ -2,7 +2,7 @@ import { MoveConditions } from "../commands/move-conditions.ts";
 import { SetStatus } from "../commands/set-status.ts";
 import { StatusVocabulary } from "../status/status-vocabulary.ts";
 import { TransitionPolicy } from "../status/transition-policy.ts";
-import { UsageError, actorFrom, loadTeam } from "./environment.ts";
+import { UsageError, actorFrom, loadTeam, roleHandleFrom } from "./environment.ts";
 import { exitCodeOf, processIo, type Io } from "./io.ts";
 
 const USAGE =
@@ -23,7 +23,9 @@ export function main(args: readonly string[], io: Io): Promise<number> {
       new MoveConditions(io.github),
       (handle) => team.headerOf(handle),
     );
-    io.out(await command.run(issue, status, actorFrom(io.env), reason));
+    io.out(
+      await command.run(issue, status, { actor: actorFrom(io.env), handle: roleHandleFrom(io.env, team) }, reason),
+    );
   });
 }
 
