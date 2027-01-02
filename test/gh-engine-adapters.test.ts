@@ -116,7 +116,13 @@ describe("GhPullRequests", () => {
     mergeable: "CONFLICTING",
     author: { login: "claude", __typename: "Bot" },
     labels: { nodes: [{ name: "review: skip" }] },
-    closingIssuesReferences: { nodes: [{ number: 1 }] },
+    repository: { nameWithOwner: "o/r" },
+    closingIssuesReferences: {
+      nodes: [
+        { number: 1, repository: { nameWithOwner: "o/r" } },
+        { number: 12, repository: { nameWithOwner: "o/other" } },
+      ],
+    },
     ...fields,
   });
 
@@ -157,20 +163,30 @@ describe("GhPullRequests", () => {
     assert.ok(gh.calls[0]!.args.includes("number=9"));
   });
 
-  it("lists the PRs that close an issue, closed and merged ones too, oldest first", async () => {
+  it("lists this repo's PRs that close an issue, in the order they closed, never another repo's (#100)", async () => {
+    const pr = (number: number, state: string, closedAt: string | null, repo = "o/r") => ({
+      number,
+      state,
+      closedAt,
+      repository: { nameWithOwner: repo },
+    });
     const nodes = [
-      { number: 12, state: "MERGED" },
-      { number: 9, state: "CLOSED" },
+      pr(14, "OPEN", null),
+      pr(13, "OPEN", null),
+      pr(9, "MERGED", "2026-01-02T00:00:00Z"),
+      pr(12, "CLOSED", "2026-01-01T00:00:00Z"),
+      pr(99, "MERGED", "2026-01-03T00:00:00Z", "stranger/r"),
     ];
-    const gh = fakeGh(() =>
-      JSON.stringify({ data: { repository: { issue: { closedByPullRequestsReferences: { nodes } } } } }),
-    );
+    const issue = { closedByPullRequestsReferences: { nodes } };
+    const gh = fakeGh(() => JSON.stringify({ data: { repository: { nameWithOwner: "o/r", issue } } }));
     const linked = await new GhPullRequests(gh).closing(2);
     assert.deepEqual(
       linked.map((pr) => [pr.number, pr.state]),
       [
-        [9, "CLOSED"],
-        [12, "MERGED"],
+        [12, "CLOSED"],
+        [9, "MERGED"],
+        [13, "OPEN"],
+        [14, "OPEN"],
       ],
     );
     assert.ok(gh.calls[0]!.args.includes("number=2"));

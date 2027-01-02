@@ -153,9 +153,10 @@ describe("agent-team's engine workflows", () => {
     assert.equal(job["timeout-minutes"], `\${{ ${settings}.job_timeout }}`);
   });
 
-  it("run the pipeline when a PR closes either way, and look for conflicts only after a merge (#100)", () => {
+  it("run the pipeline when this repo's own PR closes either way, and look for conflicts only after a merge (#100)", () => {
     const { jobs } = engine.find((workflow) => workflow.file === "on-merge.yml")!;
-    assert.deepEqual([jobs.team!.if, jobs["run-pipeline"]!.if], [undefined, undefined]);
+    assert.equal(jobs.team!.if, "github.event.pull_request.head.repo.full_name == github.repository");
+    assert.equal(jobs["run-pipeline"]!.if, undefined);
     assert.equal(jobs["find-conflicts"]!.if, "github.event.pull_request.merged");
   });
 

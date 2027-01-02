@@ -149,9 +149,7 @@ export class FakeGitHub implements GitHub {
       [
         ...this.closedPrs,
         ...[...this.prData.values()].map(({ number, closes }) => ({ number, closes, state: "OPEN" as const })),
-      ]
-        .filter((pr) => pr.closes.includes(issue))
-        .sort((a, b) => a.number - b.number),
+      ].filter((pr) => pr.closes.includes(issue)),
     files: async (pr) => this.files.get(pr) ?? [],
     enableAutoMerge: async (pr) => void this.autoMerge.push(pr),
   };

@@ -2,9 +2,13 @@ import type { GhApi } from "./gh-cli.ts";
 import { ghJson, ghList } from "./gh-pages.ts";
 import type { LinkedPullRequest, Mergeable, PullRequestSummary, PullRequests } from "./pull-requests.ts";
 
+// A link can cross repos, and a number from another repo means nothing here, so each link names its repo.
+const LINK_REPO = "repository { nameWithOwner }";
+
 const FIELDS = `number isDraft isCrossRepository headRefName headRefOid baseRefName mergeable
   author { login __typename } labels(first: 100) { nodes { name } }
-  closingIssuesReferences(first: 50) { nodes { number } }`;
+  ${LINK_REPO}
+  closingIssuesReferences(first: 50) { nodes { number ${LINK_REPO} } }`;
 
 const LIST = `query($owner: String!, $repo: String!, $endCursor: String) {
   repository(owner: $owner, name: $repo) {
@@ -20,8 +24,10 @@ const ONE = `query($owner: String!, $repo: String!, $number: Int!) {
 }`;
 
 const CLOSING = `query($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) { issue(number: $number) {
-    closedByPullRequestsReferences(first: 100, includeClosedPrs: true) { nodes { number state } }
+  repository(owner: $owner, name: $repo) { nameWithOwner issue(number: $number) {
+    closedByPullRequestsReferences(first: 100, includeClosedPrs: true) {
+      nodes { number state closedAt ${LINK_REPO} }
+    }
   } }
 }`;
 
@@ -53,8 +59,10 @@ export class GhPullRequests implements PullRequests {
 
   async closing(issue: number): Promise<readonly LinkedPullRequest[]> {
     const args = ["graphql", ...REPO_FIELDS, "-F", `number=${issue}`, "-f", `query=${CLOSING}`];
-    const { nodes } = JSON.parse(await this.gh(args)).data.repository.issue.closedByPullRequestsReferences;
-    return (nodes as LinkedPullRequest[]).sort((a, b) => a.number - b.number);
+    const { nameWithOwner, issue: raw } = JSON.parse(await this.gh(args)).data.repository;
+    return inRepo(nameWithOwner, raw.closedByPullRequestsReferences.nodes as RawLinkedPr[])
+      .sort((a, b) => closedAt(a) - closedAt(b) || a.number - b.number)
+      .map(({ number, state }) => ({ number, state }));
   }
 
   async files(pr: number): Promise<readonly string[]> {
@@ -70,6 +78,19 @@ export class GhPullRequests implements PullRequests {
   }
 }
 
+interface Link {
+  readonly number: number;
+  readonly repository: { readonly nameWithOwner: string };
+}
+
+type RawLinkedPr = Link & Pick<LinkedPullRequest, "state"> & { readonly closedAt: string | null };
+
+const inRepo = <T extends Link>(repo: string, links: readonly T[]): T[] =>
+  links.filter((link) => link.repository.nameWithOwner === repo);
+
+/** An open PR sorts after every closed one. */
+const closedAt = (pr: RawLinkedPr): number => (pr.closedAt ? Date.parse(pr.closedAt) : Number.MAX_VALUE);
+
 function toSummary(raw: any): PullRequestSummary {
   const author = raw.author?.__typename === "Bot" ? `${raw.author.login}[bot]` : (raw.author?.login ?? "ghost");
   return {
@@ -82,6 +103,8 @@ function toSummary(raw: any): PullRequestSummary {
     headSha: raw.headRefOid,
     labels: raw.labels.nodes.map((label: { name: string }) => label.name),
     mergeable: raw.mergeable as Mergeable,
-    closes: raw.closingIssuesReferences.nodes.map((issue: { number: number }) => issue.number),
+    closes: inRepo(raw.repository.nameWithOwner, raw.closingIssuesReferences.nodes as Link[]).map(
+      (issue) => issue.number,
+    ),
   };
 }

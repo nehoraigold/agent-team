@@ -12,6 +12,8 @@ permissions: {}
 
 jobs:
   team:
+    # A fork's run gets no ID token or write access, so it could only fail. The next sweep covers its issue.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     uses: ./.github/workflows/_team.yml
     permissions:
       contents: read

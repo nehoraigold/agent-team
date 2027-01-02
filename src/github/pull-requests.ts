@@ -25,7 +25,7 @@ export interface LinkedPullRequest {
 export interface PullRequests {
   listOpen(): Promise<readonly PullRequestSummary[]>;
   get(pr: number): Promise<PullRequestSummary>;
-  /** Every PR that closes the issue, closed and merged ones too, oldest first. */
+  /** This repo's PRs that close the issue: closed and merged ones in the order they closed, then open ones. */
   closing(issue: number): Promise<readonly LinkedPullRequest[]>;
   /** Every path the PR changes, including the old path of a moved file. */
   files(pr: number): Promise<readonly string[]>;

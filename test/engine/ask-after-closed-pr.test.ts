@@ -43,13 +43,15 @@ describe("AskAfterClosedPr", () => {
     untouched(github);
   });
 
-  it("goes by the newest PR: a merge after a closed one counts as merged", async () => {
-    const github = inReview()
-      .closePr(9)
-      .addPr({ number: 10, closes: [2] })
-      .closePr(10, "MERGED");
-    assert.equal((await ask(github)).asked, 0);
-    untouched(github);
+  it("goes by the PR that closed last, whatever its number", async () => {
+    const both = () => inReview().addPr({ number: 10, closes: [2] });
+    for (const merged of [both().closePr(9).closePr(10, "MERGED"), both().closePr(10).closePr(9, "MERGED")]) {
+      assert.equal((await ask(merged)).asked, 0);
+      untouched(merged);
+    }
+    const reopened = both().closePr(9, "MERGED").closePr(10);
+    assert.equal((await ask(reopened)).asked, 1);
+    assert.match(reopened.commentsOn(2)[0]!, /PR #10 closed without merging/);
   });
 
   it("leaves an issue that another open PR covers, by closing it or by its branch", async () => {
