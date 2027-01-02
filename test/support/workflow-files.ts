@@ -5,12 +5,15 @@ import { ROOT } from "./team.ts";
 
 export type Permissions = Record<string, "read" | "write" | "none">;
 export type Step = {
+  id?: string;
   name?: string;
   if?: string;
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
   env?: Record<string, unknown>;
+  "continue-on-error"?: unknown;
+  "working-directory"?: string;
 };
 export type Job = {
   uses?: string;

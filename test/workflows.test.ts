@@ -17,8 +17,8 @@ const action = {
 };
 const catalog = await realCatalog();
 
-/** The one step that holds logic on purpose: it finds which agent-team commit to check out, so it runs first. */
-const INLINE_STEPS = ["Find the pinned agent-team commit"];
+/** The steps that can't use bin/engine: one runs before agent-team is checked out, one deletes the copy it's in. */
+const INLINE_STEPS = ["Find the pinned agent-team commit", "Delete the agent's copy of agent-team"];
 
 for (const workflow of [...workflows, ...templates]) {
   const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
@@ -63,7 +63,7 @@ describe("agent-team's engine workflows", () => {
   const engine = workflows.filter((workflow) => workflow.file !== "ci.yml");
   const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
 
-  it("hold no logic in run steps: each calls bin/engine, except the step that finds which commit to check out", () => {
+  it("hold no logic in run steps: each calls bin/engine, except the two that run without a copy to trust", () => {
     const inline = steps.filter((step: Step) => step.run && !step.run.includes(".agent-team/bin/engine"));
     assert.deepEqual(inline.map((step) => step.name).sort(), [...INLINE_STEPS].sort());
   });
@@ -121,12 +121,28 @@ describe("agent-team's engine workflows", () => {
     assert.deepEqual(step.env, { AGENT_TEAM_ROLE: "${{ inputs.role }}" });
   });
 
-  it("re-check out agent-team after the agent, before any check runs", () => {
+  // Checkout reuses the git state of a folder that exists, so a hook the agent left there would run (#80).
+  it("delete the agent's copy of agent-team and check it out again before any check, or run no check at all", () => {
     const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
     const at = agent.findIndex((step) => step.uses?.startsWith("anthropics/claude-code-action@"));
-    const after = agent.slice(at + 1);
-    assert.equal(after[0]!.with?.path, ".agent-team");
-    assert.ok(after.slice(2).every((step) => step.run?.includes(".agent-team/bin/engine")));
+    const [remove, checkout, prepare, ...checks] = agent.slice(at + 1);
+    assert.deepEqual(remove, {
+      name: "Delete the agent's copy of agent-team",
+      id: "remove-copy",
+      if: "always()",
+      run: "sudo rm -rf .agent-team",
+    });
+    assert.match(checkout!.uses!, /^actions\/checkout@/);
+    assert.equal(checkout!.with?.path, ".agent-team");
+    assert.equal(prepare!.uses, "./.agent-team/actions/prepare-engine");
+    const conditionsOf = (step: Step) => step.if!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
+    // Without always(), a failed or timed-out agent would leave Finish no engine to send the issue back with.
+    for (const step of [checkout!, prepare!]) assert.ok(conditionsOf(step).includes("always()"), step.uses);
+    for (const step of [checkout!, prepare!, ...checks]) {
+      assert.ok(conditionsOf(step).includes("steps.remove-copy.outcome == 'success'"), step.name ?? step.uses);
+      assert.doesNotMatch(step.if!, /\|\|/, "an || could run the step without the deletion");
+    }
+    assert.ok(checks.every((step) => step.run?.startsWith(".agent-team/bin/engine ")));
   });
 
   // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.

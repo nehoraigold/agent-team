@@ -4,7 +4,7 @@
 
 ## Rules
 
-- Logic lives in TypeScript under `src/`. A workflow step only calls a `bin/` command, except the one inline step that finds the pinned commit, which must run before agent-team is checked out.
+- Logic lives in TypeScript under `src/`. A workflow step only calls a `bin/` command, except two inline steps with no copy of agent-team to trust: the one that finds the pinned commit, and the one that deletes the agent's copy.
 - Every outside system (`gh`, `git`, the file system) sits behind an interface in `src/`, and code gets it through its constructor. Tests use the fakes in `test/support/`.
 - Tests are hermetic: no network, no GitHub, no Claude. `src/` keeps 100% line, branch, function and statement coverage.
 - A catalog change comes with its golden diff (`npm run golden`), and the PR explains what the diff means.
@@ -14,3 +14,4 @@
 - The review check trusts only each reviewer job's structured verdict and the owner's `review: skip`, never a label an agent can add (why: #33).
 - Only the owner decides when agent-team is released and when a pin moves. Agents never release, tag or move a pin, and no bot opens pin PRs (why: #40).
 - Only a reply whose first line is exactly "approved" signs off a gate; the engine reads anything else as not approved: asking again is cheaper than a skipped gate (why: #30).
+- After the agent, `_agent.yml` deletes `.agent-team/` before checking it out again, and no later step runs unless that worked: checkout reuses the git state of a folder that exists (why: #80).
