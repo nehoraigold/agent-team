@@ -19,7 +19,7 @@ Run `npm run check` before you push, and make sure it passes.
 
 ## The owner decides
 
-**Contract, guardrail and release decisions belong to the owner.** That covers anything `CONTRACT.md` calls a decision, a change to a public workflow's interface, the config schema, the Setup interface or the protocol, and any change to what agents may do (`catalog/trust.yml`, `catalog/tools.yml`, the schema's tool rules, protected paths). Present the options, the trade-offs and a recommendation, then wait. If nobody is there to ask, post `**[Role] Needs human:**` on the issue, set your `<role>: asking owner` status, and stop. Routine implementation details don't need a question.
+**Contract, guardrail and release decisions belong to the owner.** That covers anything `CONTRACT.md` calls a decision, a change to a public workflow's interface, the config schema, the Setup interface or the protocol, and any change to what agents may do: the `protected-paths` in `.github/agent-team/config.yml`, and `.github/` and `.claude/`. Present the options, the trade-offs and a recommendation, then wait. If nobody is there to ask, post `**[Role] Needs human:**` on the issue, set your `<role>: asking owner` status, and stop. Routine implementation details don't need a question.
 
 Record each decision in the issue or PR. A lasting rule becomes one line in `docs/ARCHITECTURE.md` ending with `(why: #N)`. A contract decision also goes in `CONTRACT.md` §13.
 

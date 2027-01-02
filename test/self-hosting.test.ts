@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
 import { parse } from "yaml";
@@ -35,6 +35,26 @@ it("AC-1: agent-team's entry points are the templates, with one pin shared by ev
 it("AC-3: agent-team's own config is one the schema accepts", async () => {
   const text = await readFile(join(ROOT, ".github/agent-team/config.yml"), "utf8");
   assert.equal((await loadConfig(textSource(text), SCHEMA)).version, 1);
+});
+
+// A protected path that names nothing protects nothing, so a typo would leave a guardrail file open (#75).
+it("protects only paths that exist, including the rules and the code that enforces them", async () => {
+  const config = await loadConfig(
+    textSource(await readFile(join(ROOT, ".github/agent-team/config.yml"), "utf8")),
+    SCHEMA,
+  );
+  const listed = config["protected-paths"] ?? [];
+  for (const path of listed) await access(join(ROOT, path));
+  for (const guardrail of [
+    "catalog/trust.yml",
+    "catalog/transitions.yml",
+    "catalog/stages.yml",
+    "bin/",
+    "src/commands/set-status.ts",
+    "src/config/config-sources.ts",
+    "src/engine/instructions.ts",
+  ])
+    assert.ok(listed.includes(guardrail), guardrail);
 });
 
 it("gives agent-team a Setup action that takes no inputs", async () => {
