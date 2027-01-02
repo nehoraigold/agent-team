@@ -93,9 +93,9 @@ stateDiagram-v2
   state "next role: to do" as next_todo
 
   working --> asking : a question, or a sign-off
-  todo --> asking : too many unfinished runs, or a missing sign-off
   asking --> todo : the owner answers
   asking --> next_todo : the owner signs off
+  next_todo --> asking : the sign-off is missing
 ```
 
 **Several decisions go in one comment.** Number them, with lettered options and your recommendation as A, so the owner can reply `1. A, 2. B`. "Writing for the owner" below has the template. Anything that isn't a decision, such as an unclear requirement, stays one question per comment. If the reply leaves a decision open, ask only that one again, unless the reply signs off a gate (below).
@@ -193,12 +193,14 @@ stateDiagram-v2
   state "any status" as any
   state "on hold" as hold
   state "in review" as review
+  state "asking owner" as asking
 
   any --> hold : the owner says to wait
   any --> blocked : waits on something outside the repo
   hold --> todo : the owner
   blocked --> todo : the owner
   working --> todo : unfinished run, or waits on another issue
+  todo --> asking : too many unfinished runs
   review --> todo : PR closed unmerged
   [*] --> review : no status, but an open PR
 ```

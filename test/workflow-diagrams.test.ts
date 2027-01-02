@@ -43,7 +43,9 @@ const drawn = (pattern: string): string =>
   pattern === "*" ? "any status" : pattern.replace("‹next›", "next role").replace(/^(?!next role)[^:]+: /, "");
 
 it("WORKFLOW.md's status diagrams have exactly the moves in catalog/transitions.yml, each once", () => {
-  const rules = new Set(catalog.transitions.map(({ from, to }) => `${drawn(from)} > ${drawn(to)}`));
+  // A move back to an earlier role's gate is drawn from that role's side, so it starts at the next role.
+  const start = (from: string, to: string): string => (to.startsWith("‹gate›") ? from.replace("‹r›", "‹next›") : from);
+  const rules = new Set(catalog.transitions.map(({ from, to }) => `${drawn(start(from, to))} > ${drawn(to)}`));
   // An "any status" arrow already covers the same move from one status.
   const needed = [...rules].filter((rule) => {
     const fromAny = rule.replace(/^.* > /, "any status > ");
