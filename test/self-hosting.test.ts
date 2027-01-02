@@ -55,6 +55,7 @@ it("protects only paths that exist, including the rules and the code that enforc
     "src/commands/enable-auto-merge.ts",
     "src/config/config-sources.ts",
     "src/engine/instructions.ts",
+    "src/engine/stage-queue.ts",
     "src/cli/commands/issue-stage.ts",
     "src/github/gh-timeline.ts",
   ])
