@@ -32,7 +32,7 @@ types:
 areas:
   color: 5eead4
   values:
-    platform: "Changes .github/ or .claude/: the platform engineer's work"
+    platform: "Changes .github/, .claude/ or the repo's protected-paths: the platform engineer's work"
 
 gates:
   color: c4b5fd

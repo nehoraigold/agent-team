@@ -148,8 +148,15 @@ describe("engine PR steps", () => {
     const github = new FakeGitHub().addPr({ number: 9, files: [".github/x"] }).addPr({ number: 10, files: ["a"] });
     const blocked = await runEngine(["check-paths", "developer", "9"], { github });
     assert.equal(blocked.code, 1);
-    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes \.github\//);
+    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes protected paths \(\.github\/x\)/);
     assert.equal((await runEngine(["check-paths", "developer", "10"], { github })).code, 0);
+  });
+
+  it("check-paths exits 1 for a path only the repo's config protects", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, files: ["lib/data/migrations/1.sql"] });
+    const blocked = await runEngine(["check-paths", "developer", "9"], { github, config: "app" });
+    assert.equal(blocked.code, 1);
+    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes protected paths \(lib\/data\/migrations\/1\.sql\)/);
   });
 
   it("require-token passes only when the entry point passed the token, and says how to set it", async () => {

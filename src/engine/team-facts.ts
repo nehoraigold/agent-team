@@ -31,6 +31,8 @@ export interface TeamFacts {
    * stage starts. when-flagged means only if the role asked the owner anything at this stage.
    */
   readonly stage?: { readonly id: string; readonly queue: string; readonly gate: GateMode };
+  /** Paths you never change: the platform engineer does, from a Needs platform patch (WORKFLOW.md). */
+  readonly protected_paths: readonly string[];
   /** What each name in a move's needs means. */
   readonly needs: Readonly<Record<Requirement, string>>;
   /** Every status change the agent may make: from its own statuses, or from "none" for an issue it files. */
@@ -45,6 +47,7 @@ export function teamFacts(team: Team, role: Role): TeamFacts {
     header: role.header,
     comments: mine.map(({ kind, when }) => ({ kind, when })),
     ...(stage && { stage: { id: stage.id, queue: `${role.handle}: to do`, gate: team.gateMode(stage) } }),
+    protected_paths: team.protectedPaths,
     needs: NEEDS,
     moves: agentMoves(team, role),
   };

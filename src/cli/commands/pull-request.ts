@@ -18,7 +18,7 @@ export const checkPaths: Command = async (args, io) => {
   const [roleId, prText] = expectArgs(args, ["role", "pr"], "check-paths");
   const team = await loadTeam(io.env, io.cwd);
   const owner = requireEnv(io.env, "GITHUB_REPOSITORY_OWNER");
-  const verdict = await new ProtectedPaths(io.github.pulls, owner).check(
+  const verdict = await new ProtectedPaths(io.github.pulls, owner, team.protectedPaths).check(
     positiveInt(prText, "The PR"),
     team.role(roleId!),
   );

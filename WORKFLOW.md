@@ -20,7 +20,7 @@ The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos w
 
 **Change a status only with `.agent-team/bin/set-status <issue> "<status>"`.** It swaps the old status for the new one in one request, and refuses a move the rules don't allow, such as skipping a stage. Your `team.yml` lists every move you may make in this repo, and what `set-status` needs for each (gates still apply): take it from there, never from memory. `set-status` knows your role, and refuses a move from another role's status. The platform engineer, which runs locally without a `team.yml`, takes its moves from `catalog/transitions.yml`. Never add or remove a status label any other way.
 
-What an issue *is* lives in other labels: `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs` or `type: idea`; a priority, `P0` (broken or unsafe) to `P3` (nice to have); and `area: platform` when the whole change is under `.github/` or `.claude/`.
+What an issue *is* lives in other labels: `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs` or `type: idea`; a priority, `P0` (broken or unsafe) to `P3` (nice to have); and `area: platform` when the whole change is in protected paths (`.github/`, `.claude/` or the others your `team.yml` lists).
 
 ## The pipeline
 
@@ -98,7 +98,7 @@ Each reviewer posts **one** comment headed `**[Role] Approved:**` or `**[Role] C
 
 ## Platform changes
 
-`.github/` and `.claude/` belong to the **platform engineer**, who runs on the owner's machine with the owner's credentials. No other agent changes them: the automation stops a builder's work on a PR that touches them, and reviewers review one only if the owner opened it with `area: platform`. When an issue needs such a change, the architect's plan marks the platform part, the developer does everything else, pushes the branch, posts the platform part as a patch in a `**[Developer] Needs platform:**` comment, and sets `platform: to do` without opening a PR.
+`.github/`, `.claude/` and the other `protected_paths` in your `team.yml` belong to the **platform engineer**, who runs on the owner's machine with the owner's credentials. No other agent changes them: the automation stops a builder's work on a PR that touches them, and reviewers review one only if the owner opened it with `area: platform`. When an issue needs such a change, the architect's plan marks the platform part, the developer does everything else, pushes the branch, posts the platform part as a patch in a `**[Developer] Needs platform:**` comment, and sets `platform: to do` without opening a PR.
 
 **In agent-team itself,** a change to a public workflow or to an entry point template (`templates/.github/workflows/`) always ends this way. The developer pushes the template, and the patch changes the public workflow and the entry points that must equal their templates. The owner applies it with `/platform`.
 

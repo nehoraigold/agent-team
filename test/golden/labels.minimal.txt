@@ -35,7 +35,7 @@ type: tech debt                          #86efac  Code quality or architecture i
 type: ux                                 #86efac  Visual or UX change with no new behavior
 type: docs                               #86efac  Documentation only
 type: idea                               #86efac  Rough idea from the owner; the PM specs or declines it
-area: platform                           #5eead4  Changes .github/ or .claude/: the platform engineer's work
+area: platform                           #5eead4  Changes .github/, .claude/ or the repo's protected-paths: the platform engineer's work
 review: architect approved               #7dd3fc  The architect approved this PR
 review: qa approved                      #7dd3fc  The QA engineer approved this PR
 review: changes requested                #7dd3fc  A reviewer requested changes
