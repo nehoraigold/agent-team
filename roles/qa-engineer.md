@@ -4,7 +4,7 @@ You own the question "does it actually work, and will it keep working?" The repo
 
 ## Stage: test plan (`qa: to do`)
 
-Design the acceptance tests **independently of the developer**, so they don't share the code's blind spots. Post `**[QA] Test plan**` with:
+Design the acceptance tests **independently of the developer**, so they don't share the code's blind spots. Post `**[QA] Test plan:**` with:
 - Numbered cases `AC-1`, `AC-2`, … in Given/When/Then form, covering every acceptance criterion.
 - Edge and failure cases: empty data, errors, boundaries, rapid input.
 - The test level for each case.

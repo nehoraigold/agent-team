@@ -15,8 +15,8 @@ describe("LoadInstructions", async () => {
   it("writes the base role and WORKFLOW.md from agent-team, and the add-on and CLAUDE.md from the repo", async () => {
     const folder = join(await mkdtemp(join(tmpdir(), "trusted-")), "trusted");
     const repo = files({ ".github/agent-team/roles/architect.md": "# add-on", "CLAUDE.md": "# repo rules" });
-    const written = await new LoadInstructions(ROOT, repo).run(team.role("architect"), folder);
-    assert.deepEqual(written, ["role.md", "role-addon.md", "WORKFLOW.md", "CLAUDE.md"]);
+    const written = await new LoadInstructions(ROOT, repo, team).run(team.role("architect"), folder);
+    assert.deepEqual(written, ["role.md", "role-addon.md", "WORKFLOW.md", "team.yml", "CLAUDE.md"]);
     assert.equal(
       await readFile(join(folder, "role.md"), "utf8"),
       await readFile(join(ROOT, "roles", "architect.md"), "utf8"),
@@ -26,15 +26,19 @@ describe("LoadInstructions", async () => {
 
   it("skips the repo files it doesn't have", async () => {
     const folder = await mkdtemp(join(tmpdir(), "trusted-"));
-    assert.deepEqual(await new LoadInstructions(ROOT, files({})).run(team.role("qa-engineer"), folder), [
+    assert.deepEqual(await new LoadInstructions(ROOT, files({}), team).run(team.role("qa-engineer"), folder), [
       "role.md",
       "WORKFLOW.md",
+      "team.yml",
     ]);
-    assert.deepEqual((await readdir(folder)).sort(), ["WORKFLOW.md", "role.md"]);
+    assert.deepEqual((await readdir(folder)).sort(), ["WORKFLOW.md", "role.md", "team.yml"]);
   });
 
   it("fails for a role with no base role file", async () => {
-    await assert.rejects(new LoadInstructions(ROOT, files({})).run(team.role("platform-engineer"), tmpdir()), /ENOENT/);
+    await assert.rejects(
+      new LoadInstructions(ROOT, files({}), team).run(team.role("platform-engineer"), tmpdir()),
+      /ENOENT/,
+    );
   });
 });
 

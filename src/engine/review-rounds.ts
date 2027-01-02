@@ -1,4 +1,4 @@
-import { AUTOMATION, REVIEW } from "../protocol/protocol.ts";
+import { AUTOMATION, REVIEW, header } from "../protocol/protocol.ts";
 import type { EngineContext } from "./context.ts";
 import { reviewRounds } from "./reviews.ts";
 
@@ -29,7 +29,7 @@ export class ReviewRounds {
     await github.issues.addLabel(pr, REVIEW.askingOwner);
     await github.issues.comment(
       pr,
-      `**[${AUTOMATION}] Review round limit reached (${rounds} of ${limit}).** The builder won't be sent back again ` +
+      `${header(AUTOMATION, "Needs human")} The review round limit is reached (${rounds} of ${limit}). The builder won't be sent back again ` +
         `automatically. Owner: merge as is, rule on what's still open in the latest reviews, or submit a "Request ` +
         `changes" review to send it back with more rounds.`,
     );
