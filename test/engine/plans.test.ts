@@ -63,8 +63,8 @@ describe("planPipeline", async () => {
     assert.deepEqual(plan({ name: "issues", payload: { action: "labeled", issue: { number: 7 } } }).stages, []);
   });
 
-  it("routes a backlog label and fixes a new issue's status, through housekeeping", () => {
-    assert.equal(plan(issueEvent("labeled", "qa: backlog")).housekeeping, true);
+  it("fixes a new issue's status through housekeeping", () => {
+    assert.equal(plan(issueEvent("labeled", "qa: backlog")).housekeeping, false);
     assert.equal(plan(issueEvent("opened")).housekeeping, true);
     assert.equal(plan(issueEvent("closed")).housekeeping, false);
   });
@@ -127,10 +127,10 @@ it("lists in CLAIMING_EVENTS every pipeline trigger that can plan stages, and no
 });
 
 describe("housekeepingScope", () => {
-  it("is everything in a sweep, one issue for a new issue or a backlog label, and nothing otherwise", () => {
+  it("is everything in a sweep, one issue's status for a new issue, and nothing otherwise", () => {
     assert.deepEqual(housekeepingScope({ name: "schedule", payload: {} }), { kind: "all" });
     assert.deepEqual(housekeepingScope(issueEvent("opened")), { kind: "status", issue: 7 });
-    assert.deepEqual(housekeepingScope(issueEvent("labeled", "developer: backlog")), { kind: "backlog", issue: 7 });
+    assert.deepEqual(housekeepingScope(issueEvent("labeled", "developer: backlog")), { kind: "none" });
     assert.deepEqual(housekeepingScope(issueEvent("labeled", "developer: to do")), { kind: "none" });
     assert.deepEqual(housekeepingScope({ name: "issues", payload: { action: "labeled", issue: { number: 7 } } }), {
       kind: "none",

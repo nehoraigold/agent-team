@@ -1,6 +1,7 @@
 import type { LabelStyle, ValueGroup } from "../catalog/catalog.ts";
 import type { Team } from "../team/team.ts";
-import { FIXED_STATUSES, STATES } from "../status/status.ts";
+import { statesOf } from "../status/status-vocabulary.ts";
+import { FIXED_STATUSES } from "../status/status.ts";
 import { REVIEW, gateLabel, type GateKind } from "../protocol/protocol.ts";
 import type { Label } from "./label.ts";
 
@@ -19,7 +20,7 @@ function statusLabels(team: Team): Label[] {
   const byRole = team.stages.flatMap((stage) => {
     const role = team.roleOf(stage);
     const fill = { title: role.title, doing: stage.doing };
-    return STATES.map((state) => styled(`${role.handle}: ${state}`, style(statuses, state), fill));
+    return statesOf(stage).map((state) => styled(`${role.handle}: ${state}`, style(statuses, state), fill));
   });
   return [...byRole, ...FIXED_STATUSES.map((name) => styled(name, style(fixedStatuses, name), {}))];
 }

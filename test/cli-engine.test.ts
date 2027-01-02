@@ -248,7 +248,7 @@ describe("engine PR steps", () => {
 });
 
 describe("engine housekeeping", () => {
-  it("in a sweep, syncs labels, fixes statuses, routes the backlog, retries runs, and runs the pipeline after changes", async () => {
+  it("in a sweep, syncs labels, fixes statuses, sorts by dependencies, retries runs, and runs the pipeline after changes", async () => {
     const github = new FakeGitHub().addIssue({ number: 1 }).addIssue({ number: 2, labels: ["qa: backlog"] });
     const { code, io } = await runEngine(["housekeeping"], { github, event: sweep });
     assert.equal(code, 0);
@@ -258,7 +258,13 @@ describe("engine housekeeping", () => {
     assert.match(io.lines[0]!, /^Created \d+, updated 0, unchanged 0\./);
   });
 
-  it("fixes only a new issue's status, or routes only the issue sent to backlog", async () => {
+  it("in a sweep, runs the pipeline when only a closed dependency made an issue ready (#101)", async () => {
+    const github = new FakeGitHub().addIssue({ number: 2, labels: ["qa: backlog"] });
+    await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual([github.labelsOf(2), github.dispatched.length], [["qa: to do"], 1]);
+  });
+
+  it("fixes only a new issue's status", async () => {
     const github = new FakeGitHub()
       .addIssue({ number: 1 })
       .addIssue({ number: 2 })
@@ -268,11 +274,7 @@ describe("engine housekeeping", () => {
       event: { name: "issues", payload: { action: "opened", issue: { number: 2 } } },
     });
     assert.deepEqual([github.labelsOf(1), github.labelsOf(2)], [[], ["pm: to do"]]);
-    await runEngine(["housekeeping"], {
-      github,
-      event: { name: "issues", payload: { action: "labeled", label: { name: "qa: backlog" }, issue: { number: 3 } } },
-    });
-    assert.deepEqual(github.labelsOf(3), ["qa: to do"]);
+    assert.deepEqual(github.labelsOf(3), ["qa: backlog"]);
     assert.equal(github.repoLabelList.length, 0);
   });
 

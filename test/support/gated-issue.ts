@@ -7,6 +7,7 @@ import { Gates } from "../../src/engine/gates.ts";
 import { RerunReviews } from "../../src/engine/rerun-reviews.ts";
 import { Resume } from "../../src/engine/resume.ts";
 import type { RunOutcome } from "../../src/engine/run-outcome.ts";
+import { SortByDependencies } from "../../src/engine/sort-by-dependencies.ts";
 import { TransitionPolicy } from "../../src/status/transition-policy.ts";
 import type { Team } from "../../src/team/team.ts";
 import { BOT, ENGINE, OWNER, engineFor } from "./engine.ts";
@@ -109,6 +110,12 @@ export class GatedIssue {
   /** Opens or closes the issue this one depends on. */
   setDependencyOpen(open: boolean): void {
     this.github.addIssue({ number: DEPENDENCY, open });
+  }
+
+  /** The sweep moves the issue between backlog and to do. */
+  async sweepDependencies(): Promise<void> {
+    this.github.actor = ENGINE;
+    await new SortByDependencies(this.engine.context).run();
   }
 
   private async move(actor: Actor, status: string, reason?: string): Promise<void> {

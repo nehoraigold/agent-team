@@ -23,8 +23,8 @@ describe("set-status", () => {
       .addIssue({ number: 7, labels: ["qa: working"], body: "Depends on: #3" })
       .addIssue({ number: 3 });
     const io = fakeIo(backend, github);
-    assert.equal(await setStatus(["7", "qa: to do", "--reason", "Waits on #3."], io), 0);
-    assert.deepEqual([github.labelsOf(7), github.commentsOn(7)], [["qa: to do"], ["**[QA] Waiting:** Waits on #3."]]);
+    assert.equal(await setStatus(["7", "qa: backlog", "--reason", "Waits on #3."], io), 0);
+    assert.deepEqual([github.labelsOf(7), github.commentsOn(7)], [["qa: backlog"], ["**[QA] Waiting:** Waits on #3."]]);
   });
 
   it("checks the role AGENT_TEAM_ROLE names, and refuses one that isn't a CI role here", async () => {
@@ -104,7 +104,7 @@ describe("sync-labels", () => {
     );
     const io = fakeIo(backend, gh);
     assert.equal(await syncLabels([], io), 0);
-    assert.match(io.lines[0]!, /^Created 44, updated 1, unchanged 0\.$/);
+    assert.match(io.lines[0]!, /^Created 43, updated 1, unchanged 0\.$/);
     assert.ok(io.lines.includes("+ architect: working"));
     assert.ok(io.lines.includes("~ P1"));
     assert.equal(io.lines.at(-1), "Not managed by agent-team (left alone): bug");

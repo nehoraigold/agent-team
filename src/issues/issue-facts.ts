@@ -11,6 +11,10 @@ export function dependenciesOf(body: string): readonly number[] {
     .flatMap((line) => [...line.matchAll(/#(\d+)/g)].map((match) => Number(match[1])));
 }
 
+/** The first issue or PR on the body's "Depends on:" lines that is open, or undefined if the issue waits on none. */
+export const openDependencyOf = (body: string, open: ReadonlySet<number>): number | undefined =>
+  dependenciesOf(body).find((dependency) => open.has(dependency));
+
 /** 0 for P0 through 3 for P3, and 4 for no priority, so sorting puts the most urgent first. */
 export function priorityRank(labels: readonly string[]): number {
   const index = PRIORITIES.findIndex((priority) => labels.includes(priority));

@@ -7,9 +7,9 @@ describe("StatusVocabulary", async () => {
   const app = new StatusVocabulary(await teamFor("app"));
   const backend = new StatusVocabulary(await teamFor("backend"));
 
-  it("has five states for each stage role, then the two without a role", () => {
-    assert.equal(app.all().length, 6 * 5 + 2);
-    assert.equal(backend.all().length, 5 * 5 + 2);
+  it("has five states for each stage role, but no backlog for triage, then the two without a role", () => {
+    assert.equal(app.all().length, 6 * 5 - 1 + 2);
+    assert.equal(backend.all().length, 5 * 5 - 1 + 2);
     assert.deepEqual(
       backend
         .all()
@@ -22,6 +22,11 @@ describe("StatusVocabulary", async () => {
   it("knows only its own roles", () => {
     assert.ok(app.isStatusLabel("designer: working"));
     assert.ok(!backend.isStatusLabel("designer: working"));
+  });
+
+  it("has no backlog for triage, which ignores dependencies (#101)", () => {
+    assert.equal(app.parse("pm: backlog"), undefined);
+    assert.ok(app.isStatusLabel("qa: backlog"));
   });
 
   it("doesn't mistake review labels for statuses", () => assert.equal(app.parse("review: asking owner"), undefined));

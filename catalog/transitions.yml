@@ -5,22 +5,20 @@
 # ‹gated› (‹r›, when its stage is gated in this repo).
 # by: who may make the change: engine, agent, resume, owner, platform, or any.
 # requires: what set-status checks first. reason: --reason "<why>", which it posts on the issue. open dependency:
-#   the issue's "Depends on:" line names an open issue, so the engine won't claim it again until that one closes.
+#   the issue's "Depends on:" line names an open issue, or the engine would move it straight back to "to do".
 
-- { from: none, to: "pm: to do", by: [any] } # a new issue; an agent files every new issue here, for triage
-- { from: none, to: "‹any›: to do", by: [owner] } # only the owner files straight into a later stage
-- { from: none, to: "‹any›: backlog", by: [owner] }
-- { from: "‹r›: backlog", to: "‹r›: to do", by: [engine, owner] } # room under the WIP limits
+- { from: none, to: "pm: to do", by: [any] } # every new issue, for triage
+- { from: "‹r›: to do", to: "‹r›: backlog", by: [engine] } # a dependency is open
+- { from: "‹r›: backlog", to: "‹r›: to do", by: [engine] } # its last dependency closed
 - { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
 - { from: "‹r›: working", to: "‹r›: to do", by: [engine] } # failed run
-- { from: "‹r›: working", to: "‹r›: to do", by: [agent], requires: [reason, open dependency] } # waits on another issue
+- { from: "‹r›: working", to: "‹r›: backlog", by: [agent], requires: [reason, open dependency] } # waits on another issue
 - { from: "‹r›: working", to: "‹r›: asking owner", by: [agent] } # escalation
 - { from: "‹r›: to do", to: "‹gate›: asking owner", by: [engine] } # back to a gate the issue skipped
 - { from: "‹r›: to do", to: "‹r›: asking owner", by: [engine] } # too many unfinished runs
 - { from: "‹r›: asking owner", to: "‹r›: to do", by: [resume, owner] } # the owner answered
 - { from: "‹gated›: asking owner", to: "‹next›: to do", by: [resume, owner] } # the owner signed off
-- { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff, never to backlog
-- { from: "pm: working", to: "‹next›: backlog", by: [agent] } # triage of a new P2 or P3
+- { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff
 - { from: "developer: working", to: "in review", by: [agent, engine] } # PR opened
 - { from: none, to: "in review", by: [engine] } # the status sweep finds an issue with an open PR
 - { from: "in review", to: "pm: asking owner", by: [engine] } # PR closed without merging

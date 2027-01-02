@@ -20,6 +20,13 @@ describe("StatusSweep", () => {
     );
   });
 
+  it("triages an issue left in the old pm: backlog, whose label stays until the owner deletes it (#101)", async () => {
+    const github = new FakeGitHub().addIssue({ number: 1, labels: ["pm: backlog"] });
+    const { context } = await engineFor("backend", github);
+    assert.equal(await new StatusSweep(context).run(), 1);
+    assert.deepEqual(github.labelsOf(1), ["pm: backlog", "pm: to do"]);
+  });
+
   it("leaves an outsider's issue alone when the intake takes only the owner's", async () => {
     const github = new FakeGitHub().addIssue({ number: 1, author: "stranger" });
     const { context, io } = await engineFor("backend", github);

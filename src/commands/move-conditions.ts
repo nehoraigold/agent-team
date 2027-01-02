@@ -1,6 +1,6 @@
 import type { Requirement } from "../catalog/catalog.ts";
 import type { GitHub } from "../github/github.ts";
-import { dependenciesOf } from "../issues/issue-facts.ts";
+import { openDependencyOf } from "../issues/issue-facts.ts";
 import { header } from "../protocol/protocol.ts";
 
 export class MoveConditionError extends Error {}
@@ -30,11 +30,11 @@ export class MoveConditions {
     if (why) await this.github.issues.comment(issue, `${header(author, "Waiting")} ${why}`);
   }
 
-  /** Counts as open what Claim does, so Claim holds back every issue given back here. */
+  /** The engine's own test, so an issue that passes here stays in backlog. */
   private async hasOpenDependency(issue: number): Promise<boolean> {
     const { issues, pulls } = this.github;
     const [{ body }, openIssues, openPrs] = await Promise.all([issues.get(issue), issues.listOpen(), pulls.listOpen()]);
     const open = new Set([...openIssues, ...openPrs].map((item) => item.number));
-    return dependenciesOf(body).some((dependency) => open.has(dependency));
+    return openDependencyOf(body, open) !== undefined;
   }
 }

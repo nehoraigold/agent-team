@@ -96,9 +96,10 @@ describe("A sign-off with changes, through the run that applies it (#25)", async
       const issue = await signedWithChanges(gate);
       await claim(issue, gate);
       issue.setDependencyOpen(true);
-      await issue.agentSets(`${gate.role}: to do`, "Needs the other issue first.");
+      await issue.agentSets(`${gate.role}: backlog`, "Needs the other issue first.");
       assert.equal(await issue.claim(gate.role), false);
       issue.setDependencyOpen(false);
+      await issue.sweepDependencies();
       await claimAndHandOff(issue, gate);
       await assertPasses(issue, gate);
     });

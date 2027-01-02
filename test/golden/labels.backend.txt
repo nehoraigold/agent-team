@@ -1,24 +1,23 @@
-pm: backlog                              #d4d4d8  The PM gets it when there's room
 pm: to do                                #93c5fd  The PM picks it up next, in priority order
 pm: working                              #facc15  The PM is triaging it
 pm: asking owner                         #f97316  The PM asked the owner and waits for an answer
 pm: blocked                              #52525b  Blocked outside the repo at the PM's stage; the owner clears it
-architect: backlog                       #d4d4d8  The architect gets it when there's room
+architect: backlog                       #d4d4d8  The architect gets it once every issue it depends on is closed
 architect: to do                         #93c5fd  The architect picks it up next, in priority order
 architect: working                       #facc15  The architect is writing the tech plan
 architect: asking owner                  #f97316  The architect asked the owner and waits for an answer
 architect: blocked                       #52525b  Blocked outside the repo at the architect's stage; the owner clears it
-qa: backlog                              #d4d4d8  The QA engineer gets it when there's room
+qa: backlog                              #d4d4d8  The QA engineer gets it once every issue it depends on is closed
 qa: to do                                #93c5fd  The QA engineer picks it up next, in priority order
 qa: working                              #facc15  The QA engineer is writing the test plan
 qa: asking owner                         #f97316  The QA engineer asked the owner and waits for an answer
 qa: blocked                              #52525b  Blocked outside the repo at the QA engineer's stage; the owner clears it
-developer: backlog                       #d4d4d8  The developer gets it when there's room
+developer: backlog                       #d4d4d8  The developer gets it once every issue it depends on is closed
 developer: to do                         #93c5fd  The developer picks it up next, in priority order
 developer: working                       #facc15  The developer is building it
 developer: asking owner                  #f97316  The developer asked the owner and waits for an answer
 developer: blocked                       #52525b  Blocked outside the repo at the developer's stage; the owner clears it
-platform: backlog                        #d4d4d8  The platform engineer gets it when there's room
+platform: backlog                        #d4d4d8  The platform engineer gets it once every issue it depends on is closed
 platform: to do                          #93c5fd  The platform engineer picks it up next, in priority order
 platform: working                        #facc15  The platform engineer is making the platform change
 platform: asking owner                   #f97316  The platform engineer asked the owner and waits for an answer

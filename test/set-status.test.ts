@@ -71,7 +71,7 @@ describe("SetStatus", () => {
     });
   }
 
-  describe('a move back to the role\'s own "to do", which waits on another issue', () => {
+  describe('a move to the role\'s own "backlog", which waits on another issue', () => {
     const waiting = () =>
       new FakeGitHub()
         .addIssue({ number: 7, body: "Spec\nDepends on: #3, #4" })
@@ -81,17 +81,20 @@ describe("SetStatus", () => {
     it("posts the reason first, as the role holding the issue, then swaps the status", async () => {
       const { labels, command, github } = await setup({ 7: ["developer: working"] }, waiting());
       assert.equal(
-        await command.run(7, "developer: to do", { actor: "agent" }, " Needs #4's API first. "),
-        '#7: "developer: working" → "developer: to do".',
+        await command.run(7, "developer: backlog", { actor: "agent" }, " Needs #4's API first. "),
+        '#7: "developer: working" → "developer: backlog".',
       );
       assert.deepEqual(github.commentsOn(7), ["**[Developer] Waiting:** Needs #4's API first."]);
-      assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
+      assert.deepEqual(labels.issues.get(7), ["developer: backlog"]);
     });
 
     it("keeps the reason on record when the swap then fails", async () => {
       const { labels, command, github } = await setup({ 7: ["developer: working"] }, waiting());
       labels.replace = () => Promise.reject(new Error("HTTP 502"));
-      await assert.rejects(command.run(7, "developer: to do", { actor: "agent" }, "Needs #4."), new Error("HTTP 502"));
+      await assert.rejects(
+        command.run(7, "developer: backlog", { actor: "agent" }, "Needs #4."),
+        new Error("HTTP 502"),
+      );
       assert.deepEqual(github.commentsOn(7), ["**[Developer] Waiting:** Needs #4."]);
       assert.deepEqual(labels.issues.get(7), ["developer: working"]);
     });
@@ -101,10 +104,10 @@ describe("SetStatus", () => {
       ["an open PR", new FakeGitHub().addIssue({ number: 7, body: "Depends on: #8" }).addPr({ number: 8 })],
     ];
     for (const [what, github] of openDependencies) {
-      it(`accepts ${what} as an open dependency, as Claim does`, async () => {
+      it(`accepts ${what} as an open dependency, as the engine does`, async () => {
         const { labels, command } = await setup({ 7: ["developer: working"] }, github);
-        await command.run(7, "developer: to do", { actor: "agent" }, "Waits.");
-        assert.deepEqual(labels.issues.get(7), ["developer: to do"]);
+        await command.run(7, "developer: backlog", { actor: "agent" }, "Waits.");
+        assert.deepEqual(labels.issues.get(7), ["developer: backlog"]);
       });
     }
 
@@ -128,7 +131,7 @@ describe("SetStatus", () => {
     for (const [what, reason, github, message] of refusals) {
       it(`refuses it ${what}, and posts nothing`, async () => {
         const { labels, command } = await setup({ 7: ["developer: working"] }, github);
-        await assert.rejects(command.run(7, "developer: to do", { actor: "agent" }, reason), (error: Error) => {
+        await assert.rejects(command.run(7, "developer: backlog", { actor: "agent" }, reason), (error: Error) => {
           assert.ok(error instanceof MoveConditionError);
           assert.match(error.message, new RegExp(`^#7: .*${message.replace(/[()"<>]/g, ".")}`));
           return true;

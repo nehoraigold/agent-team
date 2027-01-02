@@ -35,7 +35,7 @@ describe("desiredLabels", () => {
   it("reports a state with no style", async () => {
     await assert.rejects(
       broken((c) => ({ ...c, labels: { ...c.labels, statuses: {} } })),
-      new LabelError('catalog/labels.yml has no style for "backlog".'),
+      new LabelError('catalog/labels.yml has no style for "to do".'),
     );
   });
 
@@ -43,7 +43,7 @@ describe("desiredLabels", () => {
     const statuses = (c: Catalog) => ({ ...c.labels.statuses, backlog: { color: "000000", description: "{nope}" } });
     await assert.rejects(
       broken((c) => ({ ...c, labels: { ...c.labels, statuses: statuses(c) } })),
-      new LabelError('No value for {nope} in the label "pm: backlog".'),
+      new LabelError('No value for {nope} in the label "architect: backlog".'),
     );
   });
 
