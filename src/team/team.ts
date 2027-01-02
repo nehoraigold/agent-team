@@ -1,6 +1,8 @@
-import { ALWAYS_PROTECTED } from "../engine/paths.ts";
 import type { Catalog, Role, Stage } from "../catalog/catalog.ts";
 import type { GateMode, TeamConfig } from "../config/team-config.ts";
+
+/** What every repo protects: only the platform engineer changes these (CONTRACT.md §7). */
+export const ALWAYS_PROTECTED: readonly string[] = [".github/", ".claude/"];
 
 export class CatalogError extends Error {}
 
@@ -26,12 +28,12 @@ export class Team {
     return this.catalog.roles.filter((role) => role.reviews !== undefined && active.has(role.id));
   }
 
-  /** Roles that run in CI: the active stages' roles and every role with a routine, but never a local role. */
   /** Paths agents may never change: .github/, .claude/ and the repo's config "protected-paths". */
   get protectedPaths(): readonly string[] {
     return [...ALWAYS_PROTECTED, ...(this.config["protected-paths"] ?? [])];
   }
 
+  /** Roles that run in CI: the active stages' roles and every role with a routine, but never a local role. */
   get ciRoles(): readonly Role[] {
     const active = new Set(this.stageRoles.map((role) => role.id));
     return this.catalog.roles.filter((role) => !role.local && (active.has(role.id) || role.routine !== undefined));

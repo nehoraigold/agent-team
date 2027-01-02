@@ -12,7 +12,7 @@ comments:
   - kind: Progress
     when: The one progress comment on the issue, edited as you go
   - kind: Needs platform
-    when: The patch for .github/ or .claude/ that the platform engineer applies
+    when: The patch for your protected_paths that the platform engineer applies
   - kind: Review replies
     when: "The builder's one line per review item: fixed, skipped or disagreed, and why"
 stage:

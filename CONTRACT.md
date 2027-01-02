@@ -124,7 +124,7 @@ Each entry point is one file that maps one set of triggers to one public workflo
 
 Each entry point grants exactly the permissions the public workflow's interface lists, and passes `CLAUDE_CODE_OAUTH_TOKEN` by name (never `secrets: inherit`). `templates/.github/workflows/` has every entry point, and the contract tests hold each one to its public workflow. Starting a new repo means copying them, and after that only the pin and the cron times change. The engine reads the PR number of a conflict fix from `agent-fix-conflicts.yml`'s `run-name`, so that line is part of the contract.
 
-> A PR that bumps the pin changes entry points. Agents never build on a PR that changes `.github/` or `.claude/`, and review it only if the owner opened it with `area: platform` (§7). The owner opens and reviews pin bumps, with the changelog in the PR body (§9).
+> A PR that bumps the pin changes entry points. Agents never build on a PR that changes a protected path, such as `.github/`, and review it only if the owner opened it with `area: platform` (§7). The owner opens and reviews pin bumps, with the changelog in the PR body (§9).
 
 ### 5.2 Public workflows (agent-team)
 
@@ -169,7 +169,7 @@ tools:                           # added to every role's base tools; must match 
   - "Bash(npm test:*)"
 
 protected-paths:                 # optional: paths agents never change, on top of .github/ and .claude/
-  - "db/migrations/"
+  - "db/migrations/"             # from the repo's root, with no leading / or ./
 ```
 
 `design: true` needs `design.paths`, the paths whose changes call the designer to review, because the UI layout is the repo's own:
@@ -393,7 +393,7 @@ Agents never release, tag or move a pin.
 | `/open-issue` (#37) | Files the owner's idea as a spec | every repo with a team |
 | `/release-new-version` (#17) | Releases a version | agent-team only |
 
-**`/platform` has three jobs:** applying a `Needs platform` patch; any other change to a repo's own team under `.github/` or `.claude/` (config, role add-ons, the setup action, CI, Dependabot, CODEOWNERS); and fixing review feedback on a platform PR, which the developer never works on.
+**`/platform` has three jobs:** applying a `Needs platform` patch; any other change to a repo's protected paths: its own team under `.github/` or `.claude/` (config, role add-ons, the setup action, CI, Dependabot, CODEOWNERS) and its `protected-paths`; and fixing review feedback on a platform PR, which the developer never works on.
 
 **How they ship (#39):** the skills for every repo will be one Claude Code plugin from agent-team, installed once at user scope on the owner's machine. Nothing is copied into a calling repo. Until the plugin exists, a skill that's built lives in agent-team's `.claude/skills/` and runs only there. Where a skill doesn't exist yet or can't run, the owner does its job by hand, under the same rules.
 

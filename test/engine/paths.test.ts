@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ALWAYS_PROTECTED, isProtectedPath, matchesAny, matchesPattern } from "../../src/engine/paths.ts";
+import { isProtectedPath, matchesAny, matchesPattern } from "../../src/engine/paths.ts";
+import { ALWAYS_PROTECTED } from "../../src/team/team.ts";
 
 describe("isProtectedPath", () => {
   it("covers .github/ and .claude/ in every repo, and nothing else by default", () => {

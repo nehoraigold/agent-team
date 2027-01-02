@@ -1,6 +1,3 @@
-/** What every repo protects: only the platform engineer changes these (CONTRACT.md §7). */
-export const ALWAYS_PROTECTED: readonly string[] = [".github/", ".claude/"];
-
 /**
  * Whether a path matches a pattern from config design.paths. A pattern matches the path's start, so
  * "lib/ui/" covers everything under it. "*" matches within one folder, "**" across folders.

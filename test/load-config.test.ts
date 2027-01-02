@@ -54,6 +54,15 @@ describe("loadConfig", () => {
     ["custom roles", "version: 1\nroles: { data-engineer: {} }", /\/roles must NOT be valid/],
     ["empty protected paths", "version: 1\nprotected-paths: []", /protected-paths must NOT have fewer/],
     ["a blank protected path", 'version: 1\nprotected-paths: [""]', /must NOT have fewer than 1 characters/],
+    ["a protected path starting with /", 'version: 1\nprotected-paths: ["/db/"]', /protected-paths\/0 must match/],
+    ["a protected path starting with ./", 'version: 1\nprotected-paths: ["./db/"]', /protected-paths\/0 must match/],
+    ["a protected path starting with ../", 'version: 1\nprotected-paths: ["../db/"]', /protected-paths\/0 must match/],
+    ["a protected path with a leading space", 'version: 1\nprotected-paths: [" db/"]', /protected-paths\/0 must match/],
+    [
+      "a protected path with a trailing space",
+      'version: 1\nprotected-paths: ["db/ "]',
+      /protected-paths\/0 must match/,
+    ],
   ];
   for (const [what, text, problem] of invalid) it(`rejects ${what}`, () => rejects(text, problem));
 
@@ -62,6 +71,11 @@ describe("loadConfig", () => {
       'version: 1\ntools: ["Bash(npm ci)", "Bash(npx vitest:*)", "Bash(flutter:*)", "Bash(python3 -m pytest:*)"]',
     );
     assert.equal(config.tools?.length, 4);
+  });
+
+  it("accepts protected paths as folders, files, dotfiles and wildcards", async () => {
+    const config = await load('version: 1\nprotected-paths: ["db/", "a", ".env", "**/*.sql", "my docs/"]');
+    assert.equal(config["protected-paths"]?.length, 5);
   });
 
   it("lists every problem at once", async () => {
