@@ -1,6 +1,7 @@
 # The tools every agent in CI may use, before the calling repo's config.tools are added.
 # set-status is added by path, so an agent changes status only through the transition rules.
-# No shell, no network tool: a calling repo can only add commands that match schema/config.v1.json.
+# No shell or network tool is listed, and a calling repo can only add commands that match schema/config.v1.json.
+# This keeps honest agents to the commands they need. It doesn't contain a hostile one: CONTRACT.md §7 says what does.
 
 - Read
 - Edit

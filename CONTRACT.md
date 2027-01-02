@@ -347,6 +347,13 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Tools:** the schema accepts only `Bash(<fixed command>)` entries. It rejects shells and network tools in any form, bare interpreters (`Bash(node:*)`, `Bash(npx:*)`; `Bash(npx vitest:*)` is fine), and any character that could break the quoting of claude's `--allowedTools` (quotes, backslashes, `$`, backticks, commas, newlines).
 
+**What the tool list protects, and what it doesn't.** The allowed tools keep an honest agent from running commands it has no reason to run. They don't contain a hostile or misled agent. An agent can write files and run the repo's own commands, so it can run any code: a test command runs tests it wrote, a commit runs a git hook it wrote, and `gh` reaches GitHub's whole API. The tool list is therefore not narrowed per subcommand. What contains an agent:
+- The token's scopes: agents push with the Claude GitHub App, which has no `workflows` permission, and each job grants the least it needs.
+- Protected paths: no agent's change to `.github/`, `.claude/` or the repo's `protected-paths` can merge without the owner's platform PR.
+- Fresh checks: agent-team is checked out again after the agent runs, so no check uses a copy the agent could change.
+- The review check: it trusts each reviewer job's structured verdict and the owner's `review: skip`, never a label.
+- The owner: only the owner's approval merges a PR.
+
 ## 8. What needs a human
 
 **Always (agent-team):** merging, releasing, moving pins, guardrail and platform changes, unclear requirements, disagreements between agents (after one round), and the review round limit.
@@ -461,5 +468,6 @@ Each decision, what was chosen, and how to reverse it.
 | 18 | Small changes at a gated stage | No `gate: <stage> minor` label: every gated stage waits for the owner's sign-off, however small the change. The engine never checked who added `minor`, so any agent could skip a gate with it | Restore the label in `catalog/labels.yml` and `gate-state.ts`, accepted only from the owner or only at design |
 | 19 | Where an agent files a new issue | Always in `pm: to do`, so triage routes it. Only the owner files straight into a later stage, because an agent's issue counts as the owner's and would otherwise skip triage and planning | Give `agent` back the `none → ‹any›: to do` and `‹any›: backlog` rules in `catalog/transitions.yml` |
 | 20 | Which moves an agent may make (§5.8) | Only moves from its own role's statuses, or from no status: `set-status` checks the role `_agent.yml` passes in `AGENT_TEAM_ROLE`, not just the actor | Drop the check in `src/commands/set-status.ts` and the env line in `_agent.yml` |
+| 21 | Whether to narrow the base tools per subcommand (§7) | No: agents can run any code through files they write and the repo's own commands, so narrowing `gh` and `git` would stall runs without containing anyone. §7 says what does contain an agent | List `gh` and `git` subcommands in `catalog/tools.yml` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.
