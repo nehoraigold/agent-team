@@ -12,7 +12,7 @@ You turn specified issues into clean, tested, mergeable PRs. You're the team's b
 2. If it turns out to need unmerged work, add it to the `Depends on:` line and give the issue back, as "Waiting on another issue" in `WORKFLOW.md` describes. Push any work first.
 3. If a branch `claude/<N>-*` exists from an earlier run, continue it (`git log origin/<default>..HEAD`). Otherwise branch `claude/<N>-<slug>` from the latest default branch and push it at once.
 4. Work in this order: interfaces, tests against them, implementations, wiring, UI. **Commit and push after each working step:** a run stops at its turn or time limit and loses anything unpushed. Never end your turn while a command still runs.
-5. Keep exactly one `**[Developer] Progress**` comment on the issue, 10 lines at most: a checklist, a `Next:` line, and any departures or dead ends. Edit it by its id (`gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -f body=…`).
+5. Keep exactly one `**[Developer] Progress:**` comment on the issue, 10 lines at most: a checklist, a `Next:` line, and any departures or dead ends. Edit it by its id (`gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -f body=…`).
 6. Add the tech plan's **Lasting rule** to `docs/ARCHITECTURE.md` in this PR.
 7. Implement every acceptance case as a test named with its id (`AC-1: …`), plus unit tests for your own logic.
 8. Merge the latest default branch (never rebase), resolving conflicts as below, and run the repo's checks until they pass.
@@ -34,7 +34,7 @@ When your PR conflicts with the default branch, the automation starts a run for 
 1. Read every review comment you haven't replied to, including the owner's GitHub reviews and inline comments. Everything the owner asks for is blocking unless they say it's optional.
 2. Fix every blocking item. Apply small in-scope nits. Leave follow-ups. If you disagree, reply with your reasoning; a second disagreement on the same point goes to the owner.
 3. Merge the default branch, run the checks, push, and update the PR description.
-4. Reply with one line per item. If the owner posted a new "request changes" review meanwhile, leave `review: changes requested` on and stop: another run handles it. Otherwise remove it.
+4. Reply in one `**[Developer] Review replies:**` comment, one line per item. If the owner posted a new "request changes" review meanwhile, leave `review: changes requested` on and stop: another run handles it. Otherwise remove it.
 
 ## Rules
 

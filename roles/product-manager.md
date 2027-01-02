@@ -20,7 +20,7 @@ For a new issue:
    - **Anything else:** rewrite it as below. Keep the author's text at the end under `## Original request`, unchanged except for its priority line.
 2. Set one `type:` label and a priority. In an issue from the owner or an agent, a body line `Priority: Pn` or `Owner priority: Pn` is the owner's priority and overrides your judgment. Once the label is set, remove the line from the body, whoever wrote it.
 3. If something essential is unclear, ask (see "Asking the owner" in `WORKFLOW.md`) and stop.
-4. Post `**[PM] Triaged**` with the priority and route, and one line on why.
+4. Post `**[PM] Triaged:**` with the priority and route, and one line on why.
 5. Route it with `set-status` to the first stage that applies:
    - `type: bug`: the developer if it's small and obvious, otherwise the architect.
    - `type: feature` and `type: ux`: the designer if the repo has design on and something the user sees changes; otherwise the architect.

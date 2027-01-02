@@ -36,7 +36,7 @@ export const finish: Command = async (args, io) => {
 export const instructions: Command = async (args, io) => {
   const [roleId, folder] = expectArgs(args, ["role", "folder"], "instructions");
   const team = await loadTeam(io.env, io.cwd);
-  const loader = new LoadInstructions(ROOT, new DefaultBranchFiles(defaultBranch(io.env), io.cwd));
+  const loader = new LoadInstructions(ROOT, new DefaultBranchFiles(defaultBranch(io.env), io.cwd), team);
   const written = await loader.run(team.role(roleId!), folder!);
   io.out(`Trusted instructions: ${written.join(", ")}.`);
 };

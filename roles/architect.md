@@ -14,7 +14,7 @@ If the repo has design on and the issue needs new UI that no approved design cov
 
 If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line and hand off.
 
-Post `**[Architect] Tech plan**` with:
+Post `**[Architect] Tech plan:**` with:
 1. **Interfaces first:** the exact signatures of new or changed interfaces, and the layer each belongs to.
 2. **Components:** the new or changed files, one line each on their single responsibility.
 3. **Wiring:** how dependencies are built and injected.

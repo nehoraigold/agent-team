@@ -56,13 +56,13 @@ describe("Finish", () => {
     assert.equal(finished, false);
     assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
     assert.deepEqual(github.commentsOn(2), [
-      `**[Automation] Unfinished run (1 of 3): it ended without a handoff, a question or a PR.** [Run](${URL}) Retrying now.`,
+      `**[Automation] Unfinished run:** (1 of 3) it ended without a handoff, a question or a PR. [Run](${URL}) Retrying now.`,
     ]);
     assert.deepEqual(github.dispatched, [{ workflow: "agent-pipeline.yml", inputs: {} }]);
     assert.match(lines.at(-1)!, /^::error::The architect ended without finishing #2/);
   });
 
-  it("asks the owner at the limit, counting only since the owner last answered", async () => {
+  it("asks the owner at the limit, counting only since the owner last answered, in either header format", async () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: working"] });
     const unfinished = (n: number) => ({
       kind: "commented" as const,
@@ -73,10 +73,13 @@ describe("Finish", () => {
       .record(2, unfinished(1))
       .record(2, unfinished(2))
       .record(2, { kind: "unlabeled", label: "architect: asking owner" });
-    github.record(2, unfinished(1)).record(2, unfinished(2));
+    // One from before the header had its colon, one after.
+    github
+      .record(2, unfinished(1))
+      .record(2, { ...unfinished(2), body: "**[Automation] Unfinished run:** (2 of 3) x." });
     await finish(github, "tech-plan", 2, { step: "failure" });
     assert.deepEqual(github.labelsOf(2), ["architect: asking owner"]);
-    assert.match(github.commentsOn(2).at(-2)!, /Unfinished run \(3 of 3\): it stopped before it finished/);
+    assert.match(github.commentsOn(2).at(-2)!, /Unfinished run:\*\* \(3 of 3\) it stopped before it finished/);
     assert.match(github.commentsOn(2).at(-1)!, /^\*\*\[Automation\] Needs human:\*\* The architect keeps stopping/);
     assert.deepEqual(github.dispatched, []);
   });

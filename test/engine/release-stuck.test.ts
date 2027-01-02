@@ -45,7 +45,7 @@ describe("ReleaseStuck", () => {
     assert.deepEqual(github.labelsOf(7), ["qa: to do"]);
     assert.equal(
       github.commentsOn(7)[0],
-      `**[Automation] Unfinished run (1 of 3): its run ended without sending the issue back.** [Run](${RUNS}) Retrying now.`,
+      `**[Automation] Unfinished run:** (1 of 3) its run ended without sending the issue back. [Run](${RUNS}) Retrying now.`,
     );
   });
 

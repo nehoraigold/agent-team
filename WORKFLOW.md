@@ -36,7 +36,7 @@ pm ─▶ designer (if the repo has design on and the change has UI) ─▶ arch
 | test plan | QA | Numbered acceptance cases in Given/When/Then form | the developer |
 | build | developer | A PR that says `Closes #N` | `in review` |
 
-**Handing off.** When you finish your stage, post your output headed `**[Role] <Output>**` (for example `**[Architect] Tech plan**`), then run `set-status <N> "<next role>: to do"`. A handoff always goes to `to do`, never to `backlog`. The rules allow only the next stages your stage may hand to.
+**Handing off.** When you finish your stage, post your output headed `**[Role] <Kind>:**` (for example `**[Architect] Tech plan:**`), then run `set-status <N> "<next role>: to do"`. A handoff always goes to `to do`, never to `backlog`. The rules allow only the next stages your stage may hand to.
 
 **Triage** sends a new `P2` or `P3` issue to its first stage's `backlog`, and a `P0` or `P1` issue straight to `to do`. An issue whose whole change is platform work gets `area: platform` and goes straight to `architect: to do`: the architect marks the platform part, and the developer posts it as a patch. The automation moves `backlog` issues to `to do` when there's room. Never count the work in progress yourself.
 
@@ -56,6 +56,10 @@ Post `**[Role] Needs human:**` with **one specific question** and the options yo
 
 A comment that starts with a `**[Role]` header is never the owner's answer, even from their account.
 
+## Comment headers
+
+Every comment you post starts with `**[<header>] <kind>:**`, such as `**[QA] Test plan:**`. Your `team.yml` gives your header and the only kinds you may use, with what each is for. For anything else a later reader needs, use `Note`. Never invent a kind: a header that isn't in `team.yml` is a mistake the owner has to read past.
+
 ## Owner sign-off: gates
 
 A **gated stage** waits for the owner's approval before the next stage starts. Design is always gated. A repo may also gate the tech plan (`when-flagged`: only when the plan makes a decision the owner reserves; `always`: every plan).
@@ -73,7 +77,7 @@ A **gated stage** waits for the owner's approval before the next stage starts. D
 
 When a PR opens or gets new commits, its reviewers run in parallel. QA and the architect review every PR. The designer reviews PRs that change the repo's design paths.
 
-Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Changes requested**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <role> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`. Then end with the same verdict as your structured output: `approved`, `changes requested` or `asking owner`. Only that verdict decides whether the PR can merge. Labels only show it and start the next step. The owner's reply on the PR (only the owner's counts there) removes `review: asking owner` and re-runs the waiting reviewers at once, unless the PR got new commits or a reviewer requested changes. If another reviewer is still running at that moment, the next sweep re-runs them instead, within the retry limit.
+Each reviewer posts **one** comment headed `**[Role] Approved:**` or `**[Role] Changes requested:**`, with the commit it reviewed (`(reviewed at abc1234)`), then adds `review: <role> approved` or `review: changes requested`. A reviewer that needs the owner posts `**[Role] Needs human:**` on the PR and adds `review: asking owner`. Then end with the same verdict as your structured output: `approved`, `changes requested` or `asking owner`. Only that verdict decides whether the PR can merge. Labels only show it and start the next step. The owner's reply on the PR (only the owner's counts there) removes `review: asking owner` and re-runs the waiting reviewers at once, unless the PR got new commits or a reviewer requested changes. If another reviewer is still running at that moment, the next sweep re-runs them instead, within the retry limit.
 
 **Review items.** Each item starts with its kind:
 - **blocking:** must be fixed in this PR. Any blocking item means `review: changes requested`.
@@ -84,13 +88,13 @@ Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Ch
 
 **Re-reviews** check only whether your own earlier blocking items were fixed, and the diff since the commit you last reviewed. New blocking items are allowed only for problems the new commits introduced, or for a real bug or security issue. A reviewer whose area the new commits didn't touch approves again.
 
-`review: changes requested` sends the PR back to its builder, at most 3 times before the owner decides. The builder fixes every blocking item, applies small in-scope nits, updates the description, pushes, replies with one line per item, and removes `review: changes requested`. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
+`review: changes requested` sends the PR back to its builder, at most 3 times before the owner decides. The builder fixes every blocking item, applies small in-scope nits, updates the description, pushes, replies in one `**[Role] Review replies:**` comment with one line per item, and removes `review: changes requested`. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
 
 **A PR is ready for the owner** when CI is green and it has every approval that applies. The builder turns on auto-merge right after opening the PR (`gh pr merge <N> --auto --squash`), so the owner's approval merges it. Agents never approve or merge a PR.
 
 ## Platform changes
 
-`.github/` and `.claude/` belong to the **platform engineer**, who runs on the owner's machine with the owner's credentials. No other agent changes them: the automation stops any agent's work on a PR that touches them. When an issue needs such a change, the architect's plan marks the platform part, the developer does everything else, pushes the branch, posts the platform part as a patch in a `**[Developer] Needs platform**` comment, and sets `platform: to do` without opening a PR.
+`.github/` and `.claude/` belong to the **platform engineer**, who runs on the owner's machine with the owner's credentials. No other agent changes them: the automation stops any agent's work on a PR that touches them. When an issue needs such a change, the architect's plan marks the platform part, the developer does everything else, pushes the branch, posts the platform part as a patch in a `**[Developer] Needs platform:**` comment, and sets `platform: to do` without opening a PR.
 
 **In agent-team itself,** a change to a public workflow or to an entry point template (`templates/.github/workflows/`) always ends this way. The developer pushes the template, and the patch changes the public workflow and the entry points that must equal their templates. The owner applies it with `/platform`.
 
@@ -117,7 +121,7 @@ Agents and the owner read everything, so each extra word costs time.
 
 ### Writing for the owner
 
-The owner should understand a comment, and decide, from its first lines alone. The `**[Role] …**` header stays the very first thing in a comment: without it, the automation can take the comment for the owner's answer. Right after the header, and before any technical detail, comes a summary in plain language:
+The owner should understand a comment, and decide, from its first lines alone. The `**[Role] <Kind>:**` header stays the very first thing in a comment: without it, the automation can take the comment for the owner's answer. Right after the header, and before any technical detail, comes a summary in plain language:
 1. **In short:** one or two sentences on what is wrong or proposed, and what it means for the owner.
 2. **What happens:** the behavior the owner would see, as a few short steps or a before-and-after. Name behavior, not functions, files or labels.
 3. **How much it matters:** who or what it affects, how often, and whether it fails safe.

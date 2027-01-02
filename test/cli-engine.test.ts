@@ -132,8 +132,8 @@ describe("engine instructions", () => {
       cwd: await repoWithTamperedCheckout(),
     });
     assert.equal(code, 0);
-    assert.deepEqual(io.lines, ["Trusted instructions: role.md, WORKFLOW.md."]);
-    assert.deepEqual((await readdir(folder)).sort(), ["WORKFLOW.md", "role.md"]);
+    assert.deepEqual(io.lines, ["Trusted instructions: role.md, WORKFLOW.md, team.yml."]);
+    assert.deepEqual((await readdir(folder)).sort(), ["WORKFLOW.md", "role.md", "team.yml"]);
   });
 });
 
@@ -243,7 +243,10 @@ describe("engine housekeeping", () => {
     github.record(4, { kind: "labeled", label: "qa: working" });
     await runEngine(["housekeeping"], { github, event: sweep });
     assert.deepEqual(github.labelsOf(4), ["qa: to do"]);
-    assert.match(github.commentsOn(4)[0]!, /Unfinished run \(1 of 3\): its run ended without sending the issue back/);
+    assert.match(
+      github.commentsOn(4)[0]!,
+      /Unfinished run:\*\* \(1 of 3\) its run ended without sending the issue back/,
+    );
   });
 
   it("does nothing, and runs nothing, for an event it doesn't handle", async () => {

@@ -64,6 +64,13 @@ export interface LabelStyles {
   readonly reviews: ValueGroup & { readonly approved: string };
 }
 
+/** One kind of comment (catalog/comments.yml). by holds role ids, "any" or "automation". */
+export interface CommentKind {
+  readonly kind: string;
+  readonly by: readonly string[];
+  readonly when: string;
+}
+
 /** catalog/limits.yml. */
 export interface Limits {
   readonly openAgentPrs: number;
@@ -89,6 +96,7 @@ export interface Catalog {
   readonly roles: readonly Role[];
   readonly stages: readonly Stage[];
   readonly transitions: readonly TransitionRule[];
+  readonly comments: readonly CommentKind[];
   readonly labels: LabelStyles;
   readonly limits: Limits;
   readonly trust: Trust;

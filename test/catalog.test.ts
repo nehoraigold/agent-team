@@ -13,6 +13,17 @@ describe("the real catalog", async () => {
   const stageIds = catalog.stages.map((stage) => stage.id);
   const roleIds = catalog.roles.map((role) => role.id);
 
+  it("lists each kind of comment once, posted only by roles that exist, any role, or the automation", () => {
+    const kinds = catalog.comments.map((comment) => comment.kind);
+    assert.equal(new Set(kinds).size, kinds.length);
+    const posters = new Set([...catalog.roles.map((role) => role.id), "any", "automation"]);
+    for (const { kind, by, when } of catalog.comments) {
+      assert.ok(by.length > 0 && by.every((poster) => posters.has(poster)), kind);
+      assert.match(kind, /^[A-Z][A-Za-z]*( [a-z]+)*$/, kind);
+      assert.ok(when.length > 0, kind);
+    }
+  });
+
   it("gives every role a unique comment header", () => {
     const headers = catalog.roles.map((role) => role.header);
     assert.ok(
@@ -97,6 +108,7 @@ describe("loadCatalog", () => {
       "limits.yml": "one_off: { max_turns: 9, timeout: 8 }\n",
       "trust.yml": "bot: b[bot]\nengine: e[bot]\ndelegates: []\n",
       "tools.yml": "[Read]\n",
+      "comments.yml": "[]\n",
     };
     await Promise.all(Object.entries(files).map(([name, text]) => writeFile(join(folder, name), text)));
     const catalog = await loadCatalog(folder);

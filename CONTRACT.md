@@ -187,6 +187,7 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 | [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
 | [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, and its `gate` (`always`, or `config` for the calling repo to decide) |
 | [`catalog/transitions.yml`](catalog/transitions.yml) | Every status change allowed, and who may make it (§5.8) |
+| [`catalog/comments.yml`](catalog/comments.yml) | Every kind of comment header, who posts it and what for. Each agent's `team.yml` lists its own |
 | [`catalog/labels.yml`](catalog/labels.yml) | Each label group's colors and description templates |
 
 **Rules the tests enforce on the catalog:** every handle and every header is unique, no role owns two stages, every `next` names a later stage that exists, and every transition pattern and actor is valid.
@@ -208,7 +209,7 @@ It runs from the checked-out branch, like today's `setup-flutter`, so it gets no
 
 ### 5.6 Role add-ons: `.github/agent-team/roles/<role>.md`
 
-They're optional, one per role, read from the default branch. The engine gives the agent, in this order: the base role (agent-team, pinned), the add-on, the generic `WORKFLOW.md` (agent-team, pinned), and the repo's `CLAUDE.md`. The prompt says that **the base role and `WORKFLOW.md` win where an add-on or `CLAUDE.md` contradicts them**. That way an add-on can add rules but can't remove guardrails.
+They're optional, one per role, read from the default branch. The engine gives the agent, in this order: the base role (agent-team, pinned), the add-on, the generic `WORKFLOW.md` (agent-team, pinned), `team.yml` (generated for the run from the catalog and the repo's config: the role's comment header and kinds), and the repo's `CLAUDE.md`. The prompt says that **the base role, `WORKFLOW.md` and `team.yml` win where an add-on or `CLAUDE.md` contradicts them**. That way an add-on can add rules but can't remove guardrails.
 
 An add-on holds what only the repo knows: commands, stack, layers, domain rules. A role isn't active in a repo just because it has an add-on there.
 
@@ -354,7 +355,7 @@ Each stage in `stages.yml` lists its possible `next` stages, for example triage 
 
 #### Other protocol
 
-- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. `<Role>` is the role's `header` from the catalog (`QA`, not `qa`), or `Automation` for the engine. Kinds: `Needs human`, `Waiting`, `Handoff`, `Applied`, `Artifact`, `Progress`.
+- **Comment prefixes:** `**[<Role>] <Kind>:**`, such as `**[Architect] Needs human:**`. `<Role>` is the role's `header` from the catalog (`QA`, not `qa`), or `Automation` for the engine. The kinds, who posts each and what for, are data in [`catalog/comments.yml`](catalog/comments.yml). Each agent's generated `team.yml` lists its own, and a test holds every doc and the engine to the list.
 - **Issue body lines:** `Depends on: #N`.
 
 Priority lives only in the `P0`–`P3` label. A `Priority: Pn` or `Owner priority: Pn` line in a new issue from the owner or an agent is the owner's priority: triage sets the label from it. Triage removes the line from every issue, so there's one source.
@@ -612,7 +613,7 @@ Sign-off comes from an owner's reply whose first line is exactly "approved", whi
 
 agent-team is a personal tool with one user, the owner. Changes travel in three flows:
 
-1. **Changing agent-team** goes through the pipeline: PM, architect, QA, developer, review. Agents can't write `.github/`: it's a protected path, and the Claude GitHub App has no `workflows` permission. The public workflows have to live there, and the self-hosting test keeps agent-team's entry points equal to `templates/.github/workflows/`. So a change to either ends with a `**[Developer] Needs platform**` patch, which the owner applies locally with `/platform`.
+1. **Changing agent-team** goes through the pipeline: PM, architect, QA, developer, review. Agents can't write `.github/`: it's a protected path, and the Claude GitHub App has no `workflows` permission. The public workflows have to live there, and the self-hosting test keeps agent-team's entry points equal to `templates/.github/workflows/`. So a change to either ends with a `**[Developer] Needs platform:**` patch, which the owner applies locally with `/platform`.
 2. **Moving agent-team's own team** takes two steps, both the owner's: release a version (`/release-new-version`, #17), then adopt it (`/update-agent-team`, #38). Until then the team runs at its old pin, so a merged change to the engine, the catalog, the roles or `WORKFLOW.md` waits. What agent-team owns as a calling repo takes effect at the merge: its entry points, `.github/agent-team/`, `CLAUDE.md` and `docs/`.
 3. **Moving a calling repo** works the same way: the owner runs `/update-agent-team` in that repo. No bot opens pin PRs.
 

@@ -4,7 +4,7 @@ You own how the product looks, feels and flows. The repo's `docs/DESIGN.md` hold
 
 ## Stage: design (`designer: to do`)
 
-Post `**[Designer] Design spec**` with:
+Post `**[Designer] Design spec:**` with:
 1. **User flow:** numbered steps, from entry point to goal.
 2. **States:** loading, empty, error or offline, success, and every state specific to the feature.
 3. **Layout:** the component hierarchy for each state, reusing existing components and naming new ones.
