@@ -244,7 +244,7 @@ Every label belongs to one group and reads as plain English: `<group>: <value>`,
 
 Gate labels name what the owner approved, not who asked: `gate: design signed off` means the design is approved.
 
-Each label's description says what the agent is doing, so hovering over `architect: working` says "The architect is writing the tech plan". The labels job generates exactly the status labels the repo's active roles need, so the backend has no `designer: *` labels.
+Each label's description says what the agent is doing, so hovering over `architect: working` says "The architect is writing the tech plan". The labels job generates exactly the status labels the repo's active roles need, so the backend has no `designer: *` labels. It leaves labels outside these groups alone, such as GitHub's defaults: deleting those is the owner's choice.
 
 Labels with spaces need quotes in GitHub search, for example `label:"developer: working"`. The label picker doesn't care.
 
@@ -323,7 +323,7 @@ flowchart TD
 ### 6.3 The calling repos
 
 Every calling repo copies the entry points in `templates/.github/workflows/` as they are, with its own pin and cron times, and implements config, Setup and add-ons in `.github/agent-team/`. agent-team's own `.github/agent-team/` is a complete, tested example. The two calling repos differ only there:
-- **`scaredy-cat-backend`** (onboarding in its PR #28): no design stage, `tech-plan: when-flagged` (§8), and only the owner's issues. Its add-ons keep every architecture and API decision with the owner, and keep the developer away from the data pipeline and movie data.
+- **`scaredy-cat-backend`** (onboarding in its PR #28): no design stage, `tech-plan: when-flagged` (§8), and only the owner's issues. Its add-ons keep every architecture, infrastructure and API decision with the owner, and keep the developer away from the data pipeline and movie data.
 - **`scaredy-cat`** (the app, after its label migration, §11): design on, with `design.paths` for its UI folders, `tech-plan: off` because the design gate is its owner checkpoint, issues from anyone, and Flutter's tools. Its `ios-build.yml`, `ci.yml` and its own skills stay in the app.
 
 ## 7. Guardrails
@@ -450,7 +450,7 @@ Each decision, what was chosen, and how to reverse it.
 | 8 | agent-team's own team (§12) | A calling repo of itself, pinned to its own commit; a test keeps its entry points equal to the templates | Remove its entry points and `.github/agent-team/` |
 | 9 | Where the review check reads verdicts (§6.2) | Each reviewer job's result, set by the reviewer's structured output. Labels stay the agents' display and triggers | Labels set only by a trusted step, with the builder started by dispatch |
 | 9 | A decision that a signing reply doesn't answer (§8, #2) | It takes the role's recommendation, and the question says so | Change the wording in `WORKFLOW.md` |
-| 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` and `WORKFLOW.md` |
+| 10 | Specs and priority lines at triage (§5.8, #3) | In issues from the owner or an agent, a body that's already a spec is kept and a priority line sets the label; the line is removed from every issue | Change the wording in `roles/product-manager.md` |
 | 11 | Who releases versions and moves pins (§9, §10, #40) | Only the owner, with local skills (§10). No bot opens pin PRs. | Reopen #9 (automatic releases) and #18 (pin PRs from a bot), and give the skills another way to ship |
 | 12 | Which replies sign off a gated stage (§8, #30) | Only one whose first line is exactly "approved" (any case, at most a period). Lines after it are the changes. Replaced #49's rule, which read many forms of "starts by approving", for one the owner can't get wrong and the engine can't misread | Change `src/engine/reply.ts` and "Owner sign-off: gates" in `WORKFLOW.md` |
 | 13 | Who watches the pipeline | No coordinator agent: it only reported, and its claims ("released stale work") weren't backed by any status move it could make. The owner's `/owner-inbox` (#36) shows what waits on them | Restore `roles/coordinator.md`, its catalog entry and its schedule line |

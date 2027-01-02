@@ -67,7 +67,7 @@ A **gated stage** waits for the owner's approval before the next stage starts. D
 1. The role posts its output, written for its recommended options, then asks for sign-off with the template in "Writing for the owner" below, and sets `<role>: asking owner`.
 2. The owner replies. **A reply signs off only if its first line is exactly "approved"** (any case, with at most a period). Nothing else signs off: not "approve", not "approved, but …" on one line, not "approved" on a later line.
    - **"Approved" alone** accepts every recommendation: the automation adds `gate: <stage> signed off` and moves the issue to the next stage.
-   - **"Approved" followed by more lines** (answers such as `1. A` and `2. B`, or changes): the automation adds `gate: <stage> signed off with changes`, and the issue comes back to the role, which applies every line, posts the new version under its usual header, with `**Owner's comments applied:**` on the line below, and hands off without asking again. A decision the reply doesn't answer takes its recommendation. If the reply asks something back about a decision, that decision is still open: answer it and ask for sign-off again.
+   - **"Approved" followed by more lines** (answers such as `1. A` and `2. B`, or changes): the automation adds `gate: <stage> signed off with changes`, and the issue comes back to the role, which applies every line and nothing else, posts the new version under its usual header, with `**Owner's comments applied:**` and one line per comment below it, and hands off without asking again. A decision the reply doesn't answer takes its recommendation. If the reply asks something back about a decision, that decision is still open: answer it and ask for sign-off again.
    - **Anything else:** the role revises and asks again.
 3. **A minor change** (designer only: a change of color, spacing or copy to something that exists) needs no approval: end the spec with `**Minor change:** <why>`, add `gate: design minor`, and hand off.
 
@@ -141,11 +141,13 @@ How much it matters: who or what it affects, how often, and whether it fails saf
 1. <decision>: A (recommended): <trade-off>. B: <trade-off>. Reply `1. A`.
 ```
 
-The sign-off template, only for a design or plan you already posted. On a gated stage, a reply whose first line is "approved" signs the stage off whatever you asked, so after any other question it would move the issue on with no design or plan:
+The sign-off template, only for a design or plan you already posted. On a gated stage, a reply whose first line is "approved" signs the stage off whatever you asked, so after any other question it would move the issue on with no design or plan. Leave out the numbered line if there's nothing to decide but the approval itself:
 
 ```
 **[Role] Needs human:** Do you approve this <design or plan>?
 In short: what it does, and what the owner is deciding.
+What happens: the behavior the owner would see, as a few steps or a before-and-after.
+How much it matters: who or what it affects, how often, and whether it fails safe.
 1. <decision>: A (recommended): <trade-off>. B: <trade-off>.
 To sign off, reply with "approved" on the first line, and any answers or changes on the lines below it, such as `1. B`. A decision you don't answer takes its recommendation.
 ```
