@@ -30,8 +30,8 @@ stateDiagram-v2
   state "next role: backlog" as next_backlog
   state "in review" as review
 
-  [*] --> todo : new issue
-  [*] --> backlog : filed by the owner
+  [*] --> todo : new issue, for triage
+  [*] --> backlog : only if the owner skips triage
   backlog --> todo : there is room
   todo --> working : claimed
   working --> next_todo : handoff
