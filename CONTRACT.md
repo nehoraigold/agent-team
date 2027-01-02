@@ -347,12 +347,10 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Tools:** the schema accepts only `Bash(<fixed command>)` entries. It rejects shells and network tools in any form, bare interpreters (`Bash(node:*)`, `Bash(npx:*)`; `Bash(npx vitest:*)` is fine), and any character that could break the quoting of claude's `--allowedTools` (quotes, backslashes, `$`, backticks, commas, newlines).
 
-**What the tool list protects, and what it doesn't.** The allowed tools keep an honest agent from running commands it has no reason to run. They don't contain a hostile or misled agent. An agent can write files and run the repo's own commands, so it can run any code: a test command runs tests it wrote, a commit runs a git hook it wrote, and `gh` reaches GitHub's whole API. The tool list is therefore not narrowed per subcommand. What contains an agent:
-- The token's scopes: agents push with the Claude GitHub App, which has no `workflows` permission, and each job grants the least it needs.
-- Protected paths: no agent's change to `.github/`, `.claude/` or the repo's `protected-paths` can merge without the owner's platform PR.
-- Fresh checks: agent-team is checked out again after the agent runs, so no check uses a copy the agent could change.
-- The review check: it trusts each reviewer job's structured verdict and the owner's `review: skip`, never a label.
-- The owner: only the owner's approval merges a PR.
+**What the tool list protects, and what it doesn't.** The allowed tools keep an honest agent from running commands it has no reason to run. They don't contain a hostile or misled agent. An agent can write files and run the repo's own commands, so it can run any code: a test command runs tests it wrote, a commit runs a git hook it wrote, and `gh` reaches GitHub's whole API. The tool list is therefore not narrowed per subcommand. What contains an agent is in the list at the top of this section, within these limits:
+- **Merging:** the owner's approval and the `require-reviews` check block a merge only where the default branch's ruleset requires a code owner's review and that check. agent-team doesn't check the ruleset yet (#20).
+- **Tokens:** a job's `permissions:` limit its `github.token`, not the Claude GitHub App's token, which agents push with. Whether that token can write workflows is unconfirmed (#77).
+- **Checks after the agent:** agent-team is checked out again once the agent ends. That undoes edits to `.agent-team/`, but not code the agent left running or other changes to the same machine. `require-reviews` runs in a separate job.
 
 ## 8. What needs a human
 
