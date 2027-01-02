@@ -45,6 +45,7 @@ gate: design signed off with changes     #c4b5fd  The owner approved the design 
 review: designer approved                #7dd3fc  The designer approved this PR
 review: architect approved               #7dd3fc  The architect approved this PR
 review: qa approved                      #7dd3fc  The QA engineer approved this PR
+review: security approved                #7dd3fc  The security engineer approved this PR
 review: changes requested                #7dd3fc  A reviewer requested changes
 review: asking owner                     #7dd3fc  A reviewer asked the owner and waits for an answer
-review: skip                             #7dd3fc  Skip the agent reviewers
+review: skip                             #7dd3fc  Skip the agent reviewers, except the security engineer (if it's on) on an agent's PR

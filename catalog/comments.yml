@@ -23,12 +23,12 @@
   }
 - {
     kind: Approved,
-    by: [designer, architect, qa-engineer],
+    by: [designer, architect, qa-engineer, security-engineer],
     when: "A PR review that approves, with the commit reviewed",
   }
 - {
     kind: Changes requested,
-    by: [designer, architect, qa-engineer],
+    by: [designer, architect, qa-engineer, security-engineer],
     when: "A PR review that requests changes, with the commit reviewed",
   }
 - {

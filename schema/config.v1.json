@@ -35,6 +35,16 @@
         }
       }
     },
+    "reviews": {
+      "description": "Reviews a repo may switch off. Each is on unless it's false.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "security-engineer": {
+          "type": "boolean"
+        }
+      }
+    },
     "gates": {
       "type": "object",
       "additionalProperties": false,

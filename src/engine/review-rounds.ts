@@ -35,7 +35,8 @@ export class ReviewRounds {
         "yours counts. The builder applies it, the reviewers check again, and the count restarts.\n" +
         '- **Send everything back:** submit a "Request changes" review. The builder fixes every open item and ' +
         "whatever you add, and the count restarts.\n" +
-        `- **Merge it as it is:** add the label \`${REVIEW.skip}\`, re-run all jobs of the PR's "Agent review" run, then merge.`,
+        `- **Merge it as it is:** add the label \`${REVIEW.skip}\`, re-run all jobs of the PR's "Agent review" run, then merge. ` +
+        "On an agent's PR, a security review still has to approve. To overrule it, rule on it instead.",
     );
     return false;
   }

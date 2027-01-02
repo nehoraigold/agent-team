@@ -1,7 +1,7 @@
 import { ProtectedPaths } from "../../engine/protected-paths.ts";
 import { RERUN_LIMIT_DAYS, RerunReviews } from "../../engine/rerun-reviews.ts";
 import { ReviewRounds } from "../../engine/review-rounds.ts";
-import { parseVerdict, reviewersFor, skippedByOwner } from "../../engine/reviews.ts";
+import { parseVerdict, reviewersOf } from "../../engine/reviews.ts";
 import { REVIEW } from "../../protocol/protocol.ts";
 import { engineContext } from "../context.ts";
 import { loadTeam, positiveInt, requireEnv } from "../environment.ts";
@@ -52,19 +52,14 @@ export const checkVerdict: Command = async (args, io) => {
 /**
  * engine require-reviews <pr> <result>: the required check. result is the reviewer jobs' result, and a reviewer
  * job passes only when that reviewer approved. So it passes when every reviewer approved this commit, or when
- * the PR needs none: a draft, or "review: skip" that the owner added. It never reads approval labels.
+ * the PR needs none, as reviewersOf decides. It never reads approval labels.
  */
 export const requireReviews: Command = async (args, io) => {
   const [prText, result] = expectArgs(args, ["pr", "result"], "require-reviews");
   const team = await loadTeam(io.env, io.cwd);
   const number = positiveInt(prText, "The PR");
   const owner = requireEnv(io.env, "GITHUB_REPOSITORY_OWNER");
-  const [pr, files, events] = await Promise.all([
-    io.github.pulls.get(number),
-    io.github.pulls.files(number),
-    io.github.timeline.events(number),
-  ]);
-  const reviewers = reviewersFor(team, pr, files, skippedByOwner(events, owner));
+  const reviewers = await reviewersOf(io.github, team, number, owner);
   if (reviewers.length === 0) return void io.out(`PR #${number} needs no review.`);
   if (result === "success") return void io.out(`Every reviewer approved PR #${number} at this commit.`);
   io.err("::error::A reviewer didn't approve this commit, or didn't finish. See the reviewer jobs in this run.");

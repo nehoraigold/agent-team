@@ -19,12 +19,30 @@ describe("Team", () => {
   it("has only active roles review", async () => {
     assert.deepEqual(
       (await teamFor("app")).reviewers.map((role) => role.handle),
-      ["designer", "architect", "qa"],
+      ["designer", "architect", "qa", "security"],
     );
     assert.deepEqual(
       (await teamFor("backend")).reviewers.map((role) => role.handle),
+      ["architect", "qa", "security"],
+    );
+  });
+
+  it("can switch off only the security engineer's review, and keeps its routine (#10)", async () => {
+    const { catalog } = await teamFor("backend");
+    const reviewers = (on?: boolean) =>
+      new Team(catalog, { version: 1, reviews: on === undefined ? {} : { "security-engineer": on } }).reviewers;
+    for (const on of [undefined, true]) assert.ok(reviewers(on).some((role) => role.id === "security-engineer"));
+    const off = new Team(catalog, { version: 1, reviews: { "security-engineer": false } });
+    assert.deepEqual(
+      off.reviewers.map((role) => role.handle),
       ["architect", "qa"],
     );
+    assert.ok(off.ciRoles.some((role) => role.id === "security-engineer" && role.routine));
+  });
+
+  it("runs every reviewer in CI", async () => {
+    const app = await teamFor("app");
+    for (const role of app.reviewers) assert.ok(app.ciRoles.includes(role), role.id);
   });
 
   it("gates design always, and the tech plan only as the config says", async () => {

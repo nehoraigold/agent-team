@@ -9,6 +9,8 @@ export interface Role {
   readonly title: string;
   /** Whether it reviews PRs: all of them, or only those that change the calling repo's design.paths. */
   readonly reviews?: "always" | "design-paths";
+  /** Reviews an agent's PR even when the owner adds "review: skip". */
+  readonly unskippable: boolean;
   /** Writes the code and opens the PR. */
   readonly builds: boolean;
   readonly routine?: string;

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { InvalidConfigError, loadConfig } from "../src/config/load-config.ts";
-import { CONFIGS, SCHEMA, fixtureConfig, textSource } from "./support/team.ts";
+import { CONFIGS, SCHEMA, fixtureConfig, realCatalog, textSource } from "./support/team.ts";
 
 const load = (text: string) => loadConfig(textSource(text), SCHEMA);
 
@@ -21,6 +22,19 @@ describe("loadConfig", () => {
     for (const mode of ["off", "when-flagged", "always"]) await load(`version: 1\ngates: { tech-plan: ${mode} }`);
   });
 
+  it("lets a repo switch off only reviews by a catalog role that has no stage (#10)", async () => {
+    await load("version: 1\nreviews: { security-engineer: false }");
+    const allowed = Object.keys(JSON.parse(await readFile(SCHEMA, "utf8")).properties.reviews.properties);
+    const { roles, stages } = await realCatalog();
+    for (const id of allowed) {
+      assert.ok(
+        roles.some((role) => role.id === id && role.reviews !== undefined),
+        id,
+      );
+      assert.ok(!stages.some((stage) => stage.roleId === id), id);
+    }
+  });
+
   const invalid: [string, string, RegExp][] = [
     ["an empty file", "", /must be object/],
     ["a missing version", "stages: {}", /must have required property 'version'/],
@@ -33,6 +47,12 @@ describe("loadConfig", () => {
     ["empty design paths", "version: 1\nstages: { design: true }\ndesign: { paths: [] }", /paths must NOT have fewer/],
     ["an unknown gate mode", "version: 1\ngates: { tech-plan: sometimes }", /must be equal to one of the allowed/],
     ["a gate on an ungated stage", "version: 1\ngates: { develop: always }", /\/gates must NOT have additional/],
+    [
+      "a review that can't be switched off",
+      "version: 1\nreviews: { architect: false }",
+      /\/reviews must NOT have additional/,
+    ],
+    ["a non-boolean review switch", "version: 1\nreviews: { security-engineer: no thanks }", /must be boolean/],
     ["an unknown intake", "version: 1\nintake: { authors: friends }", /must be equal to one of the allowed/],
     ["a CI workflow that isn't a file name", "version: 1\nci: { workflow: ../ci.yml }", /must match pattern/],
     ["a CI section without a workflow", "version: 1\nci: {}", /must have required property 'workflow'/],
