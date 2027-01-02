@@ -32,13 +32,38 @@ describe("gateState, always", () => {
       "cleared",
     ],
     ["an agent added the sign-off", [on("designer: working"), on("gate: design signed off", "claude[bot]")], "waiting"],
-    ["a minor change, from anyone", [on("designer: working"), on("gate: design minor", "claude[bot]")], "cleared"],
+    ["a minor label no longer counts, from anyone", [on("designer: working"), on("gate: design minor")], "waiting"],
+    [
+      "the round that applies the owner's changes",
+      [
+        on("designer: working"),
+        on("designer: asking owner"),
+        on("gate: design signed off with changes"),
+        on("designer: working", "bot-engine"),
+      ],
+      "cleared",
+    ],
+    [
+      "a new round after the changes were applied and handed off",
+      [
+        on("designer: working"),
+        on("gate: design signed off with changes"),
+        on("designer: working"),
+        on("architect: to do"),
+        on("designer: working"),
+      ],
+      "waiting",
+    ],
+    [
+      "an agent's sign-off with changes gives no free round",
+      [on("designer: working"), on("gate: design signed off with changes", "claude[bot]"), on("designer: working")],
+      "waiting",
+    ],
     [
       "the sign-off was removed",
       [on("designer: working"), on("gate: design signed off"), off("gate: design signed off")],
       "waiting",
     ],
-    ["minor was removed", [on("designer: working"), on("gate: design minor"), off("gate: design minor")], "waiting"],
     [
       "a new round after the sign-off",
       [on("designer: working"), on("gate: design signed off"), on("designer: working")],
@@ -60,6 +85,15 @@ describe("gateState, when-flagged", () => {
 
   it("waits once the stage asked the owner", () =>
     assert.equal(gateState([on("architect: working"), on("architect: asking owner")], flagged), "waiting"));
+
+  it("waits again when the round that applies the changes asks the owner again", () =>
+    assert.equal(
+      gateState(
+        [on("architect: asking owner"), on("gate: tech plan signed off with changes"), on("architect: asking owner")],
+        flagged,
+      ),
+      "waiting",
+    ));
 
   it("clears with the owner's sign-off", () =>
     assert.equal(

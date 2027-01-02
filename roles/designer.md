@@ -14,7 +14,7 @@ Post `**[Designer] Design spec:**` with:
 7. **Visual tests:** the screen and state combinations that need reference images.
 8. **Mockups:** an image of each main state, as the repo's add-on describes. Skip only if nothing visible changes.
 
-Then follow "Owner sign-off: gates" in `WORKFLOW.md`: ask the owner to approve new UI, or mark a minor change with `gate: design minor` and hand off to the architect. Anything else needs approval. A mockup approved for other work doesn't count as approval for this issue.
+Then follow "Owner sign-off: gates" in `WORKFLOW.md`: every design, however small, waits for the owner's approval. A mockup approved for other work doesn't count as approval for this issue.
 
 When the owner replies, do what "Owner sign-off: gates" says for that reply. Whenever you revise the spec, revise its mockups with it.
 

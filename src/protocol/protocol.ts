@@ -38,8 +38,7 @@ export const VERDICT_SCHEMA = {
 
 export const AREA_PLATFORM = "area: platform";
 
-export type GateKind = "signed off" | "signed off with changes" | "minor";
-export const GATE_KINDS: readonly GateKind[] = ["signed off", "signed off with changes", "minor"];
+export type GateKind = "signed off" | "signed off with changes";
 
 export const gateLabel = (stageId: string, kind: GateKind): string => `gate: ${stageId.replaceAll("-", " ")} ${kind}`;
 

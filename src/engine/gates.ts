@@ -25,7 +25,7 @@ export class Gates {
   async resetStale(issue: number, stage: Stage): Promise<void> {
     if (this.context.team.gateMode(stage) === "off") return;
     const events: readonly TimelineEvent[] = await this.context.github.timeline.events(issue);
-    const stale = [gateLabel(stage.id, "signed off"), gateLabel(stage.id, "minor")];
+    const stale = [gateLabel(stage.id, "signed off")];
     if (!changesPending(events, this.view(stage))) stale.push(gateLabel(stage.id, "signed off with changes"));
     for (const label of stale) await this.context.github.issues.removeLabel(issue, label);
   }

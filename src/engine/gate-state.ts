@@ -15,19 +15,25 @@ export interface GateView {
 /**
  * Whether an issue passed a gated stage with the owner's sign-off (CONTRACT.md §8).
  * always: working at the stage makes it wait. when-flagged: asking the owner at the stage makes it wait.
- * Only a later sign-off from a trusted login, or a "minor" label, clears it. Removing one makes it wait again.
+ * Only a later sign-off from a trusted login clears it, and removing one makes it wait again. After a sign-off
+ * with changes, the role's next round applies them and hands off without asking again, so that round doesn't
+ * make the gate wait. A retry of that round still does (#25).
  */
 export function gateState(events: readonly TimelineEvent[], gate: GateView): GateState {
   const waitsOn = `${gate.handle}: ${gate.mode === "always" ? "working" : "asking owner"}`;
-  const minor = gateLabel(gate.stageId, "minor");
-  const signOffs = [gateLabel(gate.stageId, "signed off"), gateLabel(gate.stageId, "signed off with changes")];
+  const signedOff = gateLabel(gate.stageId, "signed off");
+  const withChanges = gateLabel(gate.stageId, "signed off with changes");
   let state: GateState = "untouched";
+  let applying = false;
   for (const event of events) {
     const revoke: GateState = state === "untouched" ? "untouched" : "waiting";
-    if (event.kind === "labeled" && event.label === waitsOn) state = "waiting";
-    else if (event.label === minor) state = event.kind === "labeled" ? "cleared" : revoke;
-    else if (event.label !== undefined && signOffs.includes(event.label)) {
-      state = event.kind === "labeled" && gate.trusted.has(event.actor) ? "cleared" : revoke;
+    if (event.kind === "labeled" && event.label === waitsOn) {
+      if (!(applying && gate.mode === "always")) state = "waiting";
+      applying = false;
+    } else if (event.label === signedOff || event.label === withChanges) {
+      const trusted = event.kind === "labeled" && gate.trusted.has(event.actor);
+      state = trusted ? "cleared" : revoke;
+      applying = trusted && event.label === withChanges;
     }
   }
   return state;

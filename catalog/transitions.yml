@@ -7,9 +7,9 @@
 # requires: what set-status checks first. reason: --reason "<why>", which it posts on the issue. open dependency:
 #   the issue's "Depends on:" line names an open issue, so the engine won't claim it again until that one closes.
 
-- { from: none, to: "pm: to do", by: [any] } # a new issue
-- { from: none, to: "‹any›: to do", by: [agent, owner] } # filed straight into a stage, e.g. an obvious bug
-- { from: none, to: "‹any›: backlog", by: [agent, owner] }
+- { from: none, to: "pm: to do", by: [any] } # a new issue; an agent files every new issue here, for triage
+- { from: none, to: "‹any›: to do", by: [owner] } # only the owner files straight into a later stage
+- { from: none, to: "‹any›: backlog", by: [owner] }
 - { from: "‹r›: backlog", to: "‹r›: to do", by: [engine, owner] } # room under the WIP limits
 - { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
 - { from: "‹r›: working", to: "‹r›: to do", by: [engine] } # failed run

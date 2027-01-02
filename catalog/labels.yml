@@ -39,7 +39,6 @@ gates:
   values:
     signed off: "The owner approved the {stage} (agents can't add it)"
     signed off with changes: "The owner approved the {stage} with comments to apply (agents can't add it)"
-    minor: "A minor {stage} change that needs no owner approval"
 
 reviews:
   color: 7dd3fc

@@ -19,7 +19,7 @@
   wip: planning
   doing: designing it
   next: [tech-plan]
-  task: Write or revise the design spec for the issue above, then ask the owner to approve it, or hand off if it's a minor change.
+  task: Write or revise the design spec for the issue above, then ask the owner to approve it.
 
 - id: tech-plan
   role: architect

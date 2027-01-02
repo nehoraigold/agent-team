@@ -20,18 +20,7 @@ needs:
   reason: set-status requires --reason "<why>", which it posts on the issue
   open dependency: "set-status requires an open issue or PR in the Depends on: line"
 moves:
-  - { from: none, to: "pm: backlog" }
   - { from: none, to: "pm: to do" }
-  - { from: none, to: "designer: backlog" }
-  - { from: none, to: "designer: to do" }
-  - { from: none, to: "architect: backlog" }
-  - { from: none, to: "architect: to do" }
-  - { from: none, to: "qa: backlog" }
-  - { from: none, to: "qa: to do" }
-  - { from: none, to: "developer: backlog" }
-  - { from: none, to: "developer: to do" }
-  - { from: none, to: "platform: backlog" }
-  - { from: none, to: "platform: to do" }
   - { from: "pm: backlog", to: "pm: blocked" }
   - { from: "pm: to do", to: "pm: blocked" }
   - { from: "pm: working", to: "pm: to do", needs: [ reason, open dependency ] }
