@@ -68,9 +68,9 @@ describe("loadConfig", () => {
 
   it("accepts fixed commands, including an interpreter with a fixed command after it", async () => {
     const config = await load(
-      'version: 1\ntools: ["Bash(npm ci)", "Bash(npx vitest:*)", "Bash(flutter:*)", "Bash(python3 -m pytest:*)"]',
+      'version: 1\ntools: ["Bash(npm ci)", "Bash(npm install:*)", "Bash(npx vitest:*)", "Bash(flutter:*)", "Bash(python3 -m pytest:*)"]',
     );
-    assert.equal(config.tools?.length, 4);
+    assert.equal(config.tools?.length, 5);
   });
 
   it("accepts protected paths as folders, files, dotfiles and wildcards", async () => {
