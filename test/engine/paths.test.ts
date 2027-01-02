@@ -1,16 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isProtectedPath, matchesAny, matchesPattern } from "../../src/engine/paths.ts";
+import { ALWAYS_PROTECTED, isProtectedPath, matchesAny, matchesPattern } from "../../src/engine/paths.ts";
 
 describe("isProtectedPath", () => {
-  it("covers .github/ and .claude/ only", () => {
+  it("covers .github/ and .claude/ in every repo, and nothing else by default", () => {
+    const paths = [".github/workflows/ci.yml", ".claude/agents/x.md", "github/x", "src/.github/x", ".githubx/y"];
     assert.deepEqual(
-      [".github/workflows/ci.yml", ".claude/agents/x.md", "github/x", "src/.github/x", ".githubx/y"].map(
-        isProtectedPath,
-      ),
+      paths.map((path) => isProtectedPath(path, ALWAYS_PROTECTED)),
       [true, true, false, false, false],
     );
   });
+
+  it("covers a repo's own patterns too", () =>
+    assert.deepEqual(
+      ["catalog/trust.yml", "catalog/stages.yml", "bin/set-status"].map((path) =>
+        isProtectedPath(path, [...ALWAYS_PROTECTED, "catalog/trust.yml", "bin/"]),
+      ),
+      [true, false, true],
+    ));
 });
 
 describe("matchesPattern", () => {

@@ -52,6 +52,8 @@ describe("loadConfig", () => {
     ["a backtick", "version: 1\ntools: ['Bash(npm `id`)']", /must match pattern/],
     ["a tool without its closing parenthesis", 'version: 1\ntools: ["Bash(npm ci"]', /must match pattern/],
     ["custom roles", "version: 1\nroles: { data-engineer: {} }", /\/roles must NOT be valid/],
+    ["empty protected paths", "version: 1\nprotected-paths: []", /protected-paths must NOT have fewer/],
+    ["a blank protected path", 'version: 1\nprotected-paths: [""]', /must NOT have fewer than 1 characters/],
   ];
   for (const [what, text, problem] of invalid) it(`rejects ${what}`, () => rejects(text, problem));
 

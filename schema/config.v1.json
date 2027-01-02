@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/nehoraigold/agent-team/schema/config.v1.json",
   "title": "agent-team config, version 1",
-  "description": "A calling repo's .github/agent-team/config.yml. See CONTRACT.md \u00a75.3.",
+  "description": "A calling repo's .github/agent-team/config.yml. See CONTRACT.md §5.3.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version"],
@@ -84,6 +84,15 @@
             "description": "An interpreter only with a fixed command after it, such as Bash(npx vitest:*)."
           }
         ]
+      }
+    },
+    "protected-paths": {
+      "description": "Paths agents may never change, on top of .github/ and .claude/, as design.paths patterns. The platform engineer changes them. It can only add to what's protected.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
       }
     },
     "roles": {

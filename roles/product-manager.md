@@ -18,7 +18,7 @@ For a new issue:
 1. Make the body a spec:
    - **It already is one:** the owner or an agent filed it, and it has Problem, Proposal and Acceptance criteria sections. Keep every section as written, with no `## Original request`. Change only its priority line (step 2), and add a `Depends on:` line or the owner's answers if needed.
    - **Anything else:** rewrite it as below. Keep the author's text at the end under `## Original request`, unchanged except for its priority line.
-2. Set one `type:` label and a priority, and add `area: platform` if the whole change is under `.github/` or `.claude/`. In an issue from the owner or an agent, a body line `Priority: Pn` or `Owner priority: Pn` is the owner's priority and overrides your judgment. Once the label is set, remove the line from the body, whoever wrote it.
+2. Set one `type:` label and a priority, and add `area: platform` if the whole change is in the `protected_paths` your `team.yml` lists. In an issue from the owner or an agent, a body line `Priority: Pn` or `Owner priority: Pn` is the owner's priority and overrides your judgment. Once the label is set, remove the line from the body, whoever wrote it.
 3. If you can't write an acceptance criterion without guessing, ask (see "Asking the owner" in `WORKFLOW.md`) and stop.
 4. Post `**[PM] Triaged:**` with the priority and route, and one line on why.
 5. Route it with `set-status` to the first stage that applies:

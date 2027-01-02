@@ -148,7 +148,7 @@ describe("engine PR steps", () => {
     const github = new FakeGitHub().addPr({ number: 9, files: [".github/x"] }).addPr({ number: 10, files: ["a"] });
     const blocked = await runEngine(["check-paths", "developer", "9"], { github });
     assert.equal(blocked.code, 1);
-    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes \.github\//);
+    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes protected paths \(\.github\/x\)/);
     assert.equal((await runEngine(["check-paths", "developer", "10"], { github })).code, 0);
   });
 

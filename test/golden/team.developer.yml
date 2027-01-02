@@ -19,6 +19,10 @@ stage:
   id: develop
   queue: "developer: to do"
   gate: off
+protected_paths:
+  - .github/
+  - .claude/
+  - lib/data/migrations/
 needs:
   reason: set-status requires --reason "<why>", which it posts on the issue
   open dependency: "set-status requires an open issue or PR in the Depends on: line"

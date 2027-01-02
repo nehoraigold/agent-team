@@ -167,6 +167,9 @@ tools:                           # added to every role's base tools; must match 
   - "Bash(npm ci)"
   - "Bash(npm run check)"
   - "Bash(npm test:*)"
+
+protected-paths:                 # optional: paths agents never change, on top of .github/ and .claude/
+  - "db/migrations/"
 ```
 
 `design: true` needs `design.paths`, the paths whose changes call the designer to review, because the UI layout is the repo's own:
@@ -331,7 +334,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Fixed in agent-team, the same for every repo:**
 - Owner-or-bot actor checks on every job that uses the token, plus the owner's delegate rule for answers to a `Needs human` question.
-- Protected paths: no agent writes `.github/` or `.claude/`. A builder never works on a PR that changes them, and reviewers review one only if the owner opened it with `area: platform`.
+- Protected paths: no agent writes `.github/`, `.claude/` or a path in the repo's `protected-paths`. A builder never works on a PR that changes one, and reviewers review it only if the owner opened it with `area: platform`. Each agent's `team.yml` lists them.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
 - Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
@@ -341,7 +344,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 
 **Where checks live:** inline in an agent-team workflow, or in an agent-team script or action at the pinned commit (§4.2). Never in calling-repo files.
 
-**What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off. The schema allows only values that are equal to or stricter than the defaults, except for `tools`, which must match the catalog's allowed patterns. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
+**What a calling repo can tighten:** `intake.authors: owner`, a shorter `tools` list, `gates.tech-plan: always`, stages switched off, more `protected-paths`. The schema allows only values that are equal to or stricter than the defaults, except for `tools`, which must match the catalog's allowed patterns. A pattern that grants a shell (`Bash(*)`, `Bash(bash:*)`, `Bash(sh:*)`) or a network tool (`curl`, `wget`) is rejected.
 
 **Decision:** the owner's delegate account lives in agent-team's [`catalog/trust.yml`](catalog/trust.yml), matched by user id. It's per owner, not per repo, at the cost of agent-team serving only this owner until it's a setting. `resume.yml` is the only place that reads it.
 
@@ -461,5 +464,6 @@ Each decision, what was chosen, and how to reverse it.
 | 18 | Small changes at a gated stage | No `gate: <stage> minor` label: every gated stage waits for the owner's sign-off, however small the change. The engine never checked who added `minor`, so any agent could skip a gate with it | Restore the label in `catalog/labels.yml` and `gate-state.ts`, accepted only from the owner or only at design |
 | 19 | Where an agent files a new issue | Always in `pm: to do`, so triage routes it. Only the owner files straight into a later stage, because an agent's issue counts as the owner's and would otherwise skip triage and planning | Give `agent` back the `none → ‹any›: to do` and `‹any›: backlog` rules in `catalog/transitions.yml` |
 | 20 | Which moves an agent may make (§5.8) | Only moves from its own role's statuses, or from no status: `set-status` checks the role `_agent.yml` passes in `AGENT_TEAM_ROLE`, not just the actor | Drop the check in `src/commands/set-status.ts` and the env line in `_agent.yml` |
+| 21 | Which files agents never change (§5.3, §7) | `.github/`, `.claude/` and the repo's `protected-paths`, all handled by the platform engineer. agent-team lists its rules and their enforcement there | Remove `protected-paths` from the schema, in a major release |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.
