@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
+import { getFileInfo } from "prettier";
 import { parse } from "yaml";
 import { loadConfig } from "../src/config/load-config.ts";
 import { ROOT, SCHEMA, textSource } from "./support/team.ts";
@@ -57,6 +58,15 @@ it("protects only paths that exist, including the rules and the code that enforc
     "src/github/gh-timeline.ts",
   ])
     assert.ok(listed.includes(guardrail), guardrail);
+});
+
+// An agent's run checks agent-team out at the pin into .agent-team/, and its own commands run from there (#97).
+it("keeps the formatter out of the .agent-team/ copy in an agent's run", async () => {
+  const isIgnored = async (path: string) =>
+    (await getFileInfo(join(ROOT, path), { ignorePath: join(ROOT, ".prettierignore") })).ignored;
+  assert.equal(await isIgnored(".agent-team/test/golden/team.developer.yml"), true);
+  assert.equal(await isIgnored(".agent-team/src/cli/set-status.ts"), true);
+  assert.equal(await isIgnored("src/cli/set-status.ts"), false);
 });
 
 it("gives agent-team a Setup action that takes no inputs", async () => {
