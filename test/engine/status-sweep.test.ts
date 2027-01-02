@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { StatusSweep } from "../../src/engine/status-sweep.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
-import { BOT, engineFor } from "../support/engine.ts";
+import { BOT, OWNER, engineFor } from "../support/engine.ts";
 
 describe("StatusSweep", () => {
   it("gives a new issue pm: to do, an issue with an open PR in review, and leaves the rest", async () => {
@@ -53,5 +53,22 @@ describe("StatusSweep", () => {
     const { context } = await engineFor("backend", github);
     assert.equal(await new StatusSweep(context).run(2), 1);
     assert.deepEqual(github.labelsOf(1), []);
+  });
+
+  it("moves an issue that waits for triage or planning to in review once the team has a PR for it (#109)", async () => {
+    const after = async (label: string, pr: { author?: string; closes?: number[]; headRef?: string }) => {
+      const github = new FakeGitHub()
+        .addIssue({ number: 1, labels: [label, "P2"] })
+        .addPr({ number: 9, author: OWNER, closes: [1], ...pr });
+      const { context } = await engineFor("backend", github);
+      await new StatusSweep(context).run();
+      return github.labelsOf(1)[0] === label ? label : github.labelsOf(1).at(-1);
+    };
+    for (const label of ["pm: to do", "architect: to do", "architect: backlog", "qa: backlog"])
+      assert.equal(await after(label, {}), "in review", label);
+    assert.equal(await after("architect: backlog", { author: BOT, closes: [], headRef: "claude/1-x" }), "in review");
+    for (const label of ["architect: working", "qa: asking owner", "on hold", "developer: to do", "platform: to do"])
+      assert.equal(await after(label, {}), label);
+    assert.equal(await after("architect: backlog", { author: "stranger" }), "architect: backlog");
   });
 });

@@ -3,6 +3,7 @@ import type { IssueSummary } from "../github/issues.ts";
 import type { PullRequestSummary } from "../github/pull-requests.ts";
 import { byPriority, openDependencyOf } from "../issues/issue-facts.ts";
 import type { EngineContext } from "./context.ts";
+import { earlyPr } from "./early-pr.ts";
 import type { Gates } from "./gates.ts";
 import { Intake } from "./intake.ts";
 import { WipLimits } from "./wip.ts";
@@ -21,6 +22,7 @@ export class StageQueue {
   private readonly context: EngineContext;
   private readonly gates: Gates;
   private readonly stage: Stage;
+  private readonly prs: readonly PullRequestSummary[];
   private readonly open: ReadonlySet<number>;
   private readonly limits: WipLimits;
 
@@ -34,6 +36,7 @@ export class StageQueue {
     this.context = context;
     this.gates = gates;
     this.stage = stage;
+    this.prs = prs;
     this.open = new Set([...issues, ...prs].map((item) => item.number));
     this.limits = new WipLimits(context, stage, issues, prs);
     const queue = `${context.team.roleOf(stage).handle}: to do`;
@@ -49,6 +52,11 @@ export class StageQueue {
     const { log, owner, team } = this.context;
     if (!new Intake(team, owner).allows(issue.author)) {
       log(`#${issue.number} is from ${issue.author}, and this repo's intake takes only the owner's issues.`);
+      return { kind: "later" };
+    }
+    const pr = earlyPr(this.context, issue.number, this.stage, this.prs);
+    if (pr) {
+      log(`#${issue.number} already has PR #${pr.number}.`);
       return { kind: "later" };
     }
     const waitingOn = this.stage.ignoresDependencies ? undefined : openDependencyOf(issue.body, this.open);
