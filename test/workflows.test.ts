@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
 import { COMMANDS } from "../src/cli/engine.ts";
+import { runEngine } from "./support/engine-cli.ts";
+import { FakeGitHub } from "./support/fake-github.ts";
 import { ROOT, realCatalog } from "./support/team.ts";
 import { TEMPLATES, WORKFLOWS, isEntryPoint, readWorkflows, type Step } from "./support/workflow-files.ts";
 
@@ -57,6 +59,17 @@ for (const file of [...workflows, ...templates, action]) {
       assert.match(line, /uses: [\w.-]+\/[\w./-]+@([0-9a-f]{40}|[0-9a-f]{64}) # v\d+\.\d+\.\d+$/, line.trim());
     }
   });
+}
+
+/** What engine plan outputs for a kind, in a repo that's set up. */
+async function planKeys(kind: string): Promise<readonly string[]> {
+  const { code, io } = await runEngine(["plan", kind], {
+    github: new FakeGitHub().addPr({ number: 9 }),
+    event: { name: "pull_request", payload: { pull_request: { number: 9 } } },
+    env: { PR: "9", ROUTINE_ROLE: "architect" },
+  });
+  assert.equal(code, 0, io.errors.join());
+  return Object.keys(JSON.parse(io.outputs.plan!));
 }
 
 describe("agent-team's engine workflows", () => {
@@ -175,6 +188,27 @@ describe("agent-team's engine workflows", () => {
         const follows = needs.some((need) => need !== "team") && !/always\(\)|cancelled\(\)/.test(job.if ?? "");
         const id = `${file} ${name}`;
         if (needs.includes("team")) assert.ok(byPlan || follows || afterAgents.includes(id), id);
+      }
+    }
+  });
+
+  // A misspelled key reads as null on GitHub, so its job would be skipped in every repo while the run stays green.
+  it("read only what their plan outputs, in conditions that are false on an empty plan (#124)", async () => {
+    const PLAN = "fromJSON(needs.team.outputs.plan)";
+    const startsNothingWhenEmpty = /^\.\w+(\[0\])?( != (null|''))?$/;
+    for (const { file, text, jobs } of engine.filter((workflow) => "team" in workflow.jobs)) {
+      const kind = String(jobs.team!.with!.plan);
+      if (kind === "none") continue;
+      const keys = await planKeys(kind);
+      for (const [, key] of text.replaceAll(PLAN, "PLAN").matchAll(/PLAN\.(\w+)/g))
+        assert.ok(keys.includes(key!), `${file}: the ${kind} plan has no ${key}`);
+      for (const [name, job] of Object.entries(jobs).filter(([, { if: condition }]) => condition?.includes(PLAN))) {
+        const terms = job.if!.replace(/^\$\{\{ | \}\}$/g, "").split(" && ");
+        const ofPlan = terms.filter((term) => term.includes(PLAN));
+        assert.ok(!job.if!.includes("||"), `${file} ${name}: an || could start it without a plan`);
+        assert.equal(ofPlan.length, 1, `${file} ${name}`);
+        assert.ok(ofPlan[0]!.startsWith(PLAN), `${file} ${name}: ${ofPlan[0]}`);
+        assert.match(ofPlan[0]!.slice(PLAN.length), startsNothingWhenEmpty, `${file} ${name}`);
       }
     }
   });
