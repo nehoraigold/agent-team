@@ -54,6 +54,8 @@ it("protects only paths that exist, including the rules and the code that enforc
     "src/commands/set-status.ts",
     "src/config/config-sources.ts",
     "src/engine/instructions.ts",
+    "src/cli/commands/issue-stage.ts",
+    "src/github/gh-timeline.ts",
   ])
     assert.ok(listed.includes(guardrail), guardrail);
 });
