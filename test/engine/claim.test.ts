@@ -142,7 +142,8 @@ describe("Claim", () => {
     const github = new FakeGitHub()
       .addIssue({ number: 2, labels: ["designer: to do", "gate: design signed off with changes"] })
       .record(2, { kind: "labeled", label: "gate: design signed off with changes" })
-      .record(2, { kind: "labeled", label: "designer: working" });
+      .record(2, { kind: "labeled", label: "designer: working" })
+      .record(2, { kind: "labeled", label: "architect: to do" });
     await claimIn("app", github, "design");
     assert.deepEqual(github.labelsOf(2), ["designer: working"]);
   });
