@@ -14,6 +14,14 @@ Never invent features. Every issue traces back to an input above or a roadmap it
 
 **An issue you triaged before** came back because the owner answered your question. Record the answer in the body and continue; don't start over. In a spec you kept as written, add the answer under `## Decisions made`, and say what it replaces if it contradicts the text.
 
+**If the question was the automation's, about a PR that closed without merging,** read why it closed, then post the owner's answer and the route as `**[PM] Triaged:**`, and follow it:
+- **A, build it again:** the plan still holds, so `set-status <N> "developer: to do"`.
+- **B, redo the plan:** `set-status <N> "architect: to do"`, and say what the new plan must do differently.
+- **C, change the scope:** change the spec, then triage it as a new issue from step 2.
+- **D, drop it:** close it with `gh issue close <N> --reason "not planned"`.
+
+If the answer is none of these, route it by what the owner asked for.
+
 For a new issue:
 1. Make the body a spec:
    - **It already is one:** the owner or an agent filed it, and it has Problem, Proposal and Acceptance criteria sections. Keep every section as written, with no `## Original request`. Change only its priority line (step 2), and add a `Depends on:` line or the owner's answers if needed.

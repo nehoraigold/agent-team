@@ -1,3 +1,4 @@
+import { AskAfterClosedPr } from "../../engine/ask-after-closed-pr.ts";
 import { FindConflicts } from "../../engine/find-conflicts.ts";
 import { Finish } from "../../engine/finish.ts";
 import { housekeepingScope } from "../../engine/pipeline-plan.ts";
@@ -14,8 +15,8 @@ import { syncLabels } from "../sync-labels.ts";
 import { expectArgs, type Command } from "./command.ts";
 
 /**
- * engine housekeeping: in a sweep, syncs labels, fixes statuses, routes the backlog, releases issues a lost run
- * left in "working" and retries failed PR runs.
+ * engine housekeeping: in a sweep, syncs labels, fixes statuses, asks about issues whose PR closed without merging,
+ * routes the backlog, releases issues a lost run left in "working" and retries failed PR runs.
  * For a new issue it fixes only that issue's status; for an issue sent to backlog it routes only that issue.
  * The engine's label changes start no workflow, so it runs the pipeline itself when it changed a status.
  */
@@ -32,6 +33,7 @@ export const housekeeping: Command = async (args, io) => {
     changed += await new RouteBacklog(context).run(scope.kind === "backlog" ? scope.issue : undefined);
   }
   if (scope.kind === "all") {
+    await new AskAfterClosedPr(context).run();
     const from = since(io, context.team.catalog.limits.retryLookbackDays);
     // Finish runs the pipeline itself for each release it counts, so releases aren't added to changed.
     await new ReleaseStuck(context, new Finish(context)).run(from, pipelineRunsUrl(io.env));

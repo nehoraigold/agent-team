@@ -185,6 +185,7 @@ The numbers are in agent-team's `catalog/limits.yml`, and the automation enforce
 - **WIP:** the developer's work (its `to do` and `working` issues plus open agent PRs) and each planning stage have caps. Only backlog issues wait for room; handoffs, `P0`, `P1` and platform work always go in.
 - **Unfinished runs:** a run that ends with its issue still in `working` sends it back to `to do`. If the run counts as unfinished, the pipeline runs again at once, and after the limit the automation asks the owner instead. A run that doesn't count, such as a cancelled one or one whose agent never started because the setup is broken, isn't retried at once: its issue waits in `to do` for the next pipeline run. A run that dies before it can send the issue back, such as when its runner is lost, is caught by the next sweep once no run that could hold the issue is still going, and counts the same way. Push your work as you go, so the next run continues from it.
 - **Failed PR runs** (reviews, feedback, conflict fixes) are re-run by the sweep, up to the limit.
+- **A PR that closes without merging:** the automation moves its issue to `pm: asking owner` and asks the owner what next, unless another open PR is for the same issue. The PM routes the answer.
 - **Conflicts:** the automation starts a conflict fix for each agent PR that conflicts with the default branch, at most once per version of it.
 
 **Leaving the normal path, and coming back:**
@@ -205,7 +206,8 @@ stateDiagram-v2
   working --> todo : unfinished run, or waits on another issue
   todo --> working : claimed
   todo --> asking : too many unfinished runs
-  review --> todo : the owner, if the PR closes unmerged
+  review --> asking : the PR closed without merging
+  review --> todo : the owner, without being asked
   [*] --> review : no status, but an open PR
   any --> [*] : issue closed
 ```

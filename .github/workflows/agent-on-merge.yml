@@ -1,6 +1,7 @@
 name: Agent on merge
 
-# A merge runs the pipeline at once and sends agent PRs that now conflict back to the builder. No Claude token.
+# When a PR merges or closes, runs the pipeline at once. A merge also sends agent PRs that now conflict back to the
+# builder. No Claude token.
 
 on:
   pull_request:

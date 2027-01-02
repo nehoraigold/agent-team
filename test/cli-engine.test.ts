@@ -287,6 +287,13 @@ describe("engine housekeeping", () => {
     );
   });
 
+  it("in a sweep, asks the owner about an issue whose PR closed without merging", async () => {
+    const github = new FakeGitHub().addIssue({ number: 4, labels: ["in review"] }).addPr({ number: 9, closes: [4] });
+    await runEngine(["housekeeping"], { github: github.closePr(9), event: sweep });
+    assert.deepEqual(github.labelsOf(4), ["pm: asking owner"]);
+    assert.deepEqual(github.dispatched, []);
+  });
+
   it("does nothing, and runs nothing, for an event it doesn't handle", async () => {
     const github = new FakeGitHub().addIssue({ number: 1 });
     await runEngine(["housekeeping"], { github, event: { name: "pull_request", payload: {} } });

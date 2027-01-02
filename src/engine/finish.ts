@@ -1,6 +1,7 @@
 import type { Role, Stage } from "../catalog/catalog.ts";
 import type { TimelineEvent } from "../github/issues.ts";
-import { AUTOMATION, ENTRY_POINTS, header, isBranchFor } from "../protocol/protocol.ts";
+import { isPrFor } from "../issues/issue-facts.ts";
+import { AUTOMATION, ENTRY_POINTS, header } from "../protocol/protocol.ts";
 import { formatStatus } from "../status/status.ts";
 import type { EngineContext } from "./context.ts";
 import { unfinishedReason, type RunOutcome } from "./run-outcome.ts";
@@ -53,7 +54,7 @@ export class Finish {
 
   private async hasPr(issue: number): Promise<boolean> {
     const prs = await this.context.github.pulls.listOpen();
-    return prs.some((pr) => pr.closes.includes(issue) || (!pr.fromFork && isBranchFor(pr.headRef, issue)));
+    return prs.some((pr) => isPrFor(pr, issue));
   }
 
   private async countUnfinished(stage: Stage, issue: number, reason: string, runUrl: string): Promise<void> {

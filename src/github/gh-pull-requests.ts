@@ -1,6 +1,6 @@
 import type { GhApi } from "./gh-cli.ts";
 import { ghJson, ghList } from "./gh-pages.ts";
-import type { Mergeable, PullRequestSummary, PullRequests } from "./pull-requests.ts";
+import type { LinkedPullRequest, Mergeable, PullRequestSummary, PullRequests } from "./pull-requests.ts";
 
 const FIELDS = `number isDraft isCrossRepository headRefName headRefOid baseRefName mergeable
   author { login __typename } labels(first: 100) { nodes { name } }
@@ -17,6 +17,12 @@ const LIST = `query($owner: String!, $repo: String!, $endCursor: String) {
 
 const ONE = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) { pullRequest(number: $number) { ${FIELDS} } }
+}`;
+
+const CLOSING = `query($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) { issue(number: $number) {
+    closedByPullRequestsReferences(first: 100, includeClosedPrs: true) { nodes { number state } }
+  } }
 }`;
 
 // Not "gh pr merge --auto", which merges at once when nothing blocks the PR. GitHub refuses this instead.
@@ -43,6 +49,12 @@ export class GhPullRequests implements PullRequests {
   async get(pr: number): Promise<PullRequestSummary> {
     const args = ["graphql", ...REPO_FIELDS, "-F", `number=${pr}`, "-f", `query=${ONE}`];
     return toSummary(JSON.parse(await this.gh(args)).data.repository.pullRequest);
+  }
+
+  async closing(issue: number): Promise<readonly LinkedPullRequest[]> {
+    const args = ["graphql", ...REPO_FIELDS, "-F", `number=${issue}`, "-f", `query=${CLOSING}`];
+    const { nodes } = JSON.parse(await this.gh(args)).data.repository.issue.closedByPullRequestsReferences;
+    return (nodes as LinkedPullRequest[]).sort((a, b) => a.number - b.number);
   }
 
   async files(pr: number): Promise<readonly string[]> {

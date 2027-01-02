@@ -1,3 +1,6 @@
+import type { PullRequestSummary } from "../github/pull-requests.ts";
+import { isBranchFor } from "../protocol/protocol.ts";
+
 const PRIORITIES = ["P0", "P1", "P2", "P3"];
 
 /** The issues named in "Depends on: #N" lines of an issue body. */
@@ -20,3 +23,7 @@ export const isUrgent = (labels: readonly string[]): boolean => priorityRank(lab
 export function byPriority<T extends { number: number; labels: readonly string[] }>(a: T, b: T): number {
   return priorityRank(a.labels) - priorityRank(b.labels) || a.number - b.number;
 }
+
+/** Whether a PR is for an issue: it says it closes it, or its branch is the one an agent uses for it. */
+export const isPrFor = (pr: PullRequestSummary, issue: number): boolean =>
+  pr.closes.includes(issue) || (!pr.fromFork && isBranchFor(pr.headRef, issue));

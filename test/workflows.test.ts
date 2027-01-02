@@ -153,6 +153,12 @@ describe("agent-team's engine workflows", () => {
     assert.equal(job["timeout-minutes"], `\${{ ${settings}.job_timeout }}`);
   });
 
+  it("run the pipeline when a PR closes either way, and look for conflicts only after a merge (#100)", () => {
+    const { jobs } = engine.find((workflow) => workflow.file === "on-merge.yml")!;
+    assert.deepEqual([jobs.team!.if, jobs["run-pipeline"]!.if], [undefined, undefined]);
+    assert.equal(jobs["find-conflicts"]!.if, "github.event.pull_request.merged");
+  });
+
   // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.
   it("AC-5.1: always run the Finish step, and pass it everything the agent step says about how it ended", () => {
     const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;

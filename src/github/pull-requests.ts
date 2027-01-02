@@ -16,9 +16,17 @@ export interface PullRequestSummary {
   readonly closes: readonly number[];
 }
 
+/** A PR that says it closes an issue, whatever became of it. */
+export interface LinkedPullRequest {
+  readonly number: number;
+  readonly state: "OPEN" | "CLOSED" | "MERGED";
+}
+
 export interface PullRequests {
   listOpen(): Promise<readonly PullRequestSummary[]>;
   get(pr: number): Promise<PullRequestSummary>;
+  /** Every PR that closes the issue, closed and merged ones too, oldest first. */
+  closing(issue: number): Promise<readonly LinkedPullRequest[]>;
   /** Every path the PR changes, including the old path of a moved file. */
   files(pr: number): Promise<readonly string[]>;
   /** Squash-merges the PR once its requirements are met. Never merges at once: throws if nothing blocks it now. */

@@ -2,7 +2,7 @@ import type { Actions, WorkflowRun } from "../../src/github/actions.ts";
 import type { BranchRequirements, BranchRules } from "../../src/github/branch-rules.ts";
 import type { GitHub, IssueLabels, RepoLabels } from "../../src/github/github.ts";
 import type { IssueSummary, Issues, Timeline, TimelineEvent } from "../../src/github/issues.ts";
-import type { PullRequestSummary, PullRequests } from "../../src/github/pull-requests.ts";
+import type { LinkedPullRequest, PullRequestSummary, PullRequests } from "../../src/github/pull-requests.ts";
 import type { Label } from "../../src/labels/label.ts";
 
 type IssueData = Omit<IssueSummary, "labels">;
@@ -17,6 +17,7 @@ export class FakeGitHub implements GitHub {
   readonly labels = new Map<number, string[]>();
   readonly issueData = new Map<number, IssueData>();
   readonly prData = new Map<number, PrData>();
+  readonly closedPrs: (LinkedPullRequest & { closes: readonly number[] })[] = [];
   readonly files = new Map<number, string[]>();
   readonly history = new Map<number, TimelineEvent[]>();
   readonly workflowRuns: (WorkflowRun & { workflow: string })[] = [];
@@ -59,6 +60,13 @@ export class FakeGitHub implements GitHub {
     });
     this.labels.set(pr.number, [...labels]);
     this.files.set(pr.number, files);
+    return this;
+  }
+
+  /** Takes an open PR off the list of open ones, as closing or merging it does. */
+  closePr(number: number, state: "CLOSED" | "MERGED" = "CLOSED"): this {
+    this.closedPrs.push({ number, state, closes: this.prData.get(number)!.closes });
+    this.prData.delete(number);
     return this;
   }
 
@@ -137,6 +145,13 @@ export class FakeGitHub implements GitHub {
       const next = this.mergeableAnswers.get(pr)?.shift();
       return next ? { ...this.pr(pr), mergeable: next } : this.pr(pr);
     },
+    closing: async (issue) =>
+      [
+        ...this.closedPrs,
+        ...[...this.prData.values()].map(({ number, closes }) => ({ number, closes, state: "OPEN" as const })),
+      ]
+        .filter((pr) => pr.closes.includes(issue))
+        .sort((a, b) => a.number - b.number),
     files: async (pr) => this.files.get(pr) ?? [],
     enableAutoMerge: async (pr) => void this.autoMerge.push(pr),
   };

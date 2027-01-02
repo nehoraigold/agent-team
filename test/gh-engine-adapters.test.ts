@@ -157,6 +157,26 @@ describe("GhPullRequests", () => {
     assert.ok(gh.calls[0]!.args.includes("number=9"));
   });
 
+  it("lists the PRs that close an issue, closed and merged ones too, oldest first", async () => {
+    const nodes = [
+      { number: 12, state: "MERGED" },
+      { number: 9, state: "CLOSED" },
+    ];
+    const gh = fakeGh(() =>
+      JSON.stringify({ data: { repository: { issue: { closedByPullRequestsReferences: { nodes } } } } }),
+    );
+    const linked = await new GhPullRequests(gh).closing(2);
+    assert.deepEqual(
+      linked.map((pr) => [pr.number, pr.state]),
+      [
+        [9, "CLOSED"],
+        [12, "MERGED"],
+      ],
+    );
+    assert.ok(gh.calls[0]!.args.includes("number=2"));
+    assert.match(gh.calls[0]!.args.at(-1)!, /includeClosedPrs: true/);
+  });
+
   it("lists every changed path, with a moved file's old path", async () => {
     const gh = fakeGh(() => pages([{ filename: "a" }, { filename: "b", previous_filename: ".github/b" }]));
     assert.deepEqual(await new GhPullRequests(gh).files(9), ["a", "b", ".github/b"]);
