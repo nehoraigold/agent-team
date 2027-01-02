@@ -9,6 +9,12 @@ import type { MoveConditions } from "./move-conditions.ts";
 
 export class SetStatusError extends Error {}
 
+/** Who asks for the move. handle is the calling agent's role, which may move only its own issues or file new ones. */
+export interface Caller {
+  readonly actor: Actor;
+  readonly handle?: string;
+}
+
 /**
  * Moves an issue to a new status, if the transition rules allow it and what the move requires is met, in one
  * request (CONTRACT.md §5.8).
@@ -35,8 +41,7 @@ export class SetStatus {
     this.headerOf = headerOf;
   }
 
-  /** handle: the calling agent's role, which may move only its own issues or file new ones. */
-  async run(issue: number, targetLabel: string, actor: Actor, reason?: string, handle?: string): Promise<string> {
+  async run(issue: number, targetLabel: string, { actor, handle }: Caller, reason?: string): Promise<string> {
     const target = this.vocabulary.parse(targetLabel);
     if (!target) throw new SetStatusError(`"${targetLabel}" isn't a status in this repo.`);
     const labels = await this.labels.list(issue);

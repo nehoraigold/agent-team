@@ -23,7 +23,9 @@ export function main(args: readonly string[], io: Io): Promise<number> {
       new MoveConditions(io.github),
       (handle) => team.headerOf(handle),
     );
-    io.out(await command.run(issue, status, actorFrom(io.env), reason, roleHandleFrom(io.env, team)));
+    io.out(
+      await command.run(issue, status, { actor: actorFrom(io.env), handle: roleHandleFrom(io.env, team) }, reason),
+    );
   });
 }
 

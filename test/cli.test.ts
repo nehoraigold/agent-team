@@ -36,6 +36,12 @@ describe("set-status", () => {
     assert.deepEqual(unknown.errors, ['AGENT_TEAM_ROLE must be a role that runs in CI here, not "designer".']);
   });
 
+  it("lets the role AGENT_TEAM_ROLE names move its own issue, by the role's handle", async () => {
+    const io = fakeIo({ ...backend, AGENT_TEAM_ROLE: "qa-engineer" }, labelsOf(["qa: working"]));
+    assert.equal(await setStatus(["7", "developer: to do"], io), 0);
+    assert.deepEqual(io.lines, ['#7: "qa: working" → "developer: to do".']);
+  });
+
   it("acts as the actor the environment names", async () => {
     const io = fakeIo({ ...backend, AGENT_TEAM_ACTOR: "engine" }, labelsOf(["qa: to do"]));
     assert.equal(await setStatus(["7", "qa: working"], io), 0);
