@@ -9,6 +9,8 @@ export interface TeamConfig {
   readonly intake?: { readonly authors?: "owner" | "anyone" };
   readonly ci?: { readonly workflow: string };
   readonly tools?: readonly string[];
+  /** Paths agents may never change, on top of .github/ and .claude/. */
+  readonly "protected-paths"?: readonly string[];
 }
 
 /** Where a calling repo's config text comes from. */

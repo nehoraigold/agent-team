@@ -11,3 +11,4 @@ intake:
 ci:
   workflow: ci.yml
 tools: ["Bash(flutter:*)", "Bash(dart:*)"]
+protected-paths: ["lib/data/migrations/"] # agents never change these; the platform engineer does

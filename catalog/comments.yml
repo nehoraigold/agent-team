@@ -19,7 +19,7 @@
 - {
     kind: Needs platform,
     by: [developer],
-    when: "The patch for .github/ or .claude/ that the platform engineer applies",
+    when: "The patch for your protected_paths that the platform engineer applies",
   }
 - {
     kind: Approved,

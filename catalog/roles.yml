@@ -4,7 +4,7 @@
 # title: how label descriptions name the role ("The architect is writing the tech plan").
 # reviews: whether the role reviews PRs and adds "review: <handle> approved": always, or design-paths for only
 #   the PRs that change the calling repo's design.paths.
-# builds: the role writes the code and opens the PR, so it never works on PRs that change .github/ or .claude/.
+# builds: the role writes the code and opens the PR, so it never works on PRs that change protected paths.
 # routine: the role's scheduled task, if it has one.
 # local: runs on the owner's machine through /platform, never in CI.
 

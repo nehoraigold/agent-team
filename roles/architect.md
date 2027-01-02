@@ -20,7 +20,7 @@ Post `**[Architect] Tech plan:**` with:
 3. **Wiring:** how dependencies are built and injected.
 4. **Data flow:** a short sequence from trigger to result.
 5. **Risks:** security, error handling, edge cases, migration.
-6. **Platform work:** any change under `.github/` or `.claude/`, listed separately (see "Platform changes" in `WORKFLOW.md`).
+6. **Platform work:** any change in the `protected_paths` your `team.yml` lists, listed separately (see "Platform changes" in `WORKFLOW.md`).
 7. **Lasting rule:** the exact one-line rule for `docs/ARCHITECTURE.md`, ending `(why: #N)`, or "none".
 8. **Out of scope:** tempting refactors, filed as separate `type: tech debt` issues.
 
