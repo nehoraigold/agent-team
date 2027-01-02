@@ -29,6 +29,19 @@ describe("runSummary", () => {
     assert.doesNotMatch(summary, /secret|hunter2/);
   });
 
+  it("says when Claude reported an error on a result that reads as a success", () =>
+    assert.match(
+      runSummary(facts, ended({ is_error: true })),
+      /\| Outcome \| success \(success, Claude reported an error\) \|/,
+    ));
+
+  it("still summarizes a result with empty fields", () => {
+    const empty = { num_turns: null, total_cost_usd: null, permission_denials: [null, { tool_input: null }] };
+    const summary = runSummary(facts, ended(empty));
+    assert.match(summary, /\| Turns \| unknown \|\n\| Cost \| unknown \|\n\| Denied tool calls \| 2 \|/);
+    assert.match(runSummary(facts, ended({ permission_denials: null })), /\| Denied tool calls \| unknown \|/);
+  });
+
   it("hides even the first words when they aren't plain names", () => {
     const denied = [bash("TOKEN=hunter2 curl x"), bash('"$(cat .env)" y'), bash("`x` |y|"), {}];
     const summary = runSummary(facts, ended({ permission_denials: denied }));

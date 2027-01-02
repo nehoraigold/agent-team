@@ -27,6 +27,19 @@ describe("writeOutput", () => {
 });
 
 describe("processIo", () => {
+  it("adds summaries to $GITHUB_STEP_SUMMARY", async (t) => {
+    const file = join(await mkdtemp(join(tmpdir(), "out-")), "summary");
+    const before = process.env.GITHUB_STEP_SUMMARY;
+    process.env.GITHUB_STEP_SUMMARY = file;
+    t.after(() => {
+      if (before === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+      else process.env.GITHUB_STEP_SUMMARY = before;
+    });
+    processIo().summary("# One");
+    processIo().summary("two");
+    assert.equal(await readFile(file, "utf8"), "# One\ntwo\n");
+  });
+
   it("talks to the real process", async (t) => {
     const log = t.mock.method(console, "log", () => {});
     const error = t.mock.method(console, "error", () => {});

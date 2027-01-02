@@ -59,7 +59,7 @@ export const instructions: Command = async (args, io) => {
   io.out(`Trusted instructions: ${written.join(", ")}.`);
 };
 
-/** engine summarize-run <role>: records what the agent's run did in the job's summary. Never fails the job. */
+/** engine summarize-run <role>: records what the agent's run did in the job's summary. */
 export const summarizeRun: Command = async (args, io) => {
   const [role] = expectArgs(args, ["role"], "summarize-run");
   const messages = await readExecution(io.env.EXECUTION_FILE);

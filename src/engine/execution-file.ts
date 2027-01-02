@@ -1,14 +1,19 @@
 import { readFile } from "node:fs/promises";
 
+export interface Denial {
+  readonly tool_name?: string;
+  readonly tool_input?: { readonly command?: unknown } | null;
+}
+
 /** A message in the file claude-code-action writes: only the fields the engine reads, and none is guaranteed. */
 export interface ExecutionMessage {
   readonly type?: string;
   readonly subtype?: string;
   readonly is_error?: boolean;
   readonly model?: string;
-  readonly num_turns?: number;
-  readonly total_cost_usd?: number;
-  readonly permission_denials?: readonly { readonly tool_name?: string; readonly tool_input?: { command?: unknown } }[];
+  readonly num_turns?: number | null;
+  readonly total_cost_usd?: number | null;
+  readonly permission_denials?: readonly (Denial | null)[] | null;
 }
 
 /** The run's messages: none if the file is missing, unreadable or not a list. */

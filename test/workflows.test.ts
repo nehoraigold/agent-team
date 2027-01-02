@@ -177,6 +177,21 @@ describe("agent-team's engine workflows", () => {
     }
   });
 
+  it("record every agent run, even a failed one, without ever failing the job (#89)", () => {
+    const steps = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
+    const summarize = steps.find((step) => step.name === "Summarize the run")!;
+    assert.equal(summarize.if, "always() && steps.remove-copy.outcome == 'success'");
+    assert.equal(summarize["continue-on-error"], true);
+    assert.equal(summarize.run, '.agent-team/bin/engine summarize-run "$ROLE"');
+    assert.deepEqual(summarize.env, {
+      ROLE: "${{ inputs.role }}",
+      MODEL: "${{ fromJSON(needs.prepare.outputs.settings).model }}",
+      TEAM_SHA: "${{ inputs.team_sha }}",
+      AGENT_OUTCOME: "${{ steps.agent.outcome }}",
+      EXECUTION_FILE: "${{ steps.agent.outputs.execution_file }}",
+    });
+  });
+
   // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.
   it("AC-5.1: always run the Finish step, and pass it everything the agent step says about how it ended", () => {
     const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
