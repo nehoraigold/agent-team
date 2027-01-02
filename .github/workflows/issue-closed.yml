@@ -1,7 +1,8 @@
 name: Issue closed
 
-# Public. A closed issue is nowhere in the pipeline any more, so its status label goes. No Claude token.
-# Interface (CONTRACT.md §5.2): no inputs, no secrets; issues: write.
+# Public. A closed issue is nowhere in the pipeline any more, so its status label goes, and the pipeline runs if an
+# issue waited only for it. No Claude token.
+# Interface (CONTRACT.md §5.2): no inputs, no secrets; issues: write, pull-requests: read, actions: write.
 
 on:
   workflow_call:
@@ -23,13 +24,15 @@ jobs:
     with:
       plan: none
 
-  clear-status:
+  close:
     needs: team
     uses: ./.github/workflows/_engine.yml
     permissions:
       contents: read
       issues: write
+      pull-requests: read
+      actions: write
     with:
       team_repo: ${{ needs.team.outputs.repo }}
       team_sha: ${{ needs.team.outputs.sha }}
-      command: clear-status
+      command: issue-closed

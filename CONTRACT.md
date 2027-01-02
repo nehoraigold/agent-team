@@ -136,7 +136,7 @@ Each public workflow takes the event from the GitHub context, so it has few inpu
 | `routine.yml` | `role` (a catalog role with a routine), `task` (optional) | yes | the agent permissions |
 | `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions, re-runs the reviewers who asked and starts the pipeline) |
 | `on-merge.yml` | — | no | `contents: read`, `pull-requests: read`, `id-token: write`, `actions: write` |
-| `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write` |
+| `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write`, `actions: write` |
 
 Every workflow needs `id-token: write`, because `_team.yml` finds the pinned commit from the job's OIDC token (§4.2). Every workflow that runs an agent needs the same set, because `_agent.yml`'s jobs declare one set of permissions and a caller can't grant less than a called job asks for.
 
@@ -497,5 +497,6 @@ Each decision, what was chosen, and how to reverse it.
 | 25 | What `**/` matches in path patterns (§5.3, #79) | Any number of folders, including none, as in most glob tools. The old rule needed at least one, which left a file at the repo's root unprotected without saying so | Change `matchesPattern` in `src/engine/paths.ts` |
 | 26 | What happens to an issue whose PR closes without merging (§5.8, #100) | The automation moves it to `pm: asking owner` and asks the owner what next. `on hold` would ask nothing, and `blocked` is for things outside the repo | Remove the rule from `catalog/transitions.yml` and `src/engine/ask-after-closed-pr.ts` |
 | 27 | What `backlog` means, and where the WIP limits apply (§5.8, #101) | `backlog`: an issue on the `Depends on:` line is open, set and cleared only by the engine, except that an agent may send its own issue there. `to do`: ready, whatever its priority. The limits apply when a stage claims a new issue. Before, triage chose between the two by priority, so neither said whether an issue could start | Restore `route-backlog.ts`, `ready_minimum` and the triage rule to `backlog` |
+| 28 | When the pipeline looks for more work (§5.2, #88) | Also right after a run that finished, if its stage has another ready issue, and when an issue closes that another waited only for. `issue-closed.yml` needs `actions: write` for the second. The 4-hour schedule is only the safety net | Drop the checks in `engine finish` and `engine issue-closed`, and the permission |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

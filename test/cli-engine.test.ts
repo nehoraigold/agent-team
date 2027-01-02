@@ -183,6 +183,36 @@ describe("engine PR steps", () => {
     assert.equal((await runEngine(["check-paths", "developer", "10"], { github })).code, 0);
   });
 
+  it("finish runs the pipeline again only after a run that finished, while the stage has a ready issue (#88)", async () => {
+    const after = async (setup: (github: FakeGitHub) => unknown, outcome = "success", stage = "test-plan") => {
+      const github = new FakeGitHub().addIssue({ number: 3, labels: ["in review"] });
+      setup(github);
+      const env = { AGENT_OUTCOME: outcome, AGENT_CONCLUSION: outcome };
+      await runEngine(["finish", stage, "3"], { github, env });
+      return github.dispatched.length;
+    };
+    const ready = (github: FakeGitHub) => github.addIssue({ number: 4, labels: ["qa: to do"] });
+    assert.equal(await after(ready), 1);
+    assert.equal(await after(ready, "failure"), 0);
+    assert.equal(await after(() => {}), 0);
+    assert.equal(await after((github) => github.addIssue({ number: 4, labels: ["architect: to do"] })), 0);
+    const waiting = (github: FakeGitHub) =>
+      github
+        .addIssue({ number: 4, labels: ["qa: to do"], body: "Depends on: #5" })
+        .addIssue({ number: 5, labels: ["on hold"] });
+    assert.equal(await after(waiting), 0);
+    const noRoom = (github: FakeGitHub) => {
+      github.addIssue({ number: 4, labels: ["qa: to do"] });
+      for (const number of [5, 6, 7]) github.addIssue({ number, labels: ["qa: working"] });
+    };
+    assert.equal(await after(noRoom), 0);
+    const atPrLimit = (github: FakeGitHub) => {
+      github.addIssue({ number: 4, labels: ["developer: to do", "P0"] });
+      for (let number = 20; number < 40; number++) github.addPr({ number });
+    };
+    assert.equal(await after(atPrLimit, "success", "develop"), 0);
+  });
+
   it("check-paths exits 1 for a path only the repo's config protects", async () => {
     const github = new FakeGitHub().addPr({ number: 9, files: ["lib/data/migrations/1.sql"] });
     const blocked = await runEngine(["check-paths", "developer", "9"], { github, config: "app" });
@@ -303,7 +333,7 @@ describe("engine housekeeping", () => {
   });
 });
 
-describe("engine find-conflicts, clear-status, dispatch-pipeline, resume", () => {
+describe("engine find-conflicts, issue-closed, dispatch-pipeline, resume", () => {
   it("find-conflicts starts fixes, knowing its own run", async () => {
     const github = new FakeGitHub().addPr({ number: 9, mergeable: "CONFLICTING" });
     await runEngine(["find-conflicts"], { github, env: { GITHUB_RUN_ID: "77" } });
@@ -311,19 +341,44 @@ describe("engine find-conflicts, clear-status, dispatch-pipeline, resume", () =>
     assert.equal(github.dispatched.length, 2);
   });
 
-  it("clear-status removes a closed issue's status and keeps the rest", async () => {
+  it("issue-closed removes a closed issue's status and keeps the rest", async () => {
     const github = new FakeGitHub().addIssue({ number: 3, labels: ["P1", "in review"], open: false });
     const closed = { name: "issues", payload: { action: "closed", issue: { number: 3, state: "closed" } } };
-    assert.deepEqual((await runEngine(["clear-status"], { github, event: closed })).io.lines, [
+    assert.deepEqual((await runEngine(["issue-closed"], { github, event: closed })).io.lines, [
       "#3 is closed: removed its status.",
     ]);
     assert.deepEqual(github.labelsOf(3), ["P1"]);
-    assert.deepEqual((await runEngine(["clear-status"], { github, event: closed })).io.lines, ["#3 has no status."]);
+    assert.deepEqual((await runEngine(["issue-closed"], { github, event: closed })).io.lines, ["#3 has no status."]);
     const reopened = { name: "issues", payload: { issue: { number: 3, state: "open" } } };
-    assert.deepEqual((await runEngine(["clear-status"], { github, event: reopened })).io.lines, [
+    assert.deepEqual((await runEngine(["issue-closed"], { github, event: reopened })).io.lines, [
       "#3 is open, so its status stays.",
     ]);
-    assert.equal((await runEngine(["clear-status"], { github, event: { name: "issues", payload: {} } })).code, 1);
+    assert.equal((await runEngine(["issue-closed"], { github, event: { name: "issues", payload: {} } })).code, 1);
+  });
+
+  it("issue-closed runs the pipeline only when an issue in a queue waited for nothing else (#88)", async () => {
+    const closed = { name: "issues", payload: { action: "closed", issue: { number: 3, state: "closed" } } };
+    const close = async (labels: string[], body: string, listed = false) => {
+      const github = new FakeGitHub()
+        .addIssue({ number: 3, labels: ["in review"], open: listed })
+        .addIssue({ number: 4, labels, body })
+        .addIssue({ number: 5, labels: ["qa: to do"] })
+        .addPr({ number: 9 });
+      const { io } = await runEngine(["issue-closed"], { github, event: closed });
+      return { dispatched: github.dispatched.length, last: io.lines.at(-1) };
+    };
+    const started = { dispatched: 1, last: "Nothing blocks #4 now: started agent-pipeline.yml." };
+    assert.deepEqual(await close(["qa: backlog"], "Depends on: #3"), started);
+    assert.deepEqual(await close(["qa: to do"], "Depends on: #2, #3"), started);
+    assert.deepEqual(await close(["qa: backlog"], "Depends on: #3", true), started);
+    for (const [label, body] of [
+      ["qa: backlog", "Depends on: #3, #5"],
+      ["qa: backlog", "Depends on: #3, #9"],
+      ["qa: backlog", "Depends on: #5"],
+      ["on hold", "Depends on: #3"],
+      ["qa: asking owner", "Depends on: #3"],
+    ])
+      assert.equal((await close([label!], body!)).dispatched, 0, `${label}, ${body}`);
   });
 
   it("dispatch-pipeline starts the pipeline", async () => {
