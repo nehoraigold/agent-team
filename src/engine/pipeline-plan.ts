@@ -23,10 +23,10 @@ export interface PipelinePlan {
 export type HousekeepingScope =
   { readonly kind: "none" | "all" } | { readonly kind: "status" | "backlog"; readonly issue: number };
 
-/** What the housekeeping job does: everything in a sweep, or one issue that was just filed or sent to backlog. */
 /** The events whose pipeline runs can claim an issue: those for which planPipeline plans stages. */
 export const CLAIMING_EVENTS = ["issues", "schedule", "workflow_dispatch"] as const;
 
+/** What the housekeeping job does: everything in a sweep, or one issue that was just filed or sent to backlog. */
 export function housekeepingScope(event: GithubEvent): HousekeepingScope {
   if (event.name === "schedule" || event.name === "workflow_dispatch") return { kind: "all" };
   if (event.name !== "issues") return { kind: "none" };

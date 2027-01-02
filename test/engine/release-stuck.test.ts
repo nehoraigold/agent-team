@@ -62,6 +62,13 @@ describe("ReleaseStuck", () => {
     assert.deepEqual(github.labelsOf(7), ["qa: working"]);
   });
 
+  it("leaves an issue whose claim came at the very second its run was created", async () => {
+    const github = claimed(new FakeGitHub(), 7, "qa: working");
+    github.workflowRuns.push(pipelineRun({ createdAt: github.eventsOf(7)[0]!.at }));
+    await release(github);
+    assert.deepEqual(github.labelsOf(7), ["qa: working"]);
+  });
+
   it("releases despite an unfinished run created after the claim, which can't hold it", async () => {
     const github = claimed(new FakeGitHub(), 7, "qa: working");
     github.workflowRuns.push(pipelineRun({}));

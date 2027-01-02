@@ -44,12 +44,12 @@ export async function readEvent(env: NodeJS.ProcessEnv): Promise<GithubEvent> {
   return { name: requireEnv(env, "GITHUB_EVENT_NAME"), payload };
 }
 
-/** A link to this workflow run, for comments. */
 /** Where the owner finds the pipeline's runs, when the run in question isn't known. */
 export function pipelineRunsUrl(env: NodeJS.ProcessEnv): string {
   return `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/workflows/${ENTRY_POINTS.pipeline}`;
 }
 
+/** A link to this workflow run, for comments. */
 export function runUrl(env: NodeJS.ProcessEnv): string {
   return `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
 }
