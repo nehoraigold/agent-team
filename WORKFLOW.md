@@ -175,9 +175,9 @@ stateDiagram-v2
 **Review items.** Each item starts with its kind:
 - **blocking:** must be fixed in this PR. Any blocking item means `review: changes requested`.
 - **follow-up:** worth doing, not in this PR. Before posting your review, file an issue with its type label and `pm: to do`, name the PR in it, and link it from your review. A follow-up without a link isn't allowed.
-  The reviewer who finds a follow-up files it. The others review at the same time and may find the same problem, so look at the newest open issues (`gh issue list --limit 10`) twice:
-  - **Before filing:** if one covers the problem, comment on it instead, and link it.
-  - **Right after filing:** if another reviewer filed the same problem meanwhile, the issue with the higher number goes. If that's yours, add anything it alone says to the other one as a comment, close yours with `gh issue close <N> --reason "not planned" --comment "Duplicate of #M"`, and link the other.
+  The reviewer who finds a follow-up files it. The others review at the same time and may find the same problem, so look for an existing issue twice:
+  - **Before filing,** in all open issues (`gh issue list --limit 1000`): if one covers the problem, comment on it instead, and link it.
+  - **Right after filing,** in the newest ones (`gh issue list --limit 10`): if other reviewers filed the same problem meanwhile, the issue with the lowest number stays and the others close. If yours isn't the lowest, add anything it alone says to the lowest one as a comment, close yours with `gh issue close <N> --reason "not planned" --comment "**[Role] Note:** duplicate of #M"`, and link #M from your review.
 - **nit:** optional polish that nobody tracks. A nit is lost when every reviewer approves, so anything that could cause a real failure isn't a nit: make it blocking if it belongs in this PR, otherwise a follow-up.
 
 **A stale PR description is always blocking.** It's the record of what was decided.
