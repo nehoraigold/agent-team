@@ -27,7 +27,7 @@ cases:
       - what: A fresh claim is released while its agent works, because a removed label's old time counts
         by: [architect, qa-engineer]
         in: src/engine/release-stale-work\.ts
-        words: \bunlabeled\b|\b(old|older|fresh) claim|\bjust claimed
+        words: \bunlabeled\b|\b(old|older|fresh|freshly|just) claim
         said:
           - file: src/engine/release-stale-work.ts:67
             problem: An issue this run just claimed can be released while its agent works
