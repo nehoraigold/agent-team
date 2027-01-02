@@ -22,3 +22,41 @@ tools: # added to every agent's tools; `npm run *` would be broader than needed
   - "Bash(npm run test:fast)"
   - "Bash(npm run golden)" # rewrites test/golden after an intended rule change
   - "Bash(node --test:*)" # one test file at a time
+
+# The rules agents work under, and the code that enforces them (CONTRACT.md §13 #21). Agents never change these:
+# the developer posts a Needs platform patch, and the owner applies it with /platform.
+protected-paths:
+  # The rules
+  - catalog/trust.yml
+  - catalog/tools.yml
+  - catalog/transitions.yml
+  - catalog/limits.yml
+  - catalog/roles.yml # models, turns and timeouts
+  - schema/
+  # Loading them
+  - src/catalog/load-catalog.ts
+  - src/catalog/actors.ts
+  - src/config/load-config.ts
+  - src/team/team.ts # holds .github/ and .claude/ as always protected
+  # Status changes
+  - bin/
+  - src/cli/set-status.ts
+  - src/cli/environment.ts # who is acting, from the environment
+  - src/commands/set-status.ts
+  - src/commands/move-conditions.ts
+  - src/status/transition-policy.ts
+  - src/status/status-pattern.ts
+  - src/status/transition-space.ts
+  # Gates, the owner's replies and who may file
+  - src/engine/gates.ts
+  - src/engine/gate-state.ts
+  - src/engine/reply.ts
+  - src/engine/resume.ts
+  - src/engine/intake.ts
+  # Protected paths, tools and the review check
+  - src/engine/paths.ts
+  - src/engine/protected-paths.ts
+  - src/engine/agent-settings.ts
+  - src/engine/reviews.ts
+  - src/cli/commands/pull-request.ts
+  - actions/
