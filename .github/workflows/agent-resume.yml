@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   resume:
-    uses: nehoraigold/agent-team/.github/workflows/resume.yml@03637b593d63258a75e6de19e289a41b4a9772b5f86ff72caa042161262f391f # main, before v1.0.0
+    uses: nehoraigold/agent-team/.github/workflows/resume.yml@15d1fe7ed23de689588c1513045eafa5a7485e91eda0db2dfc0fc474a0d485b3 # main, before v1.0.0
