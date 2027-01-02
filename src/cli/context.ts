@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Actor } from "../catalog/catalog.ts";
+import type { Actor } from "../catalog/actors.ts";
 import { MoveConditions } from "../commands/move-conditions.ts";
 import { SetStatus } from "../commands/set-status.ts";
 import type { EngineContext } from "../engine/context.ts";

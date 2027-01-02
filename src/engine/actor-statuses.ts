@@ -1,4 +1,4 @@
-import type { Actor } from "../catalog/catalog.ts";
+import type { Actor } from "../catalog/actors.ts";
 import type { SetStatus } from "../commands/set-status.ts";
 import type { StatusWriter } from "./context.ts";
 

@@ -1,13 +1,11 @@
 import { join } from "node:path";
-import type { Actor } from "../catalog/catalog.ts";
+import { ACTORS, type Actor } from "../catalog/actors.ts";
 import { loadCatalog } from "../catalog/load-catalog.ts";
 import { DefaultBranchConfigSource, FileConfigSource } from "../config/config-sources.ts";
 import { loadConfig } from "../config/load-config.ts";
 import { ROOT } from "../root.ts";
 import { Team } from "../team/team.ts";
 import { defaultBranch } from "./io.ts";
-
-const ACTORS: readonly Actor[] = ["engine", "agent", "resume", "owner", "platform"];
 
 export class UsageError extends Error {}
 

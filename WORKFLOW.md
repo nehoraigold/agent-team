@@ -18,7 +18,7 @@ Every open issue has **exactly one** status label. It names the role that holds 
 
 The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos with a UI), `architect` (tech plan), `qa` (test plan), `developer` (build), and `platform` (the platform engineer, run by the owner on their own machine).
 
-**Change a status only with `.agent-team/bin/set-status <issue> "<status>"`.** It swaps the old status for the new one in one request, and refuses a move the rules don't allow, such as skipping a stage. Never add or remove a status label any other way.
+**Change a status only with `.agent-team/bin/set-status <issue> "<status>"`.** It swaps the old status for the new one in one request, and refuses a move the rules don't allow, such as skipping a stage. Your `team.yml` lists every move you may make in this repo, and what `set-status` needs for each (gates still apply): take it from there, never from memory. The platform engineer, which runs locally without a `team.yml`, takes its moves from `catalog/transitions.yml`. Never add or remove a status label any other way.
 
 What an issue *is* lives in other labels: `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs` or `type: idea`; a priority, `P0` (broken or unsafe) to `P3` (nice to have); and `area: platform` when the whole change is under `.github/` or `.claude/`.
 

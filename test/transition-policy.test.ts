@@ -5,7 +5,8 @@ import { TransitionPolicy } from "../src/status/transition-policy.ts";
 import { parseStatus, type Status } from "../src/status/status.ts";
 import { assertGolden } from "./support/golden.ts";
 import { CONFIGS, teamFor } from "./support/team.ts";
-import { describeAllowed, transitionSpace, type Move } from "./support/transition-space.ts";
+import { transitionSpace, type Move } from "../src/status/transition-space.ts";
+import { describeAllowed } from "./support/transition-space.ts";
 
 const status = (label: string): Status => parseStatus(label)!;
 const role = (label: string) => (label.includes(": ") ? label.split(": ")[0] : undefined);
