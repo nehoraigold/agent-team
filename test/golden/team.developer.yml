@@ -18,25 +18,28 @@ comments:
 stage:
   id: develop
   queue: "developer: to do"
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
 moves:
-  - "none → pm: backlog"
-  - "none → pm: to do"
-  - "none → designer: backlog"
-  - "none → designer: to do"
-  - "none → architect: backlog"
-  - "none → architect: to do"
-  - "none → qa: backlog"
-  - "none → qa: to do"
-  - "none → developer: backlog"
-  - "none → developer: to do"
-  - "none → platform: backlog"
-  - "none → platform: to do"
-  - "developer: backlog → developer: blocked"
-  - "developer: to do → developer: blocked"
-  - 'developer: working → developer: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
-  - "developer: working → developer: asking owner"
-  - "developer: working → developer: blocked"
-  - "developer: working → platform: to do"
-  - 'developer: working → on hold  (needs --reason "<why>")'
-  - "developer: working → in review"
-  - "developer: asking owner → developer: blocked"
+  - { from: none, to: "pm: backlog" }
+  - { from: none, to: "pm: to do" }
+  - { from: none, to: "designer: backlog" }
+  - { from: none, to: "designer: to do" }
+  - { from: none, to: "architect: backlog" }
+  - { from: none, to: "architect: to do" }
+  - { from: none, to: "qa: backlog" }
+  - { from: none, to: "qa: to do" }
+  - { from: none, to: "developer: backlog" }
+  - { from: none, to: "developer: to do" }
+  - { from: none, to: "platform: backlog" }
+  - { from: none, to: "platform: to do" }
+  - { from: "developer: backlog", to: "developer: blocked" }
+  - { from: "developer: to do", to: "developer: blocked" }
+  - { from: "developer: working", to: "developer: to do", needs: [ reason, open dependency ] }
+  - { from: "developer: working", to: "developer: asking owner" }
+  - { from: "developer: working", to: "developer: blocked" }
+  - { from: "developer: working", to: "platform: to do" }
+  - { from: "developer: working", to: on hold, needs: [ reason ] }
+  - { from: "developer: working", to: in review }
+  - { from: "developer: asking owner", to: "developer: blocked" }

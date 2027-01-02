@@ -18,24 +18,27 @@ comments:
 stage:
   id: test-plan
   queue: "qa: to do"
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
 moves:
-  - "none → pm: backlog"
-  - "none → pm: to do"
-  - "none → designer: backlog"
-  - "none → designer: to do"
-  - "none → architect: backlog"
-  - "none → architect: to do"
-  - "none → qa: backlog"
-  - "none → qa: to do"
-  - "none → developer: backlog"
-  - "none → developer: to do"
-  - "none → platform: backlog"
-  - "none → platform: to do"
-  - "qa: backlog → qa: blocked"
-  - "qa: to do → qa: blocked"
-  - 'qa: working → qa: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
-  - "qa: working → qa: asking owner"
-  - "qa: working → qa: blocked"
-  - "qa: working → developer: to do"
-  - 'qa: working → on hold  (needs --reason "<why>")'
-  - "qa: asking owner → qa: blocked"
+  - { from: none, to: "pm: backlog" }
+  - { from: none, to: "pm: to do" }
+  - { from: none, to: "designer: backlog" }
+  - { from: none, to: "designer: to do" }
+  - { from: none, to: "architect: backlog" }
+  - { from: none, to: "architect: to do" }
+  - { from: none, to: "qa: backlog" }
+  - { from: none, to: "qa: to do" }
+  - { from: none, to: "developer: backlog" }
+  - { from: none, to: "developer: to do" }
+  - { from: none, to: "platform: backlog" }
+  - { from: none, to: "platform: to do" }
+  - { from: "qa: backlog", to: "qa: blocked" }
+  - { from: "qa: to do", to: "qa: blocked" }
+  - { from: "qa: working", to: "qa: to do", needs: [ reason, open dependency ] }
+  - { from: "qa: working", to: "qa: asking owner" }
+  - { from: "qa: working", to: "qa: blocked" }
+  - { from: "qa: working", to: "developer: to do" }
+  - { from: "qa: working", to: on hold, needs: [ reason ] }
+  - { from: "qa: asking owner", to: "qa: blocked" }

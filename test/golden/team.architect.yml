@@ -18,24 +18,27 @@ comments:
 stage:
   id: tech-plan
   queue: "architect: to do"
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
 moves:
-  - "none → pm: backlog"
-  - "none → pm: to do"
-  - "none → designer: backlog"
-  - "none → designer: to do"
-  - "none → architect: backlog"
-  - "none → architect: to do"
-  - "none → qa: backlog"
-  - "none → qa: to do"
-  - "none → developer: backlog"
-  - "none → developer: to do"
-  - "none → platform: backlog"
-  - "none → platform: to do"
-  - "architect: backlog → architect: blocked"
-  - "architect: to do → architect: blocked"
-  - 'architect: working → architect: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
-  - "architect: working → architect: asking owner"
-  - "architect: working → architect: blocked"
-  - "architect: working → qa: to do"
-  - 'architect: working → on hold  (needs --reason "<why>")'
-  - "architect: asking owner → architect: blocked"
+  - { from: none, to: "pm: backlog" }
+  - { from: none, to: "pm: to do" }
+  - { from: none, to: "designer: backlog" }
+  - { from: none, to: "designer: to do" }
+  - { from: none, to: "architect: backlog" }
+  - { from: none, to: "architect: to do" }
+  - { from: none, to: "qa: backlog" }
+  - { from: none, to: "qa: to do" }
+  - { from: none, to: "developer: backlog" }
+  - { from: none, to: "developer: to do" }
+  - { from: none, to: "platform: backlog" }
+  - { from: none, to: "platform: to do" }
+  - { from: "architect: backlog", to: "architect: blocked" }
+  - { from: "architect: to do", to: "architect: blocked" }
+  - { from: "architect: working", to: "architect: to do", needs: [ reason, open dependency ] }
+  - { from: "architect: working", to: "architect: asking owner" }
+  - { from: "architect: working", to: "architect: blocked" }
+  - { from: "architect: working", to: "qa: to do" }
+  - { from: "architect: working", to: on hold, needs: [ reason ] }
+  - { from: "architect: asking owner", to: "architect: blocked" }

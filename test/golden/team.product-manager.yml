@@ -16,29 +16,32 @@ comments:
 stage:
   id: triage
   queue: "pm: to do"
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
 moves:
-  - "none → pm: backlog"
-  - "none → pm: to do"
-  - "none → designer: backlog"
-  - "none → designer: to do"
-  - "none → architect: backlog"
-  - "none → architect: to do"
-  - "none → qa: backlog"
-  - "none → qa: to do"
-  - "none → developer: backlog"
-  - "none → developer: to do"
-  - "none → platform: backlog"
-  - "none → platform: to do"
-  - "pm: backlog → pm: blocked"
-  - "pm: to do → pm: blocked"
-  - 'pm: working → pm: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
-  - "pm: working → pm: asking owner"
-  - "pm: working → pm: blocked"
-  - "pm: working → designer: backlog"
-  - "pm: working → designer: to do"
-  - "pm: working → architect: backlog"
-  - "pm: working → architect: to do"
-  - "pm: working → developer: backlog"
-  - "pm: working → developer: to do"
-  - 'pm: working → on hold  (needs --reason "<why>")'
-  - "pm: asking owner → pm: blocked"
+  - { from: none, to: "pm: backlog" }
+  - { from: none, to: "pm: to do" }
+  - { from: none, to: "designer: backlog" }
+  - { from: none, to: "designer: to do" }
+  - { from: none, to: "architect: backlog" }
+  - { from: none, to: "architect: to do" }
+  - { from: none, to: "qa: backlog" }
+  - { from: none, to: "qa: to do" }
+  - { from: none, to: "developer: backlog" }
+  - { from: none, to: "developer: to do" }
+  - { from: none, to: "platform: backlog" }
+  - { from: none, to: "platform: to do" }
+  - { from: "pm: backlog", to: "pm: blocked" }
+  - { from: "pm: to do", to: "pm: blocked" }
+  - { from: "pm: working", to: "pm: to do", needs: [ reason, open dependency ] }
+  - { from: "pm: working", to: "pm: asking owner" }
+  - { from: "pm: working", to: "pm: blocked" }
+  - { from: "pm: working", to: "designer: backlog" }
+  - { from: "pm: working", to: "designer: to do" }
+  - { from: "pm: working", to: "architect: backlog" }
+  - { from: "pm: working", to: "architect: to do" }
+  - { from: "pm: working", to: "developer: backlog" }
+  - { from: "pm: working", to: "developer: to do" }
+  - { from: "pm: working", to: on hold, needs: [ reason ] }
+  - { from: "pm: asking owner", to: "pm: blocked" }

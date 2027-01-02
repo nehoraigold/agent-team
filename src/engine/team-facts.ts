@@ -1,13 +1,21 @@
-import { stringify } from "yaml";
+import { Document, YAMLMap, YAMLSeq } from "yaml";
 import type { Requirement, Role } from "../catalog/catalog.ts";
 import { transitionSpace } from "../status/transition-space.ts";
 import type { Team } from "../team/team.ts";
 
-/** What set-status checks first, in the agent's words. */
+/** What each requirement in catalog/transitions.yml means to the agent: the legend for a move's needs. */
 const NEEDS: Readonly<Record<Requirement, string>> = {
-  reason: '--reason "<why>"',
-  "open dependency": "an open issue or PR in Depends on:",
+  reason: 'set-status requires --reason "<why>", which it posts on the issue',
+  "open dependency": "set-status requires an open issue or PR in the Depends on: line",
 };
+
+/** A status change the agent may make with set-status. "none" is an issue it files. */
+export interface AgentMove {
+  readonly from: string;
+  readonly to: string;
+  /** Names from the needs legend. */
+  readonly needs?: readonly Requirement[];
+}
 
 /** What an agent needs to know about the team, generated for its run from the catalog and the repo's config. */
 export interface TeamFacts {
@@ -18,8 +26,10 @@ export interface TeamFacts {
   readonly comments: readonly { readonly kind: string; readonly when: string }[];
   /** The stage the role works in this repo, if it has one. */
   readonly stage?: { readonly id: string; readonly queue: string };
-  /** Every status change the agent may make, as "from → to": from its own statuses, or "none" for an issue it files. */
-  readonly moves: readonly string[];
+  /** What each name in a move's needs means. */
+  readonly needs: Readonly<Record<Requirement, string>>;
+  /** Every status change the agent may make: from its own statuses, or from "none" for an issue it files. */
+  readonly moves: readonly AgentMove[];
 }
 
 export function teamFacts(team: Team, role: Role): TeamFacts {
@@ -30,25 +40,25 @@ export function teamFacts(team: Team, role: Role): TeamFacts {
     header: role.header,
     comments: mine.map(({ kind, when }) => ({ kind, when })),
     ...(stage && { stage: { id: stage.id, queue: `${role.handle}: to do` } }),
+    needs: NEEDS,
     moves: agentMoves(team, role),
   };
 }
 
-function agentMoves(team: Team, role: Role): string[] {
+function agentMoves(team: Team, role: Role): AgentMove[] {
   const own = (from: string) => from === "none" || from.startsWith(`${role.handle}: `);
   return transitionSpace(team)
     .filter((move) => move.actor === "agent" && move.allowed && move.from !== move.to && own(move.from))
-    .map(({ from, to, requires }) => {
-      const needs = requires.map((requirement) => NEEDS[requirement]).join(" and ");
-      return `${from} → ${to}${needs ? `  (needs ${needs})` : ""}`;
-    });
+    .map(({ from, to, requires }) => (requires.length ? { from, to, needs: requires } : { from, to }));
 }
 
 const HEADER =
   "# Generated for this run by agent-team at its pinned commit, from its catalog and this repo's config.\n" +
   "# The facts WORKFLOW.md points to. They win over any other copy.\n";
 
-/** team.yml, as the agent reads it. */
+/** team.yml, as the agent reads it. Each move sits on one line, as { from, to, needs }. */
 export function teamYaml(team: Team, role: Role): string {
-  return HEADER + stringify(teamFacts(team, role), { lineWidth: 0 });
+  const document = new Document(teamFacts(team, role));
+  for (const move of (document.get("moves") as YAMLSeq<YAMLMap>).items) move.flow = true;
+  return HEADER + document.toString({ lineWidth: 0 });
 }

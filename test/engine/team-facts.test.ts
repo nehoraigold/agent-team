@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { parse } from "yaml";
 import type { Actor } from "../../src/catalog/actors.ts";
-import { teamYaml } from "../../src/engine/team-facts.ts";
+import { teamFacts, teamYaml } from "../../src/engine/team-facts.ts";
 import { transitionSpace } from "../../src/status/transition-space.ts";
 import { assertGolden } from "../support/golden.ts";
 import { ROOT, teamFor } from "../support/team.ts";
@@ -15,6 +16,11 @@ describe("teamFacts", async () => {
   for (const role of app.ciRoles)
     it(`matches the reviewed team.yml facts for the ${role.id}`, () =>
       assertGolden(`team.${role.id}.yml`, teamYaml(app, role)));
+
+  it("writes team.yml that reads back as exactly its facts", () => {
+    for (const role of app.ciRoles)
+      assert.deepEqual(parse(teamYaml(app, role)), JSON.parse(JSON.stringify(teamFacts(app, role))), role.id);
+  });
 });
 
 // A role file that tells an agent to run a move the rules refuse leaves the agent stuck mid-stage (review item

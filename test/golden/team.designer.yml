@@ -18,24 +18,27 @@ comments:
 stage:
   id: design
   queue: "designer: to do"
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
 moves:
-  - "none → pm: backlog"
-  - "none → pm: to do"
-  - "none → designer: backlog"
-  - "none → designer: to do"
-  - "none → architect: backlog"
-  - "none → architect: to do"
-  - "none → qa: backlog"
-  - "none → qa: to do"
-  - "none → developer: backlog"
-  - "none → developer: to do"
-  - "none → platform: backlog"
-  - "none → platform: to do"
-  - "designer: backlog → designer: blocked"
-  - "designer: to do → designer: blocked"
-  - 'designer: working → designer: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
-  - "designer: working → designer: asking owner"
-  - "designer: working → designer: blocked"
-  - "designer: working → architect: to do"
-  - 'designer: working → on hold  (needs --reason "<why>")'
-  - "designer: asking owner → designer: blocked"
+  - { from: none, to: "pm: backlog" }
+  - { from: none, to: "pm: to do" }
+  - { from: none, to: "designer: backlog" }
+  - { from: none, to: "designer: to do" }
+  - { from: none, to: "architect: backlog" }
+  - { from: none, to: "architect: to do" }
+  - { from: none, to: "qa: backlog" }
+  - { from: none, to: "qa: to do" }
+  - { from: none, to: "developer: backlog" }
+  - { from: none, to: "developer: to do" }
+  - { from: none, to: "platform: backlog" }
+  - { from: none, to: "platform: to do" }
+  - { from: "designer: backlog", to: "designer: blocked" }
+  - { from: "designer: to do", to: "designer: blocked" }
+  - { from: "designer: working", to: "designer: to do", needs: [ reason, open dependency ] }
+  - { from: "designer: working", to: "designer: asking owner" }
+  - { from: "designer: working", to: "designer: blocked" }
+  - { from: "designer: working", to: "architect: to do" }
+  - { from: "designer: working", to: on hold, needs: [ reason ] }
+  - { from: "designer: asking owner", to: "designer: blocked" }
