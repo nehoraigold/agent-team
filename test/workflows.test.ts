@@ -83,7 +83,7 @@ describe("agent-team's engine workflows", () => {
     const workflow = await readFile(join(ROOT, "WORKFLOW.md"), "utf8");
     assert.match(
       workflow.split("\n## ")[0]!,
-      /the first of these wins: your `team\.yml` .*, this file, your base role/,
+      /the first of these wins: your `team\.yml` \([^)]*\), this file, your base role, your repo's add-on, then the repo's `CLAUDE\.md`\./,
     );
     const prompt = workflows.find(({ file }) => file === "_agent.yml")!.text.replace(/\s+/g, " ");
     assert.match(prompt, /Where they disagree, the start of WORKFLOW\.md says which one wins\./);
