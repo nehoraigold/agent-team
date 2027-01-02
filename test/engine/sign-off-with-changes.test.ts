@@ -25,7 +25,7 @@ const gated = (name: string, team: Team, role: string, next: string, stage: stri
   withChanges: `gate: ${stage} signed off with changes`,
 });
 
-const STOPPED: RunOutcome = { step: "failure" };
+const STOPPED: RunOutcome = { step: "failure", started: true };
 const APPROVED_WITH_CHANGES = "Approved\nMake it smaller.";
 
 describe("A sign-off with changes, through the run that applies it (#25)", async () => {
@@ -80,9 +80,9 @@ describe("A sign-off with changes, through the run that applies it (#25)", async
 
     const endings: [string, RunOutcome[]][] = [
       ["two counted runs in a row", [STOPPED, STOPPED]],
-      ["a cancelled run", [{ step: "cancelled" }]],
+      ["a cancelled run", [{ step: "cancelled", started: true }]],
       ["a lost run", [LOST]],
-      ["the turn limit", [{ step: "failure", result: { subtype: "error_max_turns", isError: true } }]],
+      ["the turn limit", [{ step: "failure", started: true, result: { subtype: "error_max_turns", isError: true } }]],
     ];
     for (const [ending, outcomes] of endings)
       inEach(always, `AC-4: the sign-off survives ${ending}`, async (gate) => {

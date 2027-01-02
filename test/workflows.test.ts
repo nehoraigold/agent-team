@@ -128,6 +128,22 @@ describe("agent-team's engine workflows", () => {
     assert.equal(after[0]!.with?.path, ".agent-team");
     assert.ok(after.slice(2).every((step) => step.run?.includes(".agent-team/bin/engine")));
   });
+
+  // Without AGENT_CONCLUSION, every timeout would read as an agent that never started.
+  it("AC-5.1: always run the Finish step, and pass it everything the agent step says about how it ended", () => {
+    const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
+    const finish = agent.find((step) => step.name === "Finish")!;
+    assert.match(finish.if!, /always\(\)/);
+    const { AGENT_OUTCOME, AGENT_CONCLUSION, EXECUTION_FILE } = finish.env!;
+    assert.deepEqual(
+      { AGENT_OUTCOME, AGENT_CONCLUSION, EXECUTION_FILE },
+      {
+        AGENT_OUTCOME: "${{ steps.agent.outcome }}",
+        AGENT_CONCLUSION: "${{ steps.agent.outputs.conclusion }}",
+        EXECUTION_FILE: "${{ steps.agent.outputs.execution_file }}",
+      },
+    );
+  });
 });
 
 it("the engine's composite action parses and installs only runtime dependencies", () => {

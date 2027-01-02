@@ -306,7 +306,7 @@ Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same
 1. **`_team.yml`** reads `job_workflow_ref` and `job_workflow_sha` from the job's OIDC token, checks out agent-team at that commit, and runs `engine plan`, which reads the event, the catalog and the repo's config and decides what to run.
 2. **`_agent.yml` / prepare** computes the role's settings (`engine agent-settings`), then either claims an issue (`engine claim <stage>`: the event's issue or the queue's next, checking the intake, dependencies, the PR limit and earlier gates) or clears the reviewer's earlier approval (`engine start-review`).
 3. **`_agent.yml` / run** requires the token, stops a role that may not touch the PR's paths (`engine check-paths`), gathers the trusted instructions (`engine instructions`), runs the Setup action, then the agent.
-4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer's job unless its verdict is `approved`.
+4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer's job unless its verdict is `approved`. A run whose agent never started isn't counted or retried at once.
 
 **The review check.** Every agent can add any label, so the required check ignores labels. It trusts each reviewer job's result, which only that reviewer's own structured output (`claude --json-schema`) decides:
 

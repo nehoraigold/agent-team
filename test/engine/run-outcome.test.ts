@@ -3,53 +3,74 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { LOST, readRunResult, stepOutcome, unfinishedReason } from "../../src/engine/run-outcome.ts";
+import { LOST, readRunOutcome, stepOutcome, unfinishedReason, type RunOutcome } from "../../src/engine/run-outcome.ts";
+
+const folder = await mkdtemp(join(tmpdir(), "run-"));
+const file = async (name: string, text: string) => {
+  await writeFile(join(folder, name), text);
+  return join(folder, name);
+};
 
 describe("unfinishedReason", () => {
   it("counts a lost run, which the sweep finishes for", () =>
-    assert.deepEqual(unfinishedReason(LOST), { counts: true, reason: "its run ended without sending the issue back" }));
+    assert.deepEqual(unfinishedReason(LOST), {
+      kind: "stopped",
+      reason: "its run ended without sending the issue back",
+    }));
 
-  const cases: [Parameters<typeof unfinishedReason>[0], boolean, RegExp][] = [
-    [{ step: "cancelled" }, false, /cancelled/],
-    [{ step: "skipped" }, false, /cancelled/],
-    [{ step: "failure", result: { subtype: "error_max_turns", isError: true } }, true, /turn limit/],
-    [{ step: "success", result: { subtype: "error_max_turns", isError: true } }, true, /turn limit/],
-    [{ step: "success" }, true, /without a handoff/],
-    [{ step: "success", result: { subtype: "success", isError: false } }, true, /without a handoff/],
-    [{ step: "failure" }, true, /time limit/],
+  const maxTurns = { subtype: "error_max_turns", isError: true };
+  const cases: [RunOutcome, "failed" | "stopped", RegExp][] = [
+    [{ step: "cancelled", started: true }, "failed", /^the run was cancelled$/],
+    [{ step: "cancelled", started: false }, "failed", /^the run was cancelled$/],
+    [{ step: "failure", started: true, result: maxTurns }, "stopped", /turn limit/],
+    [{ step: "success", started: true, result: maxTurns }, "stopped", /turn limit/],
+    [{ step: "success", started: true }, "stopped", /without a handoff/],
+    [{ step: "success", started: false }, "stopped", /without a handoff/],
     [
-      { step: "failure", result: { subtype: "error_during_execution", isError: true } },
-      false,
+      { step: "success", started: true, result: { subtype: "success", isError: false } },
+      "stopped",
+      /without a handoff/,
+    ],
+    [{ step: "failure", started: true }, "stopped", /time limit/],
+    [
+      { step: "failure", started: true, result: { subtype: "error_during_execution", isError: true } },
+      "failed",
       /failed \(error_during_execution\)/,
     ],
   ];
-  for (const [outcome, counts, reason] of cases) {
-    it(`${JSON.stringify(outcome)} ${counts ? "counts" : "doesn't count"}`, () => {
-      const result = unfinishedReason(outcome);
-      assert.equal(result.counts, counts);
-      assert.match(result.reason, reason);
+  for (const [outcome, kind, reason] of cases) {
+    it(`AC-3.5: ${JSON.stringify(outcome)} ${kind === "stopped" ? "counts" : "doesn't count"}`, () => {
+      const unfinished = unfinishedReason(outcome);
+      assert.ok(unfinished.kind === kind, `it's "${unfinished.kind}"`);
+      assert.match(unfinished.reason, reason);
     });
   }
 
-  it("says Claude reported an error when the step failed on an error result with subtype success", () => {
-    const result = unfinishedReason({ step: "failure", result: { subtype: "success", isError: true } });
-    assert.equal(result.counts, false);
-    assert.match(result.reason, /^Claude reported an error/);
-    assert.match(result.reason, /run log/);
-    assert.match(result.reason, /check .*CLAUDE_CODE_OAUTH_TOKEN/);
-    assert.doesNotMatch(result.reason, /failed \(success\)/);
+  it("AC-3.5: says Claude reported an error when the step failed on an error result with subtype success", () => {
+    const unfinished = unfinishedReason({
+      step: "failure",
+      started: true,
+      result: { subtype: "success", isError: true },
+    });
+    assert.ok(unfinished.kind === "failed");
+    assert.match(unfinished.reason, /^Claude reported an error/);
+    assert.match(unfinished.reason, /run log/);
+    assert.match(unfinished.reason, /check .*CLAUDE_CODE_OAUTH_TOKEN/);
+    assert.doesNotMatch(unfinished.reason, /failed \(success\)/);
   });
+
+  it("AC-1.5: a skipped agent step never started", () => {
+    for (const started of [true, false])
+      assert.deepEqual(unfinishedReason({ step: "skipped", started }), { kind: "not started" });
+  });
+
+  it("AC-1.1: a failed agent step that didn't start Claude never started", () =>
+    assert.deepEqual(unfinishedReason({ step: "failure", started: false }), { kind: "not started" }));
 });
 
-describe("readRunResult", async () => {
-  const folder = await mkdtemp(join(tmpdir(), "run-"));
-  const file = async (name: string, text: string) => {
-    await writeFile(join(folder, name), text);
-    return join(folder, name);
-  };
-
+describe("readRunOutcome", () => {
   it("takes the last result message", async () => {
-    const path = await file(
+    const executionFile = await file(
       "two.json",
       JSON.stringify([
         { type: "result", subtype: "old" },
@@ -57,22 +78,64 @@ describe("readRunResult", async () => {
         { type: "result", subtype: "error_max_turns", is_error: true },
       ]),
     );
-    assert.deepEqual(await readRunResult(path), { subtype: "error_max_turns", isError: true });
+    assert.deepEqual(await readRunOutcome({ outcome: "failure", executionFile }), {
+      step: "failure",
+      started: true,
+      result: { subtype: "error_max_turns", isError: true },
+    });
   });
 
-  it("reads a result with no error flag as not an error", async () =>
-    assert.deepEqual(await readRunResult(await file("ok.json", '[{"type":"result","subtype":"success"}]')), {
-      subtype: "success",
-      isError: false,
-    }));
-
-  it("is undefined with no result message, no file, unreadable JSON or no path", async () => {
-    assert.equal(await readRunResult(await file("none.json", '[{"type":"assistant"}]')), undefined);
-    assert.equal(await readRunResult(join(folder, "missing.json")), undefined);
-    assert.equal(await readRunResult(await file("bad.json", "{")), undefined);
-    assert.equal(await readRunResult(undefined), undefined);
-    assert.equal(await readRunResult(""), undefined);
+  it("reads a result with no error flag as not an error", async () => {
+    const executionFile = await file("ok.json", '[{"type":"result","subtype":"success"}]');
+    const { result } = await readRunOutcome({ outcome: "success", conclusion: "success", executionFile });
+    assert.deepEqual(result, { subtype: "success", isError: false });
   });
+
+  it("AC-1.8: without a conclusion or any message, Claude never started", async () => {
+    const files = [
+      undefined,
+      "",
+      join(folder, "missing.json"),
+      await file("empty.json", "[]"),
+      await file("bad.json", "{"),
+      await file("object.json", "{}"),
+      await file("null.json", "null"),
+    ];
+    for (const conclusion of [undefined, ""]) {
+      for (const executionFile of files) {
+        const outcome = await readRunOutcome({ outcome: "failure", conclusion, executionFile });
+        assert.deepEqual(outcome, { step: "failure", started: false, result: undefined }, executionFile);
+      }
+    }
+  });
+
+  it("doesn't throw on a message that isn't an object", async () => {
+    const executionFile = await file("null-message.json", "[null]");
+    assert.equal((await readRunOutcome({ outcome: "failure", executionFile })).result, undefined);
+  });
+
+  it("AC-3.1: a timeout sets the conclusion but writes no file, and still counts", async () => {
+    const outcome = await readRunOutcome({ outcome: "failure", conclusion: "failure", executionFile: "" });
+    assert.equal(outcome.started, true);
+    assert.equal(unfinishedReason(outcome).kind, "stopped");
+  });
+
+  it("AC-3.3: a timeout that left a truncated execution file still counts", async () => {
+    const executionFile = await file("truncated.json", '[{"type":"system","subtype":"init"},{"type":"assi');
+    const outcome = await readRunOutcome({ outcome: "failure", conclusion: "failure", executionFile });
+    assert.equal(unfinishedReason(outcome).kind, "stopped");
+  });
+
+  it("AC-3.4: a failure with messages but no result or conclusion counts", async () => {
+    const executionFile = await file("init.json", '[{"type":"system","subtype":"init"}]');
+    assert.deepEqual(unfinishedReason(await readRunOutcome({ outcome: "failure", executionFile })), {
+      kind: "stopped",
+      reason: "it stopped before it finished, usually at the time limit",
+    });
+  });
+
+  it("AC-1.5: an empty outcome reads as skipped, so the agent never started", async () =>
+    assert.deepEqual(unfinishedReason(await readRunOutcome({ outcome: "" })), { kind: "not started" }));
 });
 
 describe("stepOutcome", () => {
