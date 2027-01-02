@@ -32,6 +32,8 @@ export interface Stage {
   readonly optional: boolean;
   readonly gate?: "always" | "config";
   readonly wip?: WipGroup;
+  /** What the pipeline diagram says on the arrow to a next stage, by that stage's id. */
+  readonly arrows: Readonly<Record<string, string>>;
   /** Takes an issue even while its dependencies are open, so its role has no backlog. */
   readonly ignoresDependencies: boolean;
 }
@@ -44,6 +46,11 @@ export interface TransitionRule {
   readonly to: string;
   readonly by: readonly (Actor | "any")[];
   readonly requires?: readonly Requirement[];
+  /** The diagrams in WORKFLOW.md that show the move, and what its arrow says there. */
+  readonly draw?: readonly ("stage" | "asking" | "recovery")[];
+  readonly text?: string;
+  /** Why a move is in no diagram. */
+  readonly not_drawn?: string;
 }
 
 export interface LabelStyle {

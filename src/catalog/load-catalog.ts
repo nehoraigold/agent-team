@@ -59,6 +59,7 @@ function toStage(raw: Raw): Stage {
     optional: raw.optional === true,
     gate: raw.gate,
     wip: raw.wip,
+    arrows: raw.arrows ?? {},
     ignoresDependencies: raw.ignores_dependencies === true,
   };
 }

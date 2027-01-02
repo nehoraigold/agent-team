@@ -1,78 +1,58 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { it } from "node:test";
+import { describe, it } from "node:test";
+import { DIAGRAMS, drawnIn, redrawn } from "./support/diagrams.ts";
 import { ROOT, realCatalog } from "./support/team.ts";
 
-// WORKFLOW.md draws the pipeline, the status moves and a PR's review for its readers. catalog/ stays the source,
-// so a stage or a move that is added, removed or renamed there must show up in the drawings.
+// WORKFLOW.md draws the pipeline, the status moves and a PR's review for its readers. What the catalog decides is
+// generated from it. A PR's review is decided in code, so its two diagrams are drawn by hand.
+const WORKFLOW = join(ROOT, "WORKFLOW.md");
 const catalog = await realCatalog();
-const diagrams = [...(await readFile(join(ROOT, "WORKFLOW.md"), "utf8")).matchAll(/```mermaid\n(.*?)```/gs)].map(
-  (match) => match[1]!,
-);
-const states = diagrams.filter((diagram) => diagram.startsWith("stateDiagram-v2"));
-const isPr = (diagram: string): boolean => diagram.includes('"reviewers running"');
+const text = await readFile(WORKFLOW, "utf8");
 
-/** What each box says, by the name its arrows use. A box with no text of its own shows its name. */
-const boxes = (diagram: string): Map<string, string> =>
-  new Map([...diagram.matchAll(/state "([^"]+)" as (\w+)/g)].map(([, text, name]) => [name!, text!]));
-
-/** The two ends of every arrow. One this can't read fails, so no arrow escapes the comparison. */
-function arrows(diagram: string): [from: string, to: string][] {
-  return diagram
-    .split("\n")
-    .filter((line) => line.includes("--"))
-    .map((line) => {
-      const ends = /^\s*(\[\*\]|\w+)\S* (?:-- "[^"]*" )?--> (\[\*\]|\w+)(?:\(\[[^\]]*\]\))?(?: : .*)?$/.exec(line);
-      assert.ok(ends, `unreadable arrow: ${line}`);
-      return [ends[1]!, ends[2]!];
-    });
-}
-
-/** Each status move as "from > to". The end of an issue's life isn't one, so arrows to it are left out. */
-function moves(diagram: string): string[] {
-  const text = boxes(diagram).set("[*]", "none");
-  const said = (name: string): string => text.get(name) ?? name;
-  return arrows(diagram)
-    .filter(([, to]) => to !== "[*]")
-    .map(([from, to]) => `${said(from)} > ${said(to)}`);
-}
-
-/** A pattern from transitions.yml as the drawings say it: without its role, unless that's the next one. */
-const drawn = (pattern: string): string =>
-  pattern === "*" ? "any status" : pattern.replace("‹next›", "next role").replace(/^(?!next role)[^:]+: /, "");
-
-it("WORKFLOW.md's status diagrams have exactly the moves in catalog/transitions.yml", () => {
-  // A move back to an earlier role's gate is drawn from that role's side, so it starts at the next role.
-  const start = (from: string, to: string): string => (to.startsWith("‹gate›") ? from.replace("‹r›", "‹next›") : from);
-  const rules = new Set(catalog.transitions.map(({ from, to }) => `${drawn(start(from, to))} > ${drawn(to)}`));
-  // An "any status" arrow already covers the same move from one status.
-  const needed = [...rules].filter((rule) => {
-    const fromAny = rule.replace(/^.* > /, "any status > ");
-    return rule === fromAny || !rules.has(fromAny);
+describe("WORKFLOW.md's generated diagrams", () => {
+  it("are what npm run golden draws from the catalog", async () => {
+    const expected = redrawn(text, catalog);
+    if (process.env.UPDATE_GOLDEN === "1") await writeFile(WORKFLOW, expected);
+    else
+      assert.equal(text, expected, "A diagram differs from the catalog. Run npm run golden; never edit one by hand.");
   });
-  const shown = new Set(states.filter((diagram) => !isPr(diagram)).flatMap(moves));
-  assert.deepEqual([...shown].sort(), needed.sort());
+
+  it("are all there, once each", () => assert.deepEqual(drawnIn(text).sort(), Object.keys(DIAGRAMS).sort()));
+
+  it("follow a change to a rule, or to a stage's next", () => {
+    const [first, ...rest] = catalog.transitions;
+    const changed = { ...catalog, transitions: [{ ...first!, text: "a new text" }, ...rest] };
+    assert.match(redrawn(text, changed), /\[\*\] --> to_do : a new text/);
+    const stages = catalog.stages.map((stage) => (stage.id === "design" ? { ...stage, next: ["develop"] } : stage));
+    assert.match(redrawn(text, { ...catalog, stages }), /designer --> developer/);
+  });
+
+  it("refuse a name nothing draws", () =>
+    assert.throws(() => redrawn(text.replace("diagram asking:", "diagram askign:"), catalog), /No diagram is called/));
 });
 
-it("WORKFLOW.md's pipeline diagram has exactly the handoffs in catalog/stages.yml", () => {
-  const handle = (roleId: string): string => catalog.roles.find((role) => role.id === roleId)!.handle;
-  const roleOf = new Map(catalog.stages.map((stage) => [stage.id, handle(stage.roleId)]));
-  const handoffs = catalog.stages.flatMap((stage) =>
-    stage.next.map((next) => `${roleOf.get(stage.id)} > ${roleOf.get(next)}`),
-  );
-  const pipeline = diagrams.find((diagram) => diagram.startsWith("flowchart"))!;
-  const handles = new Set(roleOf.values());
-  const shown = arrows(pipeline)
-    .filter(([from, to]) => handles.has(from) && handles.has(to))
-    .map(([from, to]) => `${from} > ${to}`);
-  assert.deepEqual(shown.sort(), handoffs.sort());
+describe("catalog/transitions.yml", () => {
+  it("says for every move where it's drawn and what its arrow says, or why it isn't drawn", () => {
+    for (const { from, to, draw, text: arrow, not_drawn: reason } of catalog.transitions) {
+      const drawn = draw !== undefined && draw.length > 0 && Boolean(arrow) && reason === undefined;
+      const left = draw === undefined && arrow === undefined && Boolean(reason);
+      assert.ok(drawn || left, `${from} → ${to}`);
+    }
+  });
+
+  it("draws in stages.yml only arrows to a stage's own next", () => {
+    for (const { id, next, arrows } of catalog.stages)
+      for (const to of Object.keys(arrows)) assert.ok(next.includes(to), `${id} → ${to}`);
+  });
 });
 
 it("WORKFLOW.md's PR diagrams name only review labels that exist", () => {
-  const named = states.filter(isPr).flatMap((diagram) => [...boxes(diagram).values()]);
+  const byHand = [...text.matchAll(/```mermaid\n(.*?)```/gs)].map((match) => match[1]!);
+  const pr = byHand.filter((diagram) => diagram.includes('"reviewers running"'));
+  const shown = pr.flatMap((diagram) => [...diagram.matchAll(/state "(review: [^"]+)"/g)].map((match) => match[1]!));
   const labels = Object.keys(catalog.labels.reviews.values).map((value) => `review: ${value}`);
-  const shown = named.filter((text) => text.startsWith("review: "));
   assert.ok(shown.length > 0);
   for (const label of shown) assert.ok(labels.includes(label), label);
 });

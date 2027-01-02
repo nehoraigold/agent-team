@@ -4,6 +4,7 @@
 # next: the stages a handoff may go to. A switched-off stage is dropped from every next.
 # gate: always (the owner signs off every issue) or config (the calling repo's gates.<id> decides).
 # wip: which limit in limits.yml the stage's issues count toward: planning or developer. Absent: none.
+# arrows: what WORKFLOW.md's pipeline diagram says on the arrow to a next stage, where that needs saying.
 # ignores_dependencies: the stage takes an issue even while its "Depends on:" issues are open, so its role has no
 #   backlog.
 # task: what the engine tells the role's agent to do when it claims an issue from this stage.
@@ -13,6 +14,7 @@
   ignores_dependencies: true
   doing: triaging it
   next: [design, tech-plan, develop]
+  arrows: { design: "has UI, design is on", develop: small bug }
   task: Triage the issue above, then hand off.
 
 - id: design
@@ -44,6 +46,7 @@
   wip: developer
   doing: building it
   next: [platform]
+  arrows: { platform: platform part }
   task: Implement the issue above and open a pull request.
 
 - id: platform
