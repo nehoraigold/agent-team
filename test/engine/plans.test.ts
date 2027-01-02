@@ -148,7 +148,7 @@ describe("agentSettings", async () => {
     assert.deepEqual([settings.max_turns, settings.timeout, settings.setup], [80, 30, true]);
     assert.match(
       settings.allowed_tools,
-      /^Read,Edit,.*,Bash\(\.agent-team\/bin\/set-status:\*\),Bash\(npm ci\),Bash\(npm run check\)$/,
+      /^Read,Edit,.*,Bash\(\.agent-team\/bin\/set-status:\*\),Bash\(\.agent-team\/bin\/enable-auto-merge:\*\),Bash\(npm ci\),Bash\(npm run check\)$/,
     );
     assert.match(settings.task, /^Write the tech plan/);
     assert.equal(settings.extra_args, "");

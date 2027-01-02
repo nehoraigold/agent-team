@@ -27,6 +27,7 @@ const pr = (fields: Partial<PullRequestSummary>): PullRequestSummary => ({
   draft: false,
   fromFork: false,
   headRef: "claude/1-x",
+  baseRef: "main",
   headSha: "s1",
   labels: [],
   mergeable: "MERGEABLE",
@@ -149,6 +150,7 @@ describe("RetryFailedRuns", () => {
     const github = new FakeGitHub().addPr({
       number: 9,
       headRef: "claude/1-x",
+      baseRef: "main",
       headSha: "s1",
       labels: ["review: changes requested"],
     });

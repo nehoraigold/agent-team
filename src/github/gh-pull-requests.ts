@@ -1,8 +1,8 @@
 import type { GhApi } from "./gh-cli.ts";
-import { ghList } from "./gh-pages.ts";
+import { ghJson, ghList } from "./gh-pages.ts";
 import type { Mergeable, PullRequestSummary, PullRequests } from "./pull-requests.ts";
 
-const FIELDS = `number isDraft isCrossRepository headRefName headRefOid mergeable
+const FIELDS = `number isDraft isCrossRepository headRefName headRefOid baseRefName mergeable
   author { login __typename } labels(first: 100) { nodes { name } }
   closingIssuesReferences(first: 50) { nodes { number } }`;
 
@@ -17,6 +17,11 @@ const LIST = `query($owner: String!, $repo: String!, $endCursor: String) {
 
 const ONE = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) { pullRequest(number: $number) { ${FIELDS} } }
+}`;
+
+// Not "gh pr merge --auto", which merges at once when nothing blocks the PR. GitHub refuses this instead.
+const ENABLE_AUTO_MERGE = `mutation($id: ID!) {
+  enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { clientMutationId }
 }`;
 
 const REPO_FIELDS = ["-F", "owner={owner}", "-F", "repo={repo}"];
@@ -46,6 +51,11 @@ export class GhPullRequests implements PullRequests {
       file.previous_filename ? [file.filename, file.previous_filename] : [file.filename],
     );
   }
+
+  async enableAutoMerge(pr: number): Promise<void> {
+    const { node_id: id } = await ghJson(this.gh, `repos/{owner}/{repo}/pulls/${pr}`);
+    await this.gh(["graphql", "-f", `id=${id}`, "-f", `query=${ENABLE_AUTO_MERGE}`]);
+  }
 }
 
 function toSummary(raw: any): PullRequestSummary {
@@ -56,6 +66,7 @@ function toSummary(raw: any): PullRequestSummary {
     draft: raw.isDraft,
     fromFork: raw.isCrossRepository,
     headRef: raw.headRefName,
+    baseRef: raw.baseRefName,
     headSha: raw.headRefOid,
     labels: raw.labels.nodes.map((label: { name: string }) => label.name),
     mergeable: raw.mergeable as Mergeable,

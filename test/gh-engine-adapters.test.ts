@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GhActions } from "../src/github/gh-actions.ts";
+import { GhBranchRules } from "../src/github/gh-branch-rules.ts";
 import { ghGitHub } from "../src/github/gh-github.ts";
 import { GhIssues } from "../src/github/gh-issues.ts";
 import { GhPullRequests } from "../src/github/gh-pull-requests.ts";
@@ -111,6 +112,7 @@ describe("GhPullRequests", () => {
     isCrossRepository: false,
     headRefName: "claude/1-x",
     headRefOid: "sha",
+    baseRefName: "main",
     mergeable: "CONFLICTING",
     author: { login: "claude", __typename: "Bot" },
     labels: { nodes: [{ name: "review: skip" }] },
@@ -130,6 +132,7 @@ describe("GhPullRequests", () => {
       draft: false,
       fromFork: false,
       headRef: "claude/1-x",
+      baseRef: "main",
       headSha: "sha",
       labels: ["review: skip"],
       mergeable: "CONFLICTING",
@@ -158,6 +161,50 @@ describe("GhPullRequests", () => {
     const gh = fakeGh(() => pages([{ filename: "a" }, { filename: "b", previous_filename: ".github/b" }]));
     assert.deepEqual(await new GhPullRequests(gh).files(9), ["a", "b", ".github/b"]);
     assert.deepEqual(gh.calls[0]!.args, ["repos/{owner}/{repo}/pulls/9/files?per_page=100", "--paginate", "--slurp"]);
+  });
+
+  it("turns on auto-merge with the one call that never merges at once", async () => {
+    const gh = fakeGh((args) => (args[0] === "graphql" ? "{}" : JSON.stringify({ node_id: "PR_x" })));
+    await new GhPullRequests(gh).enableAutoMerge(9);
+    assert.deepEqual(gh.calls[0]!.args, ["repos/{owner}/{repo}/pulls/9"]);
+    assert.deepEqual(gh.calls[1]!.args.slice(0, 4), ["graphql", "-f", "id=PR_x", "-f"]);
+    assert.match(
+      gh.calls[1]!.args[4]!,
+      /enablePullRequestAutoMerge\(input: \{ pullRequestId: \$id, mergeMethod: SQUASH \}\)/,
+    );
+    assert.equal(gh.calls.length, 2);
+  });
+});
+
+describe("GhBranchRules", () => {
+  const requirements = (...rules: object[][]) => {
+    const gh = fakeGh(() => pages(...rules));
+    return { gh, result: new GhBranchRules(gh).requirements("release/1") };
+  };
+  const approvals = (count: number) => ({
+    type: "pull_request",
+    parameters: { required_approving_review_count: count },
+  });
+  const checks = (...names: string[]) => ({
+    type: "required_status_checks",
+    parameters: { required_status_checks: names.map((context) => ({ context, integration_id: 1 })) },
+  });
+
+  it("combines every ruleset on the branch, across pages: the most approvals and all the checks", async () => {
+    const { gh, result } = requirements(
+      [{ type: "deletion" }, approvals(1), checks("a", "b")],
+      [approvals(0), checks("c")],
+    );
+    assert.deepEqual(await result, { approvals: 1, checks: ["a", "b", "c"] });
+    assert.deepEqual(gh.calls[0]!.args, [
+      "repos/{owner}/{repo}/rules/branches/release%2F1?per_page=100",
+      "--paginate",
+      "--slurp",
+    ]);
+  });
+
+  it("requires nothing on a branch without rules", async () => {
+    assert.deepEqual(await requirements([]).result, { approvals: 0, checks: [] });
   });
 });
 
@@ -246,6 +293,7 @@ describe("ghGitHub", () => {
   it("builds every adapter over one gh", () =>
     assert.deepEqual(Object.keys(ghGitHub(fakeGh(), "main")).sort(), [
       "actions",
+      "branchRules",
       "issueLabels",
       "issues",
       "pulls",

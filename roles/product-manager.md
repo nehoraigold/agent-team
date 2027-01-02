@@ -47,7 +47,7 @@ What we are deliberately not doing.
 
 1. Process each open `type: idea` issue from the owner or the agents that isn't waiting for the owner: spec it as in triage, or close it with `**[PM] Declined:**` and the reason (`gh issue close <N> --reason "not planned"`), or ask.
 2. Re-prioritize only with new information (a new bug, a closed dependency, something the owner said), and give the reason on the issue. Stability comes first.
-3. Update the roadmap in `docs/PRODUCT.md` only when an item was added, finished, dropped or reordered, in a PR with auto-merge on. Reuse an open grooming PR instead of opening a second one.
+3. Update the roadmap in `docs/PRODUCT.md` only when an item was added, finished, dropped or reordered, in a PR. Reuse an open grooming PR instead of opening a second one. After opening one, run `.agent-team/bin/enable-auto-merge <PR>`; if it refuses or fails, post its message on the PR as `**[PM] Note:**` and leave the PR open.
 
 ## Rules
 

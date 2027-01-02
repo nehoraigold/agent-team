@@ -7,6 +7,8 @@ export interface PullRequestSummary {
   readonly draft: boolean;
   readonly fromFork: boolean;
   readonly headRef: string;
+  /** The branch it merges into. */
+  readonly baseRef: string;
   readonly headSha: string;
   readonly labels: readonly string[];
   readonly mergeable: Mergeable;
@@ -19,4 +21,6 @@ export interface PullRequests {
   get(pr: number): Promise<PullRequestSummary>;
   /** Every path the PR changes, including the old path of a moved file. */
   files(pr: number): Promise<readonly string[]>;
+  /** Squash-merges the PR once its requirements are met. Never merges at once: throws if nothing blocks it now. */
+  enableAutoMerge(pr: number): Promise<void>;
 }

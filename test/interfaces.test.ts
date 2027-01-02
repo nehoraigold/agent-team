@@ -10,6 +10,7 @@ const INTERFACE_FILES = [
   "engine/context.ts",
   "engine/event.ts",
   "github/actions.ts",
+  "github/branch-rules.ts",
   "github/github.ts",
   "github/issues.ts",
   "github/pull-requests.ts",

@@ -86,7 +86,7 @@ CLAUDE.md, docs/   ◀── repo rules ─────────────�
   _engine.yml   # internal: runs one engine command; inherits its caller's permissions
   ci.yml        # agent-team's own CI: checks, actionlint, the pin probe
 actions/prepare-engine/       # installs the pinned Node and the engine's dependencies
-bin/                          # set-status (agents and engine), sync-labels, engine (workflows only)
+bin/                          # set-status (agents and engine), enable-auto-merge (agents), sync-labels, engine (workflows only)
 src/                          # the logic, in TypeScript, behind interfaces
 test/                         # hermetic tests, golden files, fixtures, a fake gh and a fake GitHub
 catalog/                      # roles, stages, transitions, comments, labels, limits, trust, tools
@@ -337,6 +337,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 - Protected paths: no agent writes `.github/`, `.claude/` or a path in the repo's `protected-paths`. A builder never works on a PR that changes one, and reviewers review it only if the owner opened it with `area: platform`. Each agent's `team.yml` lists them.
 - Trusted loading as in §5.6. Instructions never come from the branch under review.
 - Agents never merge or approve, never push to `main`, and never force-push.
+- Agents turn on auto-merge only with `bin/enable-auto-merge <PR>`. It refuses unless the base branch's rulesets require an approval and the check `review / require-reviews / run`.
 - Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
 - The review check trusts each reviewer's structured verdict from its own job, and `review: skip` only from the owner. It never trusts labels an agent can add (§6.2).
 - Untrusted text never reaches `run:` through `${{ }}`. The secret reaches only the agent step.
@@ -351,7 +352,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 **Tools:** the schema accepts only `Bash(<fixed command>)` entries. It rejects shells and network tools in any form, bare interpreters (`Bash(node:*)`, `Bash(npx:*)`; `Bash(npx vitest:*)` is fine), and any character that could break the quoting of claude's `--allowedTools` (quotes, backslashes, `$`, backticks, commas, newlines).
 
 **What the tool list protects, and what it doesn't.** The allowed tools keep an honest agent from running commands it has no reason to run. They don't contain a hostile or misled agent. An agent can write files and run the repo's own commands, so it can run any code: a test command runs tests it wrote, a commit runs a git hook it wrote, and `gh` reaches GitHub's whole API. The tool list is therefore not narrowed per subcommand. What contains an agent is in the list at the top of this section, within these limits:
-- **Merging and pushing:** only a repo's ruleset enforces these rules. The owner's approval and the `require-reviews` check block a merge only where it requires a code owner's review and that check, and a push to `main` or a force-push is stopped only on branches where it blocks them. agent-team's own ruleset covers `main`, not other branches. agent-team doesn't check a calling repo's ruleset yet (#20).
+- **Merging and pushing:** only a repo's ruleset enforces these rules. The owner's approval and the `require-reviews` check block a merge only where it requires a code owner's review and that check, and a push to `main` or a force-push is stopped only on branches where it blocks them. agent-team's own ruleset covers `main`, not other branches. `bin/enable-auto-merge` checks for an approval and that check, but not whose approval counts, and an agent could still merge with `gh` wherever the ruleset allows it.
 - **Protected paths:** they are checked before an agent works on a PR, not when an agent pushes.
 - **Tokens:** a job's `permissions:` limit its `github.token`, not the Claude GitHub App's token, which agents push with. Whether that token can write workflows is unconfirmed (#77).
 - **Checks after the agent:** `.agent-team/` is deleted and checked out again once the agent ends, so the checks run from the pinned commit's files. If it can't be deleted, they don't run: a review counts as not approved, and a later sweep sends an issue back. This doesn't undo code the agent left running or other changes to the same machine. `require-reviews` runs in a separate job.
@@ -410,8 +411,14 @@ Agents never release, tag or move a pin.
 1. Copy `templates/.github/` into the repo: the entry points, `config.yml` and a stub `setup/action.yml`. Replace each pin with a release's full commit SHA and tag.
 2. Fill in the config, the setup action and the role add-ons. Make sure the docs the roles need exist (`CLAUDE.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`).
 3. `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, and install the Claude GitHub App without `workflows` permission.
-4. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. Make `review / require-reviews` a required check on the default branch. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
-5. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes. agent-team itself went through these steps first (#6).
+4. Protect the default branch before an agent opens a PR:
+   - **Use an active ruleset.** Agents can't read classic branch protection, so they'd leave auto-merge off.
+   - **Require a pull request with 1 approval and a code owner's review,** and dismiss approvals when new commits are pushed. Name yourself the owner of `*` in `.github/CODEOWNERS`.
+   - **Require the checks** `review / require-reviews / run` (exactly that name) and each of the repo's own CI checks.
+   - **Bypass list:** only Repository admin, "for pull requests only". You can't approve your own PRs, `/platform` ones included, so you merge those yourself.
+   - **In the repo's settings,** allow auto-merge and squash merging.
+5. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
+6. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes. agent-team itself went through these steps first (#6).
 
 ## 12. agent-team's own engineering
 
@@ -473,5 +480,6 @@ Each decision, what was chosen, and how to reverse it.
 | 21 | Which files agents never change (§5.3, §7) | `.github/`, `.claude/` and the repo's `protected-paths`, all handled by the platform engineer. agent-team lists its rules and their enforcement there | Remove `protected-paths` from the schema, in a major release |
 | 22 | Whether to narrow the base tools per subcommand (§7) | No: agents can run any code through files they write and the repo's own commands, so narrowing `gh` and `git` would stall runs without containing anyone. §7 says what does contain an agent | List `gh` and `git` subcommands in `catalog/tools.yml` |
 | 23 | Where the checks after an agent run (§7, #80) | In the same job, from a copy of agent-team made after the agent ended. A job of its own would also rule out code the agent left running, but adds a machine start to every run, and a reviewer that misbehaves could just say it approves | Move the steps after the agent in `_agent.yml` to their own job |
+| 24 | How agents turn on auto-merge (§7, #20) | Only with `bin/enable-auto-merge`, which refuses where the base branch doesn't require an approval and the review check. Agent PRs had merged seconds after opening, before CI or any review. Denying `gh pr merge` as well was declined (#27): only the ruleset can really stop a merge | Remove the command and its line in `catalog/tools.yml`, and put `gh pr merge --auto --squash` back in the roles and `WORKFLOW.md` |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

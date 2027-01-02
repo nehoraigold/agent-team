@@ -1,4 +1,5 @@
 import type { Actions, WorkflowRun } from "../../src/github/actions.ts";
+import type { BranchRequirements, BranchRules } from "../../src/github/branch-rules.ts";
 import type { GitHub, IssueLabels, RepoLabels } from "../../src/github/github.ts";
 import type { IssueSummary, Issues, Timeline, TimelineEvent } from "../../src/github/issues.ts";
 import type { PullRequestSummary, PullRequests } from "../../src/github/pull-requests.ts";
@@ -25,6 +26,9 @@ export class FakeGitHub implements GitHub {
   readonly repoLabelList: Label[] = [];
   /** Mergeable states that pulls.get returns in turn, per PR, before falling back to the PR's own. */
   readonly mergeableAnswers = new Map<number, PrData["mergeable"][]>();
+  /** What each branch's rulesets require. Reading any other branch fails. */
+  readonly branches = new Map<string, BranchRequirements>();
+  readonly autoMerge: number[] = [];
   private tick = 0;
 
   addIssue(issue: Partial<IssueData> & { number: number; labels?: string[] }): this {
@@ -47,6 +51,7 @@ export class FakeGitHub implements GitHub {
       draft: false,
       fromFork: false,
       headRef: `claude/${pr.number}-work`,
+      baseRef: "main",
       headSha: "a".repeat(40),
       mergeable: "MERGEABLE",
       closes: [],
@@ -133,6 +138,15 @@ export class FakeGitHub implements GitHub {
       return next ? { ...this.pr(pr), mergeable: next } : this.pr(pr);
     },
     files: async (pr) => this.files.get(pr) ?? [],
+    enableAutoMerge: async (pr) => void this.autoMerge.push(pr),
+  };
+
+  readonly branchRules: BranchRules = {
+    requirements: async (branch) => {
+      const requirements = this.branches.get(branch);
+      if (!requirements) throw new Error(`HTTP 403: can't read the rules of ${branch}`);
+      return requirements;
+    },
   };
 
   readonly actions: Actions = {
