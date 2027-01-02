@@ -224,6 +224,19 @@ jobs:
       - uses: ./.agent-team/actions/prepare-engine
         if: always() && steps.remove-copy.outcome == 'success'
 
+      # What the run did, for the owner. Public, so it never quotes a whole command. continue-on-error: a record that
+      # can't be written must not fail an approved review or a finished stage.
+      - name: Summarize the run
+        if: always() && steps.remove-copy.outcome == 'success'
+        continue-on-error: true
+        env:
+          ROLE: ${{ inputs.role }}
+          MODEL: ${{ fromJSON(needs.prepare.outputs.settings).model }}
+          TEAM_SHA: ${{ inputs.team_sha }}
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: .agent-team/bin/engine summarize-run "$ROLE"
+
       # An agent can end without an error and without finishing. This sends the issue back, and retries or asks.
       - name: Finish
         if: always() && steps.remove-copy.outcome == 'success' && inputs.stage != '' && needs.prepare.outputs.number != ''

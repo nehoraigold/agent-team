@@ -64,11 +64,12 @@ export function fakeIo(
   env: NodeJS.ProcessEnv,
   github: GitHub | GhApi = fakeGh(),
   cwd = "/nonexistent",
-): Io & { lines: string[]; errors: string[]; outputs: Record<string, string>; waits: number[] } {
+): Io & { lines: string[]; errors: string[]; outputs: Record<string, string>; waits: number[]; summaries: string[] } {
   const lines: string[] = [];
   const errors: string[] = [];
   const outputs: Record<string, string> = {};
   const waits: number[] = [];
+  const summaries: string[] = [];
   return {
     env,
     cwd,
@@ -76,11 +77,13 @@ export function fakeIo(
     out: (line) => lines.push(line),
     err: (line) => errors.push(line),
     output: (key, value) => void (outputs[key] = value),
+    summary: (markdown) => void summaries.push(markdown),
     wait: async (ms) => void waits.push(ms),
     now: () => new Date("2026-03-01T12:00:00Z"),
     lines,
     errors,
     outputs,
     waits,
+    summaries,
   };
 }

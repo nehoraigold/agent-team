@@ -13,6 +13,8 @@ export interface Io {
   readonly err: (line: string) => void;
   /** Sets a step output, for the workflow's next steps and jobs. */
   readonly output: (key: string, value: string) => void;
+  /** Adds Markdown to the job's summary page. */
+  readonly summary: (markdown: string) => void;
   readonly wait: (ms: number) => Promise<void>;
   readonly now: () => Date;
 }
@@ -28,6 +30,7 @@ export function processIo(): Io {
     out: (line) => console.log(line),
     err: (line) => console.error(line),
     output: (key, value) => writeOutput(env.GITHUB_OUTPUT, key, value),
+    summary: (markdown) => appendTo(env.GITHUB_STEP_SUMMARY, markdown),
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now: () => new Date(),
   };
@@ -36,8 +39,12 @@ export function processIo(): Io {
 /** Appends key=value to $GITHUB_OUTPUT, or prints it when run outside Actions. */
 export function writeOutput(file: string | undefined, key: string, value: string): void {
   if (value.includes("\n")) throw new Error(`The output ${key} must be one line.`);
-  if (file) appendFileSync(file, `${key}=${value}\n`);
-  else console.log(`${key}=${value}`);
+  appendTo(file, `${key}=${value}`);
+}
+
+function appendTo(file: string | undefined, text: string): void {
+  if (file) appendFileSync(file, `${text}\n`);
+  else console.log(text);
 }
 
 /** Runs a command and turns any failure into a message and exit code 1. */

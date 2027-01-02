@@ -1,6 +1,6 @@
 import type { Command } from "./commands/command.ts";
 import { dispatchPipeline, findConflicts, housekeeping, issueClosed } from "./commands/housekeeping.ts";
-import { claim, finish, instructions } from "./commands/issue-stage.ts";
+import { claim, finish, instructions, summarizeRun } from "./commands/issue-stage.ts";
 import { plan, settings } from "./commands/plan.ts";
 import { requireToken } from "./commands/require-token.ts";
 import {
@@ -21,6 +21,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   "agent-settings": settings,
   claim,
   finish,
+  "summarize-run": summarizeRun,
   "require-token": requireToken,
   instructions,
   "start-review": startReview,
