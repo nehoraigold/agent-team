@@ -87,7 +87,7 @@ Never search wider: `templates/` can hold the same lines with a placeholder pin.
 3. **Write the new pin:** `<sha> # <tag>`. Before the first release the comment is exactly `main, before v1.0.0`.
 4. **Nothing to do:** if the text after `@` is already the new pin in every entry point, say so and stop. The right SHA with another comment (the commit was tagged since) still needs the update.
 5. **Look for an earlier run.** The branch is `platform/pin-<first 7 characters of the target>`. If it exists locally (`git branch --list <branch>`), on GitHub (`git ls-remote --heads origin <branch>`) or as an open PR (`gh pr list --head <branch> --state open`), show it and stop without changing it.
-6. **Check every pin:** whether it's on `main`, and its direction to the target. It's a **downgrade** if the target is behind *any* pin, even if it's ahead of the others.
+6. **Check every pin:** whether it's on `main`, and its direction to the target. If the check against `main` gives a 404, skip the direction: step 4 says what to do with such a pin. It's a **downgrade** if the target is behind *any* pin, even if it's ahead of the others.
 
 ### 4. Work out what changes
 
@@ -127,7 +127,13 @@ Only a clear yes counts. On anything else, stop: there's no edit and no branch t
 
 ### 7. Verify
 
-1. Search the working tree for the `uses:` lines: the step 2 command with `--untracked` in place of `"origin/<default branch>"`. Every entry point from step 2 must be there, except those you deleted on purpose, and the text after `@` must be the new pin in all of them.
+1. Search the working tree for the `uses:` lines, new files included:
+
+   ```bash
+   git grep --untracked -nE "^[^#]*uses:.*nehoraigold/agent-team/.*@" -- ":(top,glob).github/workflows/*.yml" ":(top,glob).github/workflows/*.yaml"
+   ```
+
+   Every entry point from step 2 must be there, except those you deleted on purpose, and the text after `@` must be the new pin in all of them.
 2. Read `git status --porcelain` and `git diff`. Only entry points and files in `.github/agent-team/` may have changed, and only as step 5 showed.
 3. Run the checks, with any install step they need.
 
