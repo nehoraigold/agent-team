@@ -3,9 +3,12 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { readRunResult, stepOutcome, unfinishedReason } from "../../src/engine/run-outcome.ts";
+import { LOST, readRunResult, stepOutcome, unfinishedReason } from "../../src/engine/run-outcome.ts";
 
 describe("unfinishedReason", () => {
+  it("counts a lost run, which the sweep finishes for", () =>
+    assert.deepEqual(unfinishedReason(LOST), { counts: true, reason: "its run ended without sending the issue back" }));
+
   const cases: [Parameters<typeof unfinishedReason>[0], boolean, RegExp][] = [
     [{ step: "cancelled" }, false, /cancelled/],
     [{ step: "skipped" }, false, /cancelled/],

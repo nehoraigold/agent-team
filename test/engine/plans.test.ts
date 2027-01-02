@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { agentSettings, fixConflictsPlan, routineTask } from "../../src/engine/agent-settings.ts";
-import { housekeepingScope, planPipeline } from "../../src/engine/pipeline-plan.ts";
+import { CLAIMING_EVENTS, housekeepingScope, planPipeline } from "../../src/engine/pipeline-plan.ts";
 import { Team } from "../../src/team/team.ts";
 import { OWNER } from "../support/engine.ts";
 import { realCatalog, teamFor } from "../support/team.ts";
+import { TEMPLATES, readWorkflows } from "../support/workflow-files.ts";
 
 const issueEvent = (action: string, label?: string) => ({
   name: "issues",
@@ -102,6 +103,27 @@ describe("planPipeline", async () => {
     assert.equal(planPipeline(noBuilder, prLabeled("review: changes requested"), OWNER).feedback_pr, "");
     assert.throws(() => fixConflictsPlan(noBuilder, 9), /nobody can fix conflicts/);
   });
+});
+
+// ReleaseStuck looks only at runs of CLAIMING_EVENTS for one that may hold an issue, so a trigger that can plan
+// stages but is missing from the list would hide a live run and let the sweep release its issue.
+it("lists in CLAIMING_EVENTS every pipeline trigger that can plan stages, and nothing else", async () => {
+  const backend = await teamFor("backend");
+  const pipeline = (await readWorkflows(TEMPLATES)).find((workflow) => workflow.file === "agent-pipeline.yml")!;
+  const planning = Object.entries(pipeline.on).filter(([name, options]) => {
+    const actions: string[] = options?.types ?? [""];
+    return actions.some((action) => {
+      const payload = {
+        action,
+        issue: { number: 1 },
+        label: { name: "architect: to do" },
+        pull_request: { number: 2, labels: [{ name: "review: changes requested" }], user: { login: "claude[bot]" } },
+        review: { state: "changes_requested", user: { login: OWNER } },
+      };
+      return planPipeline(backend, { name, payload }, OWNER).stages.length > 0;
+    });
+  });
+  assert.deepEqual(planning.map(([name]) => name).sort(), [...CLAIMING_EVENTS].sort());
 });
 
 describe("housekeepingScope", () => {

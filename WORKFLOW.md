@@ -99,7 +99,7 @@ Each reviewer posts **one** comment headed `**[Role] Approved**` or `**[Role] Ch
 The numbers are in agent-team's `catalog/limits.yml`, and the automation enforces them:
 - **Open agent PRs:** the developer starts no new issue while the limit is reached.
 - **WIP:** the developer's work (its `to do` and `working` issues plus open agent PRs) and each planning stage have caps. Only backlog issues wait for room; handoffs, `P0`, `P1` and platform work always go in.
-- **Unfinished runs:** a run that ends with its issue still in `working` sends it back to `to do` and runs again, up to the limit, when the automation asks the owner. Push your work as you go, so the next run continues from it.
+- **Unfinished runs:** a run that ends with its issue still in `working` sends it back to `to do`. If the run counts as unfinished, the pipeline runs again at once, and after the limit the automation asks the owner instead. A run that doesn't count, such as a cancelled one, waits for the next pipeline run. A run that dies before it can send the issue back, such as when its runner is lost, is caught by the next sweep once no run that could hold the issue is still going, and counts the same way. Push your work as you go, so the next run continues from it.
 - **Failed PR runs** (reviews, feedback, conflict fixes) are re-run by the sweep, up to the limit.
 - **Conflicts:** the automation starts a conflict fix for each agent PR that conflicts with the default branch, at most once per version of it.
 
