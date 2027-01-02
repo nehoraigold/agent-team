@@ -339,7 +339,7 @@ flowchart TD
   V --> T{check-verdict:<br/>verdict is approved?}
   T -- yes --> P[Job passes]
   T -- "no, or none" --> F[Job fails]
-  P --> G{require-reviews:<br/>every reviewer job passed,<br/>or the PR needs none?}
+  P --> G{require-reviews:<br/>every reviewer the PR needs<br/>ran and passed?}
   F --> G
   G -- yes --> OK[Check passes. The owner reviews.]
   G -- no --> RED[Check fails]

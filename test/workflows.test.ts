@@ -148,6 +148,15 @@ describe("agent-team's engine workflows", () => {
     assert.deepEqual([...bots].sort(), [catalog.trust.bot, catalog.trust.engine].sort());
   });
 
+  it("tell the review check which reviewers the plan started, as well as their result (#133)", () => {
+    const { args } = engine.find((workflow) => workflow.file === "review.yml")!.jobs["require-reviews"]!.with!;
+    assert.deepEqual(JSON.parse(String(args)), [
+      `\${{ ${PLAN}.pr }}`,
+      "${{ needs.reviewer.result }}",
+      `\${{ join(${PLAN}.reviewers.*.role, ',') }}`,
+    ]);
+  });
+
   it("check out agent-team only at the pinned commit", () => {
     for (const step of steps.filter((s) => s.with?.path === ".agent-team")) {
       assert.match(
