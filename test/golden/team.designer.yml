@@ -15,3 +15,27 @@ comments:
     when: A PR review that approves, with the commit reviewed
   - kind: Changes requested
     when: A PR review that requests changes, with the commit reviewed
+stage:
+  id: design
+  queue: "designer: to do"
+moves:
+  - "none → pm: backlog"
+  - "none → pm: to do"
+  - "none → designer: backlog"
+  - "none → designer: to do"
+  - "none → architect: backlog"
+  - "none → architect: to do"
+  - "none → qa: backlog"
+  - "none → qa: to do"
+  - "none → developer: backlog"
+  - "none → developer: to do"
+  - "none → platform: backlog"
+  - "none → platform: to do"
+  - "designer: backlog → designer: blocked"
+  - "designer: to do → designer: blocked"
+  - 'designer: working → designer: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
+  - "designer: working → designer: asking owner"
+  - "designer: working → designer: blocked"
+  - "designer: working → architect: to do"
+  - 'designer: working → on hold  (needs --reason "<why>")'
+  - "designer: asking owner → designer: blocked"

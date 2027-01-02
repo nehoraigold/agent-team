@@ -13,3 +13,32 @@ comments:
     when: "The triage result: priority, route and why"
   - kind: Declined
     when: An idea you close as not planned, and why
+stage:
+  id: triage
+  queue: "pm: to do"
+moves:
+  - "none → pm: backlog"
+  - "none → pm: to do"
+  - "none → designer: backlog"
+  - "none → designer: to do"
+  - "none → architect: backlog"
+  - "none → architect: to do"
+  - "none → qa: backlog"
+  - "none → qa: to do"
+  - "none → developer: backlog"
+  - "none → developer: to do"
+  - "none → platform: backlog"
+  - "none → platform: to do"
+  - "pm: backlog → pm: blocked"
+  - "pm: to do → pm: blocked"
+  - 'pm: working → pm: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
+  - "pm: working → pm: asking owner"
+  - "pm: working → pm: blocked"
+  - "pm: working → designer: backlog"
+  - "pm: working → designer: to do"
+  - "pm: working → architect: backlog"
+  - "pm: working → architect: to do"
+  - "pm: working → developer: backlog"
+  - "pm: working → developer: to do"
+  - 'pm: working → on hold  (needs --reason "<why>")'
+  - "pm: asking owner → pm: blocked"

@@ -15,3 +15,28 @@ comments:
     when: The patch for .github/ or .claude/ that the platform engineer applies
   - kind: Review replies
     when: "The builder's one line per review item: fixed, skipped or disagreed, and why"
+stage:
+  id: develop
+  queue: "developer: to do"
+moves:
+  - "none → pm: backlog"
+  - "none → pm: to do"
+  - "none → designer: backlog"
+  - "none → designer: to do"
+  - "none → architect: backlog"
+  - "none → architect: to do"
+  - "none → qa: backlog"
+  - "none → qa: to do"
+  - "none → developer: backlog"
+  - "none → developer: to do"
+  - "none → platform: backlog"
+  - "none → platform: to do"
+  - "developer: backlog → developer: blocked"
+  - "developer: to do → developer: blocked"
+  - 'developer: working → developer: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
+  - "developer: working → developer: asking owner"
+  - "developer: working → developer: blocked"
+  - "developer: working → platform: to do"
+  - 'developer: working → on hold  (needs --reason "<why>")'
+  - "developer: working → in review"
+  - "developer: asking owner → developer: blocked"

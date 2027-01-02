@@ -15,3 +15,27 @@ comments:
     when: A PR review that approves, with the commit reviewed
   - kind: Changes requested
     when: A PR review that requests changes, with the commit reviewed
+stage:
+  id: tech-plan
+  queue: "architect: to do"
+moves:
+  - "none → pm: backlog"
+  - "none → pm: to do"
+  - "none → designer: backlog"
+  - "none → designer: to do"
+  - "none → architect: backlog"
+  - "none → architect: to do"
+  - "none → qa: backlog"
+  - "none → qa: to do"
+  - "none → developer: backlog"
+  - "none → developer: to do"
+  - "none → platform: backlog"
+  - "none → platform: to do"
+  - "architect: backlog → architect: blocked"
+  - "architect: to do → architect: blocked"
+  - 'architect: working → architect: to do  (needs --reason "<why>" and an open issue or PR in Depends on:)'
+  - "architect: working → architect: asking owner"
+  - "architect: working → architect: blocked"
+  - "architect: working → qa: to do"
+  - 'architect: working → on hold  (needs --reason "<why>")'
+  - "architect: asking owner → architect: blocked"
