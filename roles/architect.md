@@ -12,7 +12,7 @@ If the repo has design on and the issue needs new UI that no approved design cov
 - **Yes:** don't reply. Move the status label to `on hold`, then to `designer: to do`: each time, untick the old status and tick the new one in GitHub's label menu before closing it, so the issue never has two statuses or none.
 - **No:** reply "no design". The issue comes back to you, and you plan it without one.
 
-If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line and hand off.
+If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line instead of posting a new one, and continue from "Decisions the owner reserves" below.
 
 Post `**[Architect] Tech plan:**` with:
 1. **Interfaces first:** the exact signatures of new or changed interfaces, and the layer each belongs to.
@@ -26,7 +26,12 @@ Post `**[Architect] Tech plan:**` with:
 
 Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and for another open issue that changes the same files (unless that one already depends on this one).
 
-**Decisions the owner reserves.** If the repo gates tech plans, or its add-on reserves decisions for the owner, and the plan makes any: post the plan, written for the options you recommend, because "approved" alone sends it straight to QA. Then ask **all of them in one** sign-off question, with the template in `WORKFLOW.md`'s "Writing for the owner". Set `architect: asking owner`, and stop. Routine implementation details aren't decisions. Otherwise hand off to QA.
+**Decisions the owner reserves.** Once the plan is posted, it needs the owner's sign-off if any of these holds:
+- `stage.gate` in your `team.yml` is `always`.
+- `stage.gate` is `when-flagged`, and you asked the owner anything at this stage, in this run or an earlier one.
+- The plan makes a decision the repo reserves for the owner. Routine implementation details aren't decisions.
+
+Write such a plan for the options you recommend, because "approved" alone sends it straight to QA. Then ask for **every decision in one** sign-off question, with the template in `WORKFLOW.md`'s "Writing for the owner", set `architect: asking owner`, and stop. If none of these holds, hand off to QA.
 
 When the owner replies, do what "Owner sign-off: gates" in `WORKFLOW.md` says for that reply.
 

@@ -21,6 +21,12 @@ describe("teamFacts", async () => {
     for (const role of app.ciRoles)
       assert.deepEqual(parse(teamYaml(app, role)), JSON.parse(JSON.stringify(teamFacts(app, role))), role.id);
   });
+
+  it("gives the architect the tech plan's gate mode from the repo's config", async () => {
+    const backend = await teamFor("backend");
+    const architect = backend.ciRoles.find((role) => role.id === "architect")!;
+    assert.equal(teamFacts(backend, architect).stage?.gate, "when-flagged");
+  });
 });
 
 // A role file that tells an agent to run a move the rules refuse leaves the agent stuck mid-stage (review item

@@ -1,5 +1,6 @@
 import { Document, YAMLMap, YAMLSeq } from "yaml";
 import type { Requirement, Role } from "../catalog/catalog.ts";
+import type { GateMode } from "../config/team-config.ts";
 import { startsFromOwn, transitionSpace } from "../status/transition-space.ts";
 import type { Team } from "../team/team.ts";
 
@@ -27,9 +28,9 @@ export interface TeamFacts {
   readonly comments: readonly { readonly kind: string; readonly when: string }[];
   /**
    * The stage the role works in this repo, if it has one. gate: whether the owner signs it off before the next
-   * stage starts: off, when-flagged (only if the role asked the owner anything at this stage) or always.
+   * stage starts. when-flagged means only if the role asked the owner anything at this stage.
    */
-  readonly stage?: { readonly id: string; readonly queue: string; readonly gate: string };
+  readonly stage?: { readonly id: string; readonly queue: string; readonly gate: GateMode };
   /** What each name in a move's needs means. */
   readonly needs: Readonly<Record<Requirement, string>>;
   /** Every status change the agent may make: from its own statuses, or from "none" for an issue it files. */
