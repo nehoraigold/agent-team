@@ -136,7 +136,7 @@ Each public workflow takes the event from the GitHub context, so it has few inpu
 | `routine.yml` | `role` (a catalog role with a routine), `task` (optional) | yes | the agent permissions |
 | `resume.yml` | — | no | the agent permissions (it moves issues, clears PR questions, re-runs the reviewers who asked and starts the pipeline) |
 | `on-merge.yml` | — | no | `contents: read`, `pull-requests: read`, `id-token: write`, `actions: write` |
-| `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write` |
+| `issue-closed.yml` | — | no | `contents: read`, `issues: write`, `pull-requests: read`, `id-token: write`, `actions: write` |
 
 Every workflow needs `id-token: write`, because `_team.yml` finds the pinned commit from the job's OIDC token (§4.2). Every workflow that runs an agent needs the same set, because `_agent.yml`'s jobs declare one set of permissions and a caller can't grant less than a called job asks for.
 
@@ -270,7 +270,7 @@ Agents and the engine change status **only** through one agent-team command, `.a
 - **Gates stay inline:** a status change toward a stage after a gate still needs the gate label. The engine's inline check refuses to start that stage without it, as it does for designs now.
 - **Not a security boundary:** agents also have `gh`, so one could edit labels directly. `set-status` keeps honest work correct. The guardrails in §7 stop dishonest work.
 
-A sweep in `pipeline.yml` reports any open issue whose status labels break "exactly one" and fixes what it safely can: an issue with none gets `in review` if a PR closes it, or else `pm: to do` if the intake allows its author. Two or more are reported, never guessed at. An issue left `in review` after its PR closed without merging goes to `pm: asking owner`, with a question about what to do next, unless another open PR is for it or the PR that closed last was merged. `on-merge.yml` runs the pipeline when one of the repo's own PRs closes, so this happens at once. A fork's PR gets no write access, so its issue waits for the next sweep. A closed issue loses its status (`issue-closed.yml`).
+A sweep in `pipeline.yml` reports any open issue whose status labels break "exactly one" and fixes what it safely can: an issue with none gets `in review` if a PR closes it, or else `pm: to do` if the intake allows its author. Two or more are reported, never guessed at. An issue left `in review` after its PR closed without merging goes to `pm: asking owner`, with a question about what to do next, unless another open PR is for it or the PR that closed last was merged. `on-merge.yml` runs the pipeline when one of the repo's own PRs closes, so this happens at once. A fork's PR gets no write access, so its issue waits for the next sweep. A closed issue loses its status, and the pipeline runs if another issue waited only for it (`issue-closed.yml`).
 
 #### How an issue moves
 
@@ -319,7 +319,7 @@ Inside agent-team, `uses: ./.github/...` resolves against agent-team at the same
 1. **`_team.yml`** reads `job_workflow_ref` and `job_workflow_sha` from the job's OIDC token, checks out agent-team at that commit, and runs `engine plan`, which reads the event, the catalog and the repo's config and decides what to run.
 2. **`_agent.yml` / prepare** computes the role's settings (`engine agent-settings`), then either claims an issue (`engine claim <stage>`: the event's issue or the queue's next, checking the intake, dependencies, the WIP and PR limits and earlier gates) or clears the reviewer's earlier approval (`engine start-review`).
 3. **`_agent.yml` / run** requires the token, stops a role that may not touch the PR's paths (`engine check-paths`), gathers the trusted instructions (`engine instructions`), runs the Setup action, then the agent.
-4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, and `engine check-verdict` fails a reviewer's job unless its verdict is `approved`. A run whose agent never started isn't counted or retried at once.
+4. **After the agent**, `engine finish` sends an unfinished issue back and retries or asks the owner, or after a finished run starts the pipeline if the stage has another ready issue, and `engine check-verdict` fails a reviewer's job unless its verdict is `approved`. A run whose agent never started isn't counted or retried at once.
 
 **The review check.** Every agent can add any label, so the required check ignores labels. It trusts each reviewer job's result, which only that reviewer's own structured output (`claude --json-schema`) decides:
 
@@ -497,5 +497,6 @@ Each decision, what was chosen, and how to reverse it.
 | 25 | What `**/` matches in path patterns (§5.3, #79) | Any number of folders, including none, as in most glob tools. The old rule needed at least one, which left a file at the repo's root unprotected without saying so | Change `matchesPattern` in `src/engine/paths.ts` |
 | 26 | What happens to an issue whose PR closes without merging (§5.8, #100) | The automation moves it to `pm: asking owner` and asks the owner what next. `on hold` would ask nothing, and `blocked` is for things outside the repo | Remove the rule from `catalog/transitions.yml` and `src/engine/ask-after-closed-pr.ts` |
 | 27 | What `backlog` means, and where the WIP limits apply (§5.8, #101) | `backlog`: an issue on the `Depends on:` line is open, set and cleared only by the engine, except that an agent may send its own issue there. `to do`: ready, whatever its priority. The limits apply when a stage claims a new issue. Before, triage chose between the two by priority, so neither said whether an issue could start | Restore `route-backlog.ts`, `ready_minimum` and the triage rule to `backlog` |
+| 28 | When the pipeline looks for more work (§5.2, #88) | Also right after a run that finished, if its stage has another ready issue, and when an issue closes that another waited only for. `issue-closed.yml` needs `actions: write` for the second. The 4-hour schedule is only the safety net | Drop the checks in `engine finish` and `engine issue-closed`, and the permission |
 
 **Not built yet:** the app's one-time label migration (§11). `/platform` (§10) lives in agent-team's `.claude/skills/platform/`; until it ships as a plugin (#39), it runs only in agent-team.

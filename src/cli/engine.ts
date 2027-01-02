@@ -1,5 +1,5 @@
 import type { Command } from "./commands/command.ts";
-import { clearStatus, dispatchPipeline, findConflicts, housekeeping } from "./commands/housekeeping.ts";
+import { dispatchPipeline, findConflicts, housekeeping, issueClosed } from "./commands/housekeeping.ts";
 import { claim, finish, instructions } from "./commands/issue-stage.ts";
 import { plan, settings } from "./commands/plan.ts";
 import { requireToken } from "./commands/require-token.ts";
@@ -23,7 +23,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   "review-rounds": reviewRounds,
   housekeeping,
   "find-conflicts": findConflicts,
-  "clear-status": clearStatus,
+  "issue-closed": issueClosed,
   "dispatch-pipeline": dispatchPipeline,
   resume,
 };

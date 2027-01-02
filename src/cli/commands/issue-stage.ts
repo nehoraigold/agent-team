@@ -3,7 +3,9 @@ import { Finish } from "../../engine/finish.ts";
 import { Gates } from "../../engine/gates.ts";
 import { LoadInstructions } from "../../engine/instructions.ts";
 import { readRunOutcome } from "../../engine/run-outcome.ts";
+import { StageQueue } from "../../engine/stage-queue.ts";
 import { DefaultBranchFiles } from "../../config/config-sources.ts";
+import { ENTRY_POINTS } from "../../protocol/protocol.ts";
 import { ROOT } from "../../root.ts";
 import { engineContext, runUrl } from "../context.ts";
 import { loadTeam, positiveInt } from "../environment.ts";
@@ -21,7 +23,10 @@ export const claim: Command = async (args, io) => {
   io.output("number", number === undefined ? "" : String(number));
 };
 
-/** engine finish <stage> <issue>: after the agent ran. Exits 1 if the run didn't finish. */
+/**
+ * engine finish <stage> <issue>: after the agent ran. Exits 1 if the run didn't finish. If it did, and the stage's
+ * queue has another ready issue, runs the pipeline again, because a sweep claims only one issue per stage.
+ */
 export const finish: Command = async (args, io) => {
   const [stageId, issueText] = expectArgs(args, ["stage", "issue"], "finish");
   const context = await engineContext(io);
@@ -33,7 +38,14 @@ export const finish: Command = async (args, io) => {
     executionFile: io.env.EXECUTION_FILE,
   });
   const finished = await new Finish(context).run(stage, positiveInt(issueText, "The issue"), outcome, runUrl(io.env));
-  return finished ? 0 : 1;
+  if (!finished) return 1;
+  // A run that failed, such as at a usage limit, starts nothing even if its issue moved on, or it could loop.
+  if (outcome.step !== "success") return 0;
+  if (await (await StageQueue.read(context, new Gates(context), stage)).hasReady()) {
+    await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
+    io.out(`"${context.team.roleOf(stage).handle}: to do" has another ready issue: started ${ENTRY_POINTS.pipeline}.`);
+  }
+  return 0;
 };
 
 /** engine instructions <role> <folder>: writes the agent's trusted instructions into folder. */

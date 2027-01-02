@@ -1,6 +1,6 @@
 name: Agent issue closed
 
-# A closed issue drops its status label. No Claude token.
+# A closed issue drops its status label, and the pipeline runs if another issue waited only for it. No Claude token.
 
 on:
   issues:
@@ -11,6 +11,7 @@ permissions:
   issues: write
   pull-requests: read
   id-token: write
+  actions: write
 
 jobs:
   issue-closed:

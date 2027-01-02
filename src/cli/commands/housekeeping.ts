@@ -1,4 +1,5 @@
 import { AskAfterClosedPr } from "../../engine/ask-after-closed-pr.ts";
+import type { EngineContext } from "../../engine/context.ts";
 import { FindConflicts } from "../../engine/find-conflicts.ts";
 import { Finish } from "../../engine/finish.ts";
 import { housekeepingScope } from "../../engine/pipeline-plan.ts";
@@ -6,10 +7,11 @@ import { ReleaseStuck } from "../../engine/release-stuck.ts";
 import { RetryFailedRuns } from "../../engine/retry-failed-runs.ts";
 import { SortByDependencies } from "../../engine/sort-by-dependencies.ts";
 import { StatusSweep } from "../../engine/status-sweep.ts";
+import { unblockedBy } from "../../engine/unblocked-by.ts";
 import { ENTRY_POINTS } from "../../protocol/protocol.ts";
 import { engineContext, pipelineRunsUrl, readEvent } from "../context.ts";
 import { positiveInt } from "../environment.ts";
-import { defaultBranch } from "../io.ts";
+import { defaultBranch, type Io } from "../io.ts";
 import { since } from "../since.ts";
 import { syncLabels } from "../sync-labels.ts";
 import { expectArgs, type Command } from "./command.ts";
@@ -52,19 +54,30 @@ export const findConflicts: Command = async (args, io) => {
   );
 };
 
-/** engine clear-status: a closed issue is no longer anywhere in the pipeline, so its status label goes. */
-export const clearStatus: Command = async (args, io) => {
-  expectArgs(args, [], "clear-status");
+/**
+ * engine issue-closed: a closed issue is no longer anywhere in the pipeline, so its status label goes. If an issue
+ * waited only for it, runs the pipeline, whose sweep makes that issue ready.
+ */
+export const issueClosed: Command = async (args, io) => {
+  expectArgs(args, [], "issue-closed");
   const { payload } = await readEvent(io.env);
   const issue = positiveInt(String(payload.issue?.number ?? ""), "The issue");
   if (payload.issue.state !== "closed") return void io.out(`#${issue} is open, so its status stays.`);
   const context = await engineContext(io);
+  await clearStatus(issue, context, io);
+  const unblocked = await unblockedBy(issue, context);
+  if (unblocked.length === 0) return;
+  await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
+  io.out(`Nothing blocks ${unblocked.map((number) => `#${number}`).join(", ")} now: started ${ENTRY_POINTS.pipeline}.`);
+};
+
+async function clearStatus(issue: number, { vocabulary }: EngineContext, io: Io): Promise<void> {
   const labels = await io.github.issueLabels.list(issue);
-  const kept = labels.filter((label) => !context.vocabulary.isStatusLabel(label));
-  if (kept.length === labels.length) return void io.out(`#${issue} has no status.`);
+  const kept = labels.filter((label) => !vocabulary.isStatusLabel(label));
+  if (kept.length === labels.length) return io.out(`#${issue} has no status.`);
   await io.github.issueLabels.replace(issue, kept);
   io.out(`#${issue} is closed: removed its status.`);
-};
+}
 
 /** engine dispatch-pipeline: runs the calling repo's pipeline now. */
 export const dispatchPipeline: Command = async (args, io) => {

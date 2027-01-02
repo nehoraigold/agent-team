@@ -6,7 +6,7 @@ fix-conflicts.yml
 issue-closed.yml
   inputs: none
   secrets: none
-  permissions: contents: read, id-token: write, issues: write, pull-requests: read
+  permissions: actions: write, contents: read, id-token: write, issues: write, pull-requests: read
 on-merge.yml
   inputs: none
   secrets: none
