@@ -375,6 +375,7 @@ describe("engine find-conflicts, issue-closed, dispatch-pipeline, resume", () =>
       ["qa: backlog", "Depends on: #3, #5"],
       ["qa: backlog", "Depends on: #3, #9"],
       ["qa: backlog", "Depends on: #5"],
+      ["pm: to do", "Depends on: #3"], // Triage never waits on dependencies.
       ["on hold", "Depends on: #3"],
       ["qa: asking owner", "Depends on: #3"],
     ])

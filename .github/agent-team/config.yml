@@ -60,7 +60,8 @@ protected-paths:
   - src/engine/reply.ts
   - src/engine/resume.ts
   - src/engine/intake.ts
-  - src/engine/claim.ts # calls the gate blocker and intake
+  - src/engine/stage-queue.ts # calls the gate blocker and intake
+  - src/engine/claim.ts # acts on their answer, and resets an old sign-off
   - src/cli/commands/resume.ts # passes the comment author
   - src/protocol/protocol.ts # which comments can be an owner's answer
   - src/engine/status-sweep.ts # calls intake for an issue with no status

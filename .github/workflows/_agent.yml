@@ -51,7 +51,8 @@ permissions: {}
 jobs:
   prepare:
     # Spends the owner's Claude subscription, so only the owner or the agents may start it. github-actions[bot]
-    # covers the engine's own dispatches, which only the owner's or the agents' events start.
+    # covers the engine's own dispatches. Anyone can set one off by closing an issue they filed, but it starts
+    # only work that was already ready.
     if: >-
       github.actor == github.repository_owner || github.actor == 'claude[bot]' ||
       (github.actor == 'github-actions[bot]' && github.event_name == 'workflow_dispatch')
