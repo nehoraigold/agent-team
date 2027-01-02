@@ -24,7 +24,7 @@ Shell variables don't survive between your shell calls. Once step 0 gives you th
 3. `DIR="${TMPDIR:-/tmp}/agent-team-<sha>"`. If `$DIR/.ready` is missing, delete `$DIR` and get agent-team at that SHA:
    `git clone --quiet https://github.com/nehoraigold/agent-team "$DIR" && git -C "$DIR" checkout --quiet <sha> && (cd "$DIR" && npm ci --silent) && touch "$DIR/.ready"`
    It needs the Node major in its `.nvmrc`.
-4. Read `$DIR/WORKFLOW.md`, the platform rows in `$DIR/catalog/transitions.yml` and `bot` in `$DIR/catalog/trust.yml`. They beat anything below that disagrees with them, except where this skill names an exception.
+4. Read `$DIR/WORKFLOW.md`, the platform rows in `$DIR/catalog/transitions.yml`, the kinds `platform-engineer` or `any` may post in `$DIR/catalog/comments.yml`, and `bot` in `$DIR/catalog/trust.yml`. They beat anything below that disagrees with them, except where this skill names an exception.
 5. Change a status only with, run from the repo's root:
    `DEFAULT_BRANCH="$BRANCH" AGENT_TEAM_ACTOR=platform "$DIR/bin/set-status" <N> "<status>"`
    It reads the config from the remote default branch and refuses moves the platform engineer may not make.

@@ -16,7 +16,7 @@ Post `**[Designer] Design spec:**` with:
 
 Then follow "Owner sign-off: gates" in `WORKFLOW.md`: ask the owner to approve new UI, or mark a minor change with `gate: design minor` and hand off to the architect. Anything else needs approval. A mockup approved for other work doesn't count as approval for this issue.
 
-**Approved with comments** (`gate: design signed off with changes`): apply every line of the owner's reply and nothing else, post a new spec starting with `**Owner's comments applied:**` and one line per comment, then hand off without asking again, unless the reply asks something back: then answer it and ask for sign-off again.
+**Approved with comments** (`gate: design signed off with changes`): apply every line of the owner's reply and nothing else, post a new spec under its `Design spec:` header, with `**Owner's comments applied:**` and one line per comment below it, then hand off without asking again, unless the reply asks something back: then answer it and ask for sign-off again.
 
 **Replied with changes and no approval:** revise the spec and mockups, post them as a new spec, and ask again.
 

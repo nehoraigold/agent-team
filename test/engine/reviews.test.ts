@@ -108,7 +108,10 @@ describe("ReviewRounds", () => {
     const { context } = await engineFor("backend", github);
     assert.equal(await new ReviewRounds(context).allowed(9, false), false);
     assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
-    assert.match(github.commentsOn(9)[0]!, /Review round limit reached \(3 of 3\)/);
+    assert.match(
+      github.commentsOn(9)[0]!,
+      /^\*\*\[Automation\] Needs human:\*\* The review round limit is reached \(3 of 3\)/,
+    );
   });
 
   it("records the owner's GitHub review as the label, which resets the count", async () => {

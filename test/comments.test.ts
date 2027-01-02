@@ -43,12 +43,24 @@ describe("comment headers", async () => {
       }
     });
 
-  it("the engine posts are all kinds the automation may post", async () => {
-    const sources = (await readdir(join(ROOT, "src"), { recursive: true })).filter((name) => name.endsWith(".ts"));
-    const kinds = (await Promise.all(sources.map((name) => readFile(join(ROOT, "src", name), "utf8")))).flatMap(
-      (text) => [...text.matchAll(/header\(AUTOMATION, "([^"]+)"\)/g)].map((match) => match[1]!),
+  const sources = (await readdir(join(ROOT, "src"), { recursive: true })).filter((name) => name.endsWith(".ts"));
+  const code = await Promise.all(
+    sources.map(async (name) => ({ name, text: await readFile(join(ROOT, "src", name), "utf8") })),
+  );
+
+  it("the engine writes headers only through header(), never by hand", () => {
+    // Allowed: header() itself, the check that a comment has a header, the matcher for the old format, and comments.
+    const exempt = /export const header =|isHeaderComment = |UNFINISHED_PREFIX = |^\s*(\/\*\*|\*|\/\/)|\.ignore\(/;
+    for (const { name, text } of code)
+      for (const line of text.split("\n").filter((candidate) => candidate.includes("**[")))
+        assert.match(line, exempt, `src/${name}: ${line.trim()}`);
+  });
+
+  it("the engine posts are all kinds the automation may post", () => {
+    const kinds = code.flatMap(({ text }) =>
+      [...text.matchAll(/header\(AUTOMATION, "([^"]+)"\)/g)].map((match) => match[1]!),
     );
-    assert.ok(kinds.length >= 3, kinds.join(", "));
+    assert.ok(kinds.length >= 4, kinds.join(", "));
     for (const kind of kinds) assert.ok(allowed(AUTOMATION, kind), kind);
   });
 });
