@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { Finish } from "../../src/engine/finish.ts";
-import { unfinishedSinceOwner } from "../../src/engine/unfinished-runs.ts";
+import { Finish, unfinishedSinceOwner } from "../../src/engine/finish.ts";
 import type { RunOutcome } from "../../src/engine/run-outcome.ts";
 import { FakeGitHub } from "../support/fake-github.ts";
 import { ENGINE, engineFor } from "../support/engine.ts";

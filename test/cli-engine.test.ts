@@ -238,6 +238,14 @@ describe("engine housekeeping", () => {
     assert.equal(github.repoLabelList.length, 0);
   });
 
+  it("in a sweep, releases an issue a lost run left in working", async () => {
+    const github = new FakeGitHub().addIssue({ number: 4, labels: ["qa: working"] });
+    github.record(4, { kind: "labeled", label: "qa: working" });
+    await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual(github.labelsOf(4), ["qa: to do"]);
+    assert.match(github.commentsOn(4)[0]!, /Unfinished run \(1 of 3\): its run ended without sending the issue back/);
+  });
+
   it("does nothing, and runs nothing, for an event it doesn't handle", async () => {
     const github = new FakeGitHub().addIssue({ number: 1 });
     await runEngine(["housekeeping"], { github, event: { name: "pull_request", payload: {} } });

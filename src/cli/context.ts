@@ -5,6 +5,7 @@ import { SetStatus } from "../commands/set-status.ts";
 import type { EngineContext } from "../engine/context.ts";
 import type { GithubEvent } from "../engine/event.ts";
 import { ActorStatuses } from "../engine/actor-statuses.ts";
+import { ENTRY_POINTS } from "../protocol/protocol.ts";
 import { StatusVocabulary } from "../status/status-vocabulary.ts";
 import { TransitionPolicy } from "../status/transition-policy.ts";
 import type { Team } from "../team/team.ts";
@@ -44,6 +45,11 @@ export async function readEvent(env: NodeJS.ProcessEnv): Promise<GithubEvent> {
 }
 
 /** A link to this workflow run, for comments. */
+/** Where the owner finds the pipeline's runs, when the run in question isn't known. */
+export function pipelineRunsUrl(env: NodeJS.ProcessEnv): string {
+  return `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/workflows/${ENTRY_POINTS.pipeline}`;
+}
+
 export function runUrl(env: NodeJS.ProcessEnv): string {
   return `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
 }

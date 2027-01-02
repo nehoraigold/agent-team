@@ -1,21 +1,21 @@
 import { FindConflicts } from "../../engine/find-conflicts.ts";
+import { Finish } from "../../engine/finish.ts";
 import { housekeepingScope } from "../../engine/pipeline-plan.ts";
-import { ReleaseStaleWork } from "../../engine/release-stale-work.ts";
+import { ReleaseStuck } from "../../engine/release-stuck.ts";
 import { RetryFailedRuns } from "../../engine/retry-failed-runs.ts";
 import { RouteBacklog } from "../../engine/route-backlog.ts";
 import { StatusSweep } from "../../engine/status-sweep.ts";
-import { UnfinishedRuns } from "../../engine/unfinished-runs.ts";
 import { ENTRY_POINTS } from "../../protocol/protocol.ts";
-import { engineContext, readEvent } from "../context.ts";
+import { engineContext, pipelineRunsUrl, readEvent } from "../context.ts";
 import { positiveInt } from "../environment.ts";
-import { defaultBranch, type Io } from "../io.ts";
+import { defaultBranch } from "../io.ts";
 import { since } from "../since.ts";
 import { syncLabels } from "../sync-labels.ts";
 import { expectArgs, type Command } from "./command.ts";
 
 /**
- * engine housekeeping: in a sweep, syncs labels, fixes statuses, routes the backlog, releases stale "working"
- * issues and retries failed PR runs.
+ * engine housekeeping: in a sweep, syncs labels, fixes statuses, routes the backlog, releases issues a lost run
+ * left in "working" and retries failed PR runs.
  * For a new issue it fixes only that issue's status; for an issue sent to backlog it routes only that issue.
  * The engine's label changes start no workflow, so it runs the pipeline itself when it changed a status.
  */
@@ -33,8 +33,8 @@ export const housekeeping: Command = async (args, io) => {
   }
   if (scope.kind === "all") {
     const from = since(io, context.team.catalog.limits.retryLookbackDays);
-    // Each release counts as an unfinished run, which runs the pipeline itself, so it isn't added to changed.
-    await new ReleaseStaleWork(context, new UnfinishedRuns(context)).run(selfRunId(io), from);
+    // Finish runs the pipeline itself for each release it counts, so releases aren't added to changed.
+    await new ReleaseStuck(context, new Finish(context)).run(from, pipelineRunsUrl(io.env));
     await new RetryFailedRuns(context).run(from);
   }
   if (changed > 0) await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
@@ -44,7 +44,7 @@ export const housekeeping: Command = async (args, io) => {
 export const findConflicts: Command = async (args, io) => {
   expectArgs(args, [], "find-conflicts");
   const context = await engineContext(io);
-  const self = selfRunId(io);
+  const self = io.env.GITHUB_RUN_ID ? positiveInt(io.env.GITHUB_RUN_ID, "GITHUB_RUN_ID") : 0;
   await new FindConflicts(context, io.wait).run(
     defaultBranch(io.env),
     self,
@@ -72,8 +72,3 @@ export const dispatchPipeline: Command = async (args, io) => {
   await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
   io.out(`Started ${ENTRY_POINTS.pipeline}.`);
 };
-
-/** This workflow run's id, so a command can tell its own run from others; 0 outside Actions. */
-function selfRunId(io: Io): number {
-  return io.env.GITHUB_RUN_ID ? positiveInt(io.env.GITHUB_RUN_ID, "GITHUB_RUN_ID") : 0;
-}
