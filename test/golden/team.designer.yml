@@ -30,7 +30,7 @@ moves:
   - { from: none, to: "pm: to do" }
   - { from: "designer: backlog", to: "designer: blocked" }
   - { from: "designer: to do", to: "designer: blocked" }
-  - { from: "designer: working", to: "designer: to do", needs: [ reason, open dependency ] }
+  - { from: "designer: working", to: "designer: backlog", needs: [ reason, open dependency ] }
   - { from: "designer: working", to: "designer: asking owner" }
   - { from: "designer: working", to: "designer: blocked" }
   - { from: "designer: working", to: "architect: to do" }

@@ -1,7 +1,7 @@
 name: Pipeline
 
 # Public. Moves issues through the repo's active stages, sends review feedback back to the builder, and in a
-# sweep keeps labels, statuses, the backlog and failed PR runs in order.
+# sweep keeps labels, statuses, dependencies and failed PR runs in order.
 # Interface (CONTRACT.md §5.2): no inputs; one secret; the agent permissions.
 
 on:
@@ -18,7 +18,7 @@ jobs:
     if: >-
       contains(fromJSON('["schedule", "workflow_dispatch", "pull_request_review"]'), github.event_name) ||
       (github.event_name == 'issues' && (github.event.action == 'opened' ||
-        endsWith(github.event.label.name, ': to do') || endsWith(github.event.label.name, ': backlog'))) ||
+        endsWith(github.event.label.name, ': to do'))) ||
       (github.event_name == 'pull_request' && github.event.label.name == 'review: changes requested')
     uses: ./.github/workflows/_team.yml
     permissions:
@@ -64,7 +64,7 @@ jobs:
       team_repo: ${{ needs.team.outputs.repo }}
       team_sha: ${{ needs.team.outputs.sha }}
       command: housekeeping
-      # Two at once could both take the last place under a WIP limit.
+      # Two at once could both ask the owner about the same closed PR.
       lock: agent-housekeeping
 
   review-rounds:

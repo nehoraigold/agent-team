@@ -59,6 +59,7 @@ function toStage(raw: Raw): Stage {
     optional: raw.optional === true,
     gate: raw.gate,
     wip: raw.wip,
+    ignoresDependencies: raw.ignores_dependencies === true,
   };
 }
 
@@ -72,7 +73,6 @@ function toLimits(raw: Raw): Limits {
     openAgentPrs: raw.open_agent_prs,
     developer: raw.developer,
     planning: raw.planning,
-    readyMinimum: raw.ready_minimum,
     reviewRounds: raw.review_rounds,
     unfinishedRuns: raw.unfinished_runs,
     retries: raw.retries,

@@ -30,7 +30,7 @@ moves:
   - { from: none, to: "pm: to do" }
   - { from: "developer: backlog", to: "developer: blocked" }
   - { from: "developer: to do", to: "developer: blocked" }
-  - { from: "developer: working", to: "developer: to do", needs: [ reason, open dependency ] }
+  - { from: "developer: working", to: "developer: backlog", needs: [ reason, open dependency ] }
   - { from: "developer: working", to: "developer: asking owner" }
   - { from: "developer: working", to: "developer: blocked" }
   - { from: "developer: working", to: "platform: to do" }

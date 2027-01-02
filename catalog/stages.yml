@@ -4,10 +4,13 @@
 # next: the stages a handoff may go to. A switched-off stage is dropped from every next.
 # gate: always (the owner signs off every issue) or config (the calling repo's gates.<id> decides).
 # wip: which limit in limits.yml the stage's issues count toward: planning or developer. Absent: none.
+# ignores_dependencies: the stage takes an issue even while its "Depends on:" issues are open, so its role has no
+#   backlog.
 # task: what the engine tells the role's agent to do when it claims an issue from this stage.
 
 - id: triage
   role: product-manager
+  ignores_dependencies: true
   doing: triaging it
   next: [design, tech-plan, develop]
   task: Triage the issue above, then hand off.

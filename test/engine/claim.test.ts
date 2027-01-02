@@ -41,7 +41,7 @@ describe("Claim", () => {
     assert.deepEqual(lines, ['Nothing ready in "qa: to do".']);
   });
 
-  it("skips an issue whose dependency is open, issue or PR, and takes one whose dependencies closed", async () => {
+  it("sends an issue whose dependency is open, issue or PR, to backlog, and takes one whose dependencies closed", async () => {
     const github = new FakeGitHub()
       .addIssue({ number: 2, labels: ["qa: to do", "P0"], body: "Depends on: #9" })
       .addIssue({ number: 3, labels: ["qa: to do", "P0"], body: "Depends on: #20" })
@@ -52,6 +52,32 @@ describe("Claim", () => {
     const { number, lines } = await claimIn("backend", github, "test-plan");
     assert.equal(number, 4);
     assert.ok(lines.includes("#2 waits on #9.") && lines.includes("#3 waits on #20."));
+    assert.deepEqual(
+      [github.labelsOf(2), github.labelsOf(3)],
+      [
+        ["P0", "qa: backlog"],
+        ["P0", "qa: backlog"],
+      ],
+    );
+  });
+
+  it("triages an issue whose dependencies are still open (#101)", async () => {
+    const github = new FakeGitHub()
+      .addIssue({ number: 2, labels: ["pm: to do"], body: "Depends on: #9" })
+      .addIssue({ number: 9, labels: ["developer: working"] });
+    assert.equal((await claimIn("backend", github, "triage")).number, 2);
+  });
+
+  it("leaves a new issue in to do while there's no room, and takes a less urgent one that has started (#101)", async () => {
+    const github = new FakeGitHub()
+      .addIssue({ number: 2, labels: ["architect: to do", "P2"] })
+      .addIssue({ number: 3, labels: ["architect: to do", "P3"] })
+      .record(3, { kind: "labeled", label: "architect: working" });
+    for (const number of [4, 5, 6]) github.addIssue({ number, labels: ["architect: working"] });
+    const { number, lines } = await claimIn("backend", github, "tech-plan");
+    assert.equal(number, 3);
+    assert.deepEqual(github.labelsOf(2), ["architect: to do", "P2"]);
+    assert.ok(lines.includes("#2 waits for room: developer 0/5, tech-plan 4/3."));
   });
 
   it("skips an outsider's issue when the intake takes only the owner's, but takes the agents' own", async () => {

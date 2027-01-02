@@ -3,7 +3,7 @@
 # Colors are hex without "#". Each group has its own family; status colors follow the state, not the role.
 
 statuses:
-  backlog: { color: d4d4d8, description: "The {title} gets it when there's room" }
+  backlog: { color: d4d4d8, description: "The {title} gets it once every issue it depends on is closed" }
   to do: { color: 93c5fd, description: "The {title} picks it up next, in priority order" }
   working: { color: facc15, description: "The {title} is {doing}" }
   asking owner: { color: f97316, description: "The {title} asked the owner and waits for an answer" }

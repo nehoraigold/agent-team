@@ -23,17 +23,39 @@ for (const name of CONFIGS) {
     it("matches the reviewed list of allowed moves", () =>
       assertGolden(`transitions.${name}.txt`, describeAllowed(space)));
 
-    it("sends to backlog only from triage or a new issue", () =>
+    it("files every new issue in pm: to do, except one the sweep finds an open PR for (#101)", () =>
       assert.deepEqual(
-        where((m) => state(m.to) === "backlog" && m.from !== "none" && m.from !== "pm: working"),
+        [...new Set(where((m) => m.from === "none" && m.to !== "pm: to do"))],
+        ["none → in review (engine)"],
+      ));
+
+    it("sends to backlog only by the engine from to do, or by the stage's own agent with a reason and a dependency", () => {
+      const own = (m: Move) => role(m.from) === role(m.to);
+      const byEngine = (m: Move) => m.actor === "engine" && state(m.from) === "to do";
+      const byAgent = (m: Move) =>
+        m.actor === "agent" && state(m.from) === "working" && m.requires.join() === "reason,open dependency";
+      assert.deepEqual(
+        where((m) => state(m.to) === "backlog" && !(own(m) && (byEngine(m) || byAgent(m)))),
+        [],
+      );
+    });
+
+    it("takes an issue out of backlog only by the engine, or when the owner or an agent stops it", () =>
+      assert.deepEqual(
+        where(
+          (m) => state(m.from) === "backlog" && m.actor !== "engine" && state(m.to) !== "blocked" && m.to !== "on hold",
+        ),
         [],
       ));
+
+    it("gives triage no backlog, because it ignores dependencies", () =>
+      assert.ok(!space.some((m) => m.to === "pm: backlog" || m.from === "pm: backlog")));
 
     it("hands off only to a stage the current one may hand to, and only to its to do", () => {
       const handoffs = allowed.filter((m) => m.from.endsWith(": working") && role(m.to) && role(m.to) !== role(m.from));
       for (const move of handoffs) {
         assert.ok(team.nextHandles(role(move.from)!).includes(role(move.to)!), `${move.from} → ${move.to}`);
-        assert.ok(["to do", "backlog", "blocked"].includes(state(move.to)!), `${move.from} → ${move.to}`);
+        assert.ok(["to do", "blocked"].includes(state(move.to)!), `${move.from} → ${move.to}`);
       }
     });
 

@@ -32,6 +32,8 @@ export interface Stage {
   readonly optional: boolean;
   readonly gate?: "always" | "config";
   readonly wip?: WipGroup;
+  /** Takes an issue even while its dependencies are open, so its role has no backlog. */
+  readonly ignoresDependencies: boolean;
 }
 
 /** What a move needs before set-status makes it: a reason it posts, or an open issue the issue depends on. */
@@ -76,7 +78,6 @@ export interface Limits {
   readonly openAgentPrs: number;
   readonly developer: number;
   readonly planning: number;
-  readonly readyMinimum: number;
   readonly reviewRounds: number;
   readonly unfinishedRuns: number;
   readonly retries: number;

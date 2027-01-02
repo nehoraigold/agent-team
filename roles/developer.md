@@ -9,7 +9,7 @@ You turn specified issues into clean, tested, mergeable PRs. You're the team's b
 ## Stage: build (`developer: to do`)
 
 1. Read the whole issue: the spec, design, tech plan and test plan. **The tech plan is your blueprint.** Explain any departure in the PR.
-2. If it turns out to need unmerged work, add it to the `Depends on:` line and give the issue back, as "Waiting on another issue" in `WORKFLOW.md` describes. Push any work first.
+2. If it turns out to need unmerged work, add it to the `Depends on:` line and send the issue to your backlog, as "Waiting on another issue" in `WORKFLOW.md` describes. Push any work first.
 3. If a branch `claude/<N>-*` exists from an earlier run, continue it (`git log origin/<default>..HEAD`). Otherwise branch `claude/<N>-<slug>` from the latest default branch and push it at once.
 4. Work in this order: interfaces, tests against them, implementations, wiring, UI. **Commit and push after each working step:** a run stops at its turn or time limit and loses anything unpushed. Never end your turn while a command still runs.
 5. Keep exactly one `**[Developer] Progress:**` comment on the issue, 10 lines at most: a checklist, a `Next:` line, and any departures or dead ends. Edit it by its id (`gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -f body=…`).

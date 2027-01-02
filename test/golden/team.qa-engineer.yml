@@ -30,7 +30,7 @@ moves:
   - { from: none, to: "pm: to do" }
   - { from: "qa: backlog", to: "qa: blocked" }
   - { from: "qa: to do", to: "qa: blocked" }
-  - { from: "qa: working", to: "qa: to do", needs: [ reason, open dependency ] }
+  - { from: "qa: working", to: "qa: backlog", needs: [ reason, open dependency ] }
   - { from: "qa: working", to: "qa: asking owner" }
   - { from: "qa: working", to: "qa: blocked" }
   - { from: "qa: working", to: "developer: to do" }

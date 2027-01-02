@@ -1,124 +1,92 @@
-import type { Limits, Stage } from "../catalog/catalog.ts";
-import type { IssueSummary } from "../github/issues.ts";
+import type { Stage } from "../catalog/catalog.ts";
+import type { IssueSummary, TimelineEvent } from "../github/issues.ts";
 import type { PullRequestSummary } from "../github/pull-requests.ts";
-import { dependenciesOf, isUrgent, byPriority } from "../issues/issue-facts.ts";
+import { isUrgent } from "../issues/issue-facts.ts";
 import { AREA_PLATFORM } from "../protocol/protocol.ts";
-import type { Status } from "../status/status.ts";
-import type { StatusVocabulary } from "../status/status-vocabulary.ts";
-import type { Team } from "../team/team.ts";
+import type { EngineContext } from "./context.ts";
 
-/** Open work the limits count, per limit in catalog/limits.yml. */
-export interface Usage {
-  developer: number;
-  /** Issues in "developer: to do": waiting for the developer. */
-  waiting: number;
-  /** Per stage id with wip: planning. */
-  planning: Record<string, number>;
+/** The started work the limits in catalog/limits.yml count. */
+interface Usage {
+  readonly developer: number;
+  /** At the stage that claims. */
+  readonly planning: number;
 }
 
-export interface Admission {
-  readonly issue: number;
-  readonly status: string;
-}
+/**
+ * The WIP limits for one claim (WORKFLOW.md, "Limits and recovery"). They hold back only new work: an issue no
+ * stage but triage has worked on since it was triaged. Urgent and platform issues are always let in.
+ */
+export class WipLimits {
+  private readonly context: EngineContext;
+  private readonly stage: Stage;
+  private readonly issues: readonly IssueSummary[];
+  private readonly prs: readonly PullRequestSummary[];
+  private readonly started = new Map<number, Promise<boolean>>();
+  private counted?: Promise<Usage>;
 
-/** The WIP rules (WORKFLOW.md, "Limits and recovery"): which backlog issues may move to "to do" now. */
-export class WipRules {
-  private readonly team: Team;
-  private readonly vocabulary: StatusVocabulary;
-  private readonly limits: Limits;
-  private readonly agent: string;
-
-  constructor(team: Team, vocabulary: StatusVocabulary) {
-    this.team = team;
-    this.vocabulary = vocabulary;
-    this.limits = team.catalog.limits;
-    this.agent = team.catalog.trust.bot;
-  }
-
-  usage(issues: readonly IssueSummary[], prs: readonly PullRequestSummary[]): Usage {
-    const inPr = new Set(prs.flatMap((pr) => pr.closes));
-    const counted = issues.filter((issue) => !this.isPlatform(issue) && this.isActionable(issue, issues, prs));
-    const building = counted.filter((issue) => this.stageOf(issue)?.wip === "developer" && this.isActive(issue));
-    const unmatched = building.filter((issue) => !inPr.has(issue.number));
-    const planning: Record<string, number> = {};
-    for (const stage of this.team.stages.filter((candidate) => candidate.wip === "planning")) {
-      planning[stage.id] = counted.filter((issue) => this.stageOf(issue) === stage && this.isActive(issue)).length;
-    }
-    return {
-      developer: unmatched.length + prs.filter((pr) => pr.author === this.agent).length,
-      waiting: building.filter((issue) => this.state(issue) === "to do").length,
-      planning,
-    };
-  }
-
-  /** eventIssue: the issue just sent to backlog, which is let in if there's room even above the minimum. */
-  admissions(issues: readonly IssueSummary[], prs: readonly PullRequestSummary[], eventIssue?: number): Admission[] {
-    const usage = this.usage(issues, prs);
-    const open = eventIssue !== undefined || usage.waiting < this.limits.readyMinimum;
-    const candidates = issues
-      .filter((issue) => this.state(issue) === "backlog")
-      .filter((issue) =>
-        eventIssue !== undefined ? issue.number === eventIssue : this.isActionable(issue, issues, prs),
-      )
-      .sort(byPriority);
-    const admitted: Admission[] = [];
-    for (const issue of candidates) {
-      const stage = this.stageOf(issue)!;
-      const jumpsQueue = isUrgent(issue.labels) || this.isPlatform(issue);
-      if (!jumpsQueue && !(open && this.hasRoom(usage, stage))) continue;
-      admitted.push({ issue: issue.number, status: `${this.team.roleOf(stage).handle}: to do` });
-      if (!this.isPlatform(issue)) this.take(usage, stage);
-    }
-    return admitted;
-  }
-
-  line(usage: Usage): string {
-    const planning = Object.entries(usage.planning).map(([id, count]) => `${id} ${count}/${this.limits.planning}`);
-    const developer = `developer ${usage.developer}/${this.limits.developer} (${usage.waiting} waiting)`;
-    return `WIP: ${[developer, ...planning].join(", ")}`;
-  }
-
-  private hasRoom(usage: Usage, stage: Stage): boolean {
-    if (stage.wip === undefined) return true;
-    if (usage.developer >= this.limits.developer) return false;
-    return stage.wip === "developer" || usage.planning[stage.id]! < this.limits.planning;
-  }
-
-  private take(usage: Usage, stage: Stage): void {
-    if (stage.wip === "developer") usage.developer++;
-    else if (stage.wip === "planning") usage.planning[stage.id]!++;
-  }
-
-  private isActionable(
-    issue: IssueSummary,
+  constructor(
+    context: EngineContext,
+    stage: Stage,
     issues: readonly IssueSummary[],
     prs: readonly PullRequestSummary[],
-  ): boolean {
-    const state = this.state(issue);
-    if (state === "asking owner" || state === "blocked") return false;
-    const open = new Set([...issues, ...prs].map((item) => item.number));
-    return !dependenciesOf(issue.body).some((dependency) => open.has(dependency));
+  ) {
+    this.context = context;
+    this.stage = stage;
+    this.issues = issues;
+    this.prs = prs;
   }
 
-  /** Only for an issue at a stage, which always has a state. */
-  private isActive = (issue: IssueSummary): boolean => ["to do", "working"].includes(this.state(issue)!);
-
-  private isPlatform(issue: IssueSummary): boolean {
-    const stage = this.stageOf(issue);
-    return issue.labels.includes(AREA_PLATFORM) || (stage !== undefined && this.team.roleOf(stage).local);
+  /** Whether the stage may take this issue from its "to do" now. */
+  async admit(issue: IssueSummary): Promise<boolean> {
+    const { wip } = this.stage;
+    if (wip === undefined || isUrgent(issue.labels) || this.isPlatform(issue) || (await this.hasStarted(issue)))
+      return true;
+    const { developer, planning } = this.context.team.catalog.limits;
+    const usage = await (this.counted ??= this.usage());
+    if (usage.developer < developer && (wip === "developer" || usage.planning < planning)) return true;
+    const atStage = wip === "planning" ? `, ${this.stage.id} ${usage.planning}/${planning}` : "";
+    this.context.log(`#${issue.number} waits for room: developer ${usage.developer}/${developer}${atStage}.`);
+    return false;
   }
 
-  private status(issue: IssueSummary): Status | undefined {
-    return this.vocabulary.find(issue.labels)[0];
+  private async usage(): Promise<Usage> {
+    const { team } = this.context;
+    const inPr = new Set(this.prs.flatMap((pr) => pr.closes));
+    const agentPrs = this.prs.filter((pr) => pr.author === team.catalog.trust.bot).length;
+    const building = team.stages.find((stage) => stage.wip === "developer")!;
+    const toBuild = (await this.startedAt(building)).filter((issue) => !inPr.has(issue.number));
+    return { developer: toBuild.length + agentPrs, planning: (await this.startedAt(this.stage)).length };
   }
 
-  private state(issue: IssueSummary): string | undefined {
-    const status = this.status(issue);
-    return status?.kind === "role" ? status.state : undefined;
+  /** The stage's issues in "working", and those in "to do" that aren't new. */
+  private async startedAt(stage: Stage): Promise<IssueSummary[]> {
+    const { handle } = this.context.team.roleOf(stage);
+    const started: IssueSummary[] = [];
+    for (const issue of this.issues.filter((candidate) => !this.isPlatform(candidate))) {
+      const working = issue.labels.includes(`${handle}: working`);
+      if (working || (issue.labels.includes(`${handle}: to do`) && (await this.hasStarted(issue)))) started.push(issue);
+    }
+    return started;
   }
 
-  private stageOf(issue: IssueSummary): Stage | undefined {
-    const status = this.status(issue);
-    return status?.kind === "role" ? this.team.stageOf(status.handle) : undefined;
+  private hasStarted(issue: IssueSummary): Promise<boolean> {
+    const known = this.started.get(issue.number);
+    if (known) return known;
+    const { github, team } = this.context;
+    const handles = team.stages.map((stage) => team.roleOf(stage).handle);
+    const answer = github.timeline.events(issue.number).then((events) => startedSinceTriage(events, handles));
+    this.started.set(issue.number, answer);
+    return answer;
   }
+
+  private isPlatform = (issue: IssueSummary): boolean => issue.labels.includes(AREA_PLATFORM);
+}
+
+/** Whether a stage after triage has worked on the issue since it was last triaged. handles: in pipeline order. */
+export function startedSinceTriage(events: readonly TimelineEvent[], handles: readonly string[]): boolean {
+  const [triage, ...later] = handles.map((handle) => `${handle}: working`);
+  return events.reduce((started, { kind, label }) => {
+    if (kind !== "labeled" || label === undefined) return started;
+    return label === triage ? false : started || later.includes(label);
+  }, false);
 }
