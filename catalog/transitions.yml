@@ -6,32 +6,55 @@
 # by: who may make the change: engine, agent, resume, owner, platform, or any.
 # requires: what set-status checks first. reason: --reason "<why>", which it posts on the issue. open dependency:
 #   the issue's "Depends on:" line names an open issue, or the engine would move it straight back to "to do".
+# draw: the diagrams in WORKFLOW.md that show the move: stage, asking or recovery. text: what its arrow says.
+# undrawn: for a move in no diagram, why not. "npm run golden" draws them (test/support/diagrams.ts).
 
-- { from: none, to: "pm: to do", by: [any] } # every new issue, for triage
-- { from: "‹r›: to do", to: "‹r›: backlog", by: [engine] } # a dependency is open
-- { from: "‹r›: backlog", to: "‹r›: to do", by: [engine] } # its last dependency closed
-- { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
-- { from: "‹r›: working", to: "‹r›: to do", by: [engine] } # failed run
-- { from: "‹r›: working", to: "‹r›: backlog", by: [agent], requires: [reason, open dependency] } # waits on another issue
-- { from: "‹r›: working", to: "‹r›: asking owner", by: [agent] } # escalation
-- { from: "‹r›: to do", to: "‹gate›: asking owner", by: [engine] } # back to a gate the issue skipped
-- { from: "‹r›: to do", to: "‹r›: asking owner", by: [engine] } # too many unfinished runs
-- { from: "‹r›: asking owner", to: "‹r›: to do", by: [resume, owner] } # the owner answered
-- { from: "‹gated›: asking owner", to: "‹next›: to do", by: [resume, owner] } # the owner signed off
-- { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff
-- { from: "developer: working", to: "in review", by: [agent, engine] } # PR opened
-- { from: none, to: "in review", by: [engine] } # the status sweep finds an issue with an open PR
-- { from: "in review", to: "pm: asking owner", by: [engine] } # PR closed without merging
-- { from: "in review", to: "‹any›: to do", by: [owner] } # the owner decides before the automation asks
-- { from: "*", to: "‹r›: blocked", by: [agent, owner] }
-- { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }
-- { from: "*", to: "on hold", by: [owner] }
-- { from: "‹r›: working", to: "on hold", by: [agent], requires: [reason] } # the owner said to wait
-- { from: "on hold", to: "‹any›: to do", by: [owner] }
+- { from: none, to: "pm: to do", by: [any], draw: [stage], text: "every new issue, for triage" }
+- { from: "‹r›: to do", to: "‹r›: backlog", by: [engine], draw: [stage], text: "a dependency is open" }
+- { from: "‹r›: backlog", to: "‹r›: to do", by: [engine], draw: [stage], text: "the last one closed" }
+- { from: "‹r›: to do", to: "‹r›: working", by: [engine], draw: [stage, asking, recovery], text: "claimed" }
+- { from: "‹r›: working", to: "‹next›: to do", by: [agent], draw: [stage], text: "handoff" }
+- {
+    from: "‹r›: working",
+    to: "‹r›: backlog",
+    by: [agent],
+    requires: [reason, open dependency],
+    draw: [stage],
+    text: "waits on another issue",
+  }
+- { from: "developer: working", to: "in review", by: [agent, engine], draw: [stage], text: "PR opened" }
+
+- { from: "‹r›: working", to: "‹r›: asking owner", by: [agent], draw: [asking], text: "a question, or a sign-off" }
+- { from: "‹r›: asking owner", to: "‹r›: to do", by: [resume, owner], draw: [asking], text: "the owner answers" }
+- {
+    from: "‹gated›: asking owner",
+    to: "‹next›: to do",
+    by: [resume, owner],
+    draw: [asking],
+    text: "the owner signs off",
+  }
+- { from: "‹r›: to do", to: "‹gate›: asking owner", by: [engine], draw: [asking], text: "the sign-off is missing" }
+
+- { from: "*", to: "on hold", by: [owner], draw: [recovery], text: "the owner says to wait" }
+- {
+    from: "‹r›: working",
+    to: "on hold",
+    by: [agent],
+    requires: [reason],
+    undrawn: "the arrow from any status covers it",
+  }
+- { from: "*", to: "‹r›: blocked", by: [agent, owner], draw: [recovery], text: "waits on something outside the repo" }
+- { from: "on hold", to: "‹any›: to do", by: [owner], draw: [recovery], text: "the owner" }
+- { from: "‹r›: blocked", to: "‹r›: to do", by: [owner], draw: [recovery], text: "the owner" }
+- { from: "‹r›: working", to: "‹r›: to do", by: [engine], draw: [recovery], text: "unfinished run" }
+- { from: "‹r›: to do", to: "‹r›: asking owner", by: [engine], draw: [recovery], text: "too many unfinished runs" }
+- { from: "in review", to: "pm: asking owner", by: [engine], draw: [recovery], text: "the PR closed without merging" }
+- { from: "in review", to: "‹any›: to do", by: [owner], draw: [recovery], text: "the owner, without being asked" }
+- { from: none, to: "in review", by: [engine], draw: [recovery], text: "no status, but an open PR" }
 
 # The platform engineer runs locally through /platform, and acts only on its own stage.
-- { from: "platform: to do", to: "platform: working", by: [platform] }
-- { from: "platform: working", to: "platform: to do", by: [platform] }
-- { from: "platform: working", to: "platform: asking owner", by: [platform] }
-- { from: "platform: working", to: "platform: blocked", by: [platform] }
-- { from: "platform: working", to: "in review", by: [platform] }
+- { from: "platform: to do", to: "platform: working", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "platform: to do", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "platform: asking owner", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "platform: blocked", by: [platform], undrawn: "every role's move" }
+- { from: "platform: working", to: "in review", by: [platform], undrawn: "the developer's move" }

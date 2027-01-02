@@ -12,7 +12,7 @@ npm ci
 npm run check         # everything CI runs except actionlint: format, types, every test with 100% coverage
 npm run format        # fix formatting
 npm run test:fast     # the tests without coverage
-npm run golden        # rewrite test/golden after an intended rule change, then read the diff
+npm run golden        # rewrite test/golden and WORKFLOW.md's generated diagrams after an intended rule change, then read the diff
 ```
 
 Run `npm run check` before you push, and make sure it passes.

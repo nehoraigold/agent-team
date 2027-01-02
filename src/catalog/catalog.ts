@@ -1,3 +1,4 @@
+import type { StatusDiagram } from "./status-diagrams.ts";
 import type { Actor } from "./actors.ts";
 
 export interface Role {
@@ -32,6 +33,8 @@ export interface Stage {
   readonly optional: boolean;
   readonly gate?: "always" | "config";
   readonly wip?: WipGroup;
+  /** What the pipeline diagram says on the arrow to a next stage, by that stage's id. */
+  readonly arrows: Readonly<Record<string, string>>;
   /** Takes an issue even while its dependencies are open, so its role has no backlog. */
   readonly ignoresDependencies: boolean;
 }
@@ -44,6 +47,11 @@ export interface TransitionRule {
   readonly to: string;
   readonly by: readonly (Actor | "any")[];
   readonly requires?: readonly Requirement[];
+  /** The diagrams in WORKFLOW.md that show the move, and what its arrow says there. */
+  readonly draw?: readonly StatusDiagram[];
+  readonly text?: string;
+  /** Why a move is in no diagram. */
+  readonly undrawn?: string;
 }
 
 export interface LabelStyle {

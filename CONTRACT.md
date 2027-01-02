@@ -196,7 +196,7 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 | File | Defines |
 |---|---|
 | [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
-| [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, and its `gate` (`always`, or `config` for the calling repo to decide) |
+| [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, its `gate` (`always`, or `config` for the calling repo to decide), and what the pipeline diagram says on the `arrows` to its next stages |
 | [`catalog/transitions.yml`](catalog/transitions.yml) | Every status change allowed, and who may make it (§5.8) |
 | [`catalog/comments.yml`](catalog/comments.yml) | Every kind of comment header, who posts it and what for. Each agent's `team.yml` lists its own |
 | [`catalog/labels.yml`](catalog/labels.yml) | Each label group's colors and description templates |
@@ -278,13 +278,19 @@ A sweep in `pipeline.yml` reports any open issue whose status labels break "exac
 
 #### Transitions as data
 
-[`catalog/transitions.yml`](catalog/transitions.yml) lists every allowed change as a `from`, a `to`, who may make it (`by`) and, for some, what `set-status` checks first (`requires`: `reason`, `open dependency`). Where several rules allow a move, the one that requires least applies. Patterns use `‹r›` for the current status's role, `‹next›` for a role whose stage may come next, and `‹any›` for any active role. For example:
+[`catalog/transitions.yml`](catalog/transitions.yml) lists every allowed change as a `from`, a `to`, who may make it (`by`) and, for some, what `set-status` checks first (`requires`: `reason`, `open dependency`). Each also names the diagrams in `WORKFLOW.md` that show the move (`draw`) and what its arrow says there (`text`), or why none does (`undrawn`). Where several rules allow a move, the one that requires least applies. Patterns use `‹r›` for the current status's role, `‹next›` for a role whose stage may come next, and `‹any›` for any active role. For example:
 
 ```yaml
-- { from: "‹r›: to do", to: "‹r›: working", by: [engine] } # claim
-- { from: "‹r›: working", to: "‹next›: to do", by: [agent] } # handoff
-- { from: "‹r›: working", to: "‹r›: backlog", by: [agent], requires: [reason, open dependency] } # waits on another issue
-- { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }
+- { from: "‹r›: working", to: "‹next›: to do", by: [agent], draw: [stage], text: "handoff" }
+- {
+    from: "‹r›: working",
+    to: "‹r›: backlog",
+    by: [agent],
+    requires: [reason, open dependency],
+    draw: [stage],
+    text: "waits on another issue",
+  }
+- { from: "platform: to do", to: "platform: working", by: [platform], undrawn: "every role's move" }
 ```
 
 **The readable, complete list.** `test/golden/transitions.<repo>.txt` spells out every move the rules allow, one per line, for a repo like the app, one like the backend, and a minimal one. For example: `architect: working → qa: to do  (agent)`. The tests compare the rules against it, so any rule change shows up in the PR as a diff of plain-English moves. `test/golden/labels.<repo>.txt` does the same for every label, with its color and description.
@@ -455,7 +461,7 @@ An agent's *judgment* can only be tested by running it, which spends tokens. Eve
 ### The rest
 
 - **CI:** `npm run check` (Prettier, TypeScript, and every test with coverage), `actionlint` on the workflows and templates, and the pin probe.
-- **Changing a rule:** edit the catalog, run `npm run golden`, and read the golden diff. It's the plain-English record of what changed.
+- **Changing a rule:** edit the catalog, run `npm run golden`, which also redraws `WORKFLOW.md`'s generated diagrams, and read the golden diff. It's the plain-English record of what changed.
 - **Who changes it:** only the owner merges. agent-team runs its own team as a calling repo (#6): its entry points are the templates pinned to one of its own commits, and `.github/agent-team/` describes it. How changes reach that team is in §10.
 
 ## 13. Decisions

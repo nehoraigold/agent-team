@@ -137,6 +137,7 @@ describe("loadCatalog", () => {
         optional: false,
         gate: undefined,
         wip: undefined,
+        arrows: {},
         ignoresDependencies: false,
       },
     ]);

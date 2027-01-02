@@ -20,7 +20,7 @@ tools: # added to every agent's tools; `npm run *` would be broader than needed
   - "Bash(npm run check)"
   - "Bash(npm run format)"
   - "Bash(npm run test:fast)"
-  - "Bash(npm run golden)" # rewrites test/golden after an intended rule change
+  - "Bash(npm run golden)" # rewrites test/golden and WORKFLOW.md's diagrams after an intended rule change
   - "Bash(node --test:*)" # one test file at a time
 
 # The rules agents work under, and the code that enforces them (CONTRACT.md §13 #21). Agents never change these:

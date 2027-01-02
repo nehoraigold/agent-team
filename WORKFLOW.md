@@ -22,26 +22,32 @@ The roles, in pipeline order: `pm` (triage), `designer` (design, only in repos w
 
 **A stage, when nothing goes wrong.** The diagrams in this file leave out the role a status names, because the moves are the same for every role. They're an overview: what you may do is in your `team.yml`.
 
+<!-- diagram stage: generated from catalog/ by npm run golden -->
+
 ```mermaid
 stateDiagram-v2
   direction LR
-  state "to do" as todo
-  state "next role: to do" as next_todo
-  state "in review" as review
+  state "to do" as to_do
+  state "next role: to do" as next_role_to_do
+  state "in review" as in_review
 
-  [*] --> todo : new issue, for triage
-  todo --> backlog : a dependency is open
-  backlog --> todo : the last one closed
-  todo --> working : claimed
-  working --> next_todo : handoff
+  [*] --> to_do : every new issue, for triage
+  to_do --> backlog : a dependency is open
+  backlog --> to_do : the last one closed
+  to_do --> working : claimed
+  working --> next_role_to_do : handoff
   working --> backlog : waits on another issue
-  working --> review : PR opened
-  review --> [*] : PR merged
+  working --> in_review : PR opened
+  in_review --> [*] : PR merged
 ```
+
+<!-- /diagram -->
 
 What an issue *is* lives in other labels: `type: feature`, `type: bug`, `type: tech debt`, `type: ux`, `type: docs` or `type: idea`; a priority, `P0` (broken or unsafe) to `P3` (nice to have); and `area: platform` when the whole change is in protected paths (`.github/`, `.claude/` or the others your `team.yml` lists).
 
 ## The pipeline
+
+<!-- diagram pipeline: generated from catalog/ by npm run golden -->
 
 ```mermaid
 flowchart TD
@@ -52,11 +58,13 @@ flowchart TD
   designer --> architect
   architect --> qa
   qa --> developer
-  developer --> pr([PR])
   developer -- "platform part" --> platform
-  platform --> pr
+  developer --> pr([PR])
+  platform --> pr([PR])
   pr -- "the owner approves" --> merged([merged])
 ```
+
+<!-- /diagram -->
 
 | Stage | Role | Output | Then |
 |---|---|---|---|
@@ -84,19 +92,23 @@ Ask instead of guessing whenever requirements are unclear or contradict each oth
 
 Post `**[Role] Needs human:**` with **one specific question** and the options you see, your recommendation first. Then run `set-status <N> "<your role>: asking owner"` and stop. Any reply from the owner moves the issue back to your `to do`, even one that only says they'll answer later, and the next run continues from what they wrote.
 
+<!-- diagram asking: generated from catalog/ by npm run golden -->
+
 ```mermaid
 stateDiagram-v2
   direction LR
-  state "to do" as todo
-  state "asking owner" as asking
-  state "next role: to do" as next_todo
+  state "to do" as to_do
+  state "asking owner" as asking_owner
+  state "next role: to do" as next_role_to_do
 
-  working --> asking : a question, or a sign-off
-  asking --> todo : the owner answers
-  todo --> working : claimed
-  asking --> next_todo : the owner signs off
-  next_todo --> asking : the sign-off is missing
+  to_do --> working : claimed
+  working --> asking_owner : a question, or a sign-off
+  asking_owner --> to_do : the owner answers
+  asking_owner --> next_role_to_do : the owner signs off
+  next_role_to_do --> asking_owner : the sign-off is missing
 ```
+
+<!-- /diagram -->
 
 **Several decisions go in one comment.** Number them, with lettered options and your recommendation as A, so the owner can reply `1. A, 2. B`. "Writing for the owner" below has the template. Anything that isn't a decision, such as an unclear requirement, stays one question per comment. If the reply leaves a decision open, ask only that one again, unless the reply signs off a gate (below).
 
@@ -189,27 +201,31 @@ The numbers are in agent-team's `catalog/limits.yml`, and the automation enforce
 
 **Leaving the normal path, and coming back:**
 
+<!-- diagram recovery: generated from catalog/ by npm run golden -->
+
 ```mermaid
 stateDiagram-v2
   direction LR
-  state "to do" as todo
-  state "any status" as any
-  state "on hold" as hold
-  state "in review" as review
-  state "asking owner" as asking
+  state "to do" as to_do
+  state "any status" as any_status
+  state "on hold" as on_hold
+  state "asking owner" as asking_owner
+  state "in review" as in_review
 
-  any --> hold : the owner says to wait
-  any --> blocked : waits on something outside the repo
-  hold --> todo : the owner
-  blocked --> todo : the owner
-  working --> todo : unfinished run
-  todo --> working : claimed
-  todo --> asking : too many unfinished runs
-  review --> asking : the PR closed without merging
-  review --> todo : the owner, without being asked
-  [*] --> review : no status, but an open PR
-  any --> [*] : issue closed
+  to_do --> working : claimed
+  any_status --> on_hold : the owner says to wait
+  any_status --> blocked : waits on something outside the repo
+  on_hold --> to_do : the owner
+  blocked --> to_do : the owner
+  working --> to_do : unfinished run
+  to_do --> asking_owner : too many unfinished runs
+  in_review --> asking_owner : the PR closed without merging
+  in_review --> to_do : the owner, without being asked
+  [*] --> in_review : no status, but an open PR
+  any_status --> [*] : issue closed
 ```
+
+<!-- /diagram -->
 
 ## Writing style
 
