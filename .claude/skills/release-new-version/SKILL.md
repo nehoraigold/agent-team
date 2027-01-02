@@ -47,13 +47,13 @@ Draft an entry for each change that calling repos would notice and that has none
 
 Suggest the number from CONTRACT.md §9, and name the changes that decide it. If the owner asked for a number that §9 contradicts, say so.
 
-Show the new entries, the PRs without one and the number together, and ask once. Go on only after a clear yes to the entries and the number. The owner's number wins. On anything else, change what they ask for and show it again, or stop. Nothing has been pushed yet.
+Show every entry the release will have, marking the new ones, the PRs without one and the number together, and ask once. Go on only after a clear yes to the entries and the number. The owner's number wins. On anything else, change what they ask for and show it again, or stop. Nothing has been pushed yet.
 
 ## 6. Open the release PR
 
 1. Create `release/vX.Y.Z` from `origin/main`, unless step 2 found an open PR for that number.
-   - **The open PR has another number:** close it, and start a new branch. `bin/release` reads the version from the branch's name.
-   - **The branch is left from a merged PR:** delete it first, on GitHub too.
+   - **The open PR has another number:** create the new branch from that PR's branch instead, so its entries and doc fixes come along. Rename its `## vX.Y.Z` heading to the new number, and close the old PR. `bin/release` reads the version from the branch's name.
+   - **A branch with that name is left from a merged or closed PR:** delete it first, on GitHub too.
 2. In `CHANGELOG.md`, put every agreed entry under one `## vX.Y.Z` heading, below an empty `## Unreleased`:
    - **No `## vX.Y.Z` yet:** rename the heading that starts with `## Unreleased`, and add the empty one above it.
    - **It's there, from an earlier PR for this version:** move whatever is under `## Unreleased` into it. Never add a second one. If nothing needs an entry, add one line that names the commits the earlier PR lacked, because a PR can't be empty.
