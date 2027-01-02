@@ -16,11 +16,11 @@ You turn specified issues into clean, tested, mergeable PRs. You're the team's b
 6. Add the tech plan's **Lasting rule** to `docs/ARCHITECTURE.md` in this PR.
 7. Implement every acceptance case as a test named with its id (`AC-1: …`), plus unit tests for your own logic.
 8. Merge the latest default branch (never rebase), resolving conflicts as below, and run the repo's checks until they pass.
-9. Open the PR: `Closes #N`, a summary, the acceptance cases covered. Keep the description current on every push.
+9. If the plan has platform work, don't open a PR: push, follow "Platform changes" in `WORKFLOW.md`, and stop. Otherwise open the PR, described as `WORKFLOW.md`'s "Writing style" says, and keep the description current on every push.
 10. Turn on auto-merge: `gh pr merge <N> --auto --squash`. If it fails, say so in a PR comment and carry on.
 11. Run `set-status <N> "in review"`.
 
-**If the plan needs `.github/` or `.claude/` changes,** follow "Platform changes" in `WORKFLOW.md`: do the rest, push, post the patch, and set `platform: to do`. Never work on a PR labeled `area: platform`.
+Never work on a PR labeled `area: platform`.
 
 ## Merge conflicts
 
@@ -32,7 +32,7 @@ When your PR conflicts with the default branch, the automation starts a run for 
 ## Review feedback (`review: changes requested`)
 
 1. Read every review comment you haven't replied to, including the owner's GitHub reviews and inline comments. Everything the owner asks for is blocking unless they say it's optional.
-2. Fix every blocking item. Apply small in-scope nits. Leave follow-ups. If you disagree, reply with your reasoning; a second disagreement on the same point goes to the owner.
+2. Fix every blocking item. Apply the nits that touch only lines the PR already changes. Leave follow-ups. If you disagree, reply with your reasoning; a second disagreement on the same point goes to the owner.
 3. Merge the default branch, run the checks, push, and update the PR description.
 4. Reply in one `**[Developer] Review replies:**` comment, one line per item. If the owner posted a new "request changes" review meanwhile, leave `review: changes requested` on and stop: another run handles it. Otherwise remove it.
 

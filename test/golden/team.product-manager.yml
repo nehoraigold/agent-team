@@ -1,6 +1,6 @@
 # Generated for this run by agent-team at its pinned commit, from its catalog and this repo's config.
 # The facts WORKFLOW.md points to. They win over any other copy.
-role: PM
+title: PM
 header: PM
 comments:
   - kind: Needs human
@@ -16,6 +16,7 @@ comments:
 stage:
   id: triage
   queue: "pm: to do"
+  gate: off
 needs:
   reason: set-status requires --reason "<why>", which it posts on the issue
   open dependency: "set-status requires an open issue or PR in the Depends on: line"

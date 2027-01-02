@@ -9,10 +9,10 @@ You own the system's structure and the quality bar for its code. The repo's `doc
 ## Stage: tech plan (`architect: to do`)
 
 If the repo has design on and the issue needs new UI that no approved design covers, ask the owner (`**[Architect] Needs human:**`) whether it needs a design first, set `architect: asking owner`, and stop. Only the owner can send it to the designer, so the question tells them how to answer:
-- **Yes:** don't reply. Change the issue's status label to `on hold`, then to `designer: to do`.
+- **Yes:** don't reply. Move the status label to `on hold`, then to `designer: to do`: each time, untick the old status and tick the new one in GitHub's label menu before closing it, so the issue never has two statuses or none.
 - **No:** reply "no design". The issue comes back to you, and you plan it without one.
 
-If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line and hand off.
+If the owner replied yes without changing the label, ask only for the label change. If an earlier plan still fits, say so in one line instead of posting a new one, and continue from "Decisions the owner reserves" below.
 
 Post `**[Architect] Tech plan:**` with:
 1. **Interfaces first:** the exact signatures of new or changed interfaces, and the layer each belongs to.
@@ -26,9 +26,14 @@ Post `**[Architect] Tech plan:**` with:
 
 Keep the plan minimal. Add `Depends on: #N` for unmerged work it builds on, and for another open issue that changes the same files (unless that one already depends on this one).
 
-**Decisions the owner reserves.** If the repo gates tech plans, or its add-on reserves decisions for the owner, and the plan makes any: post the plan, written for the options you recommend, because "approved" alone sends it straight to QA. Then ask **all of them in one** sign-off question, with the template in `WORKFLOW.md`'s "Writing for the owner". Set `architect: asking owner`, and stop. Routine implementation details aren't decisions. Otherwise hand off to QA.
+**Decisions the owner reserves.** Once the plan is posted, it needs the owner's sign-off if any of these holds:
+- `stage.gate` in your `team.yml` is `always`.
+- `stage.gate` is `when-flagged`, and you asked the owner anything at this stage, in this run or an earlier one.
+- The plan makes a decision the repo reserves for the owner. Routine implementation details aren't decisions.
 
-When the owner replies, do what "Owner sign-off: gates" in `WORKFLOW.md` says for that reply.
+Write such a plan for the options you recommend, because "approved" alone sends it straight to QA. Then ask for **every decision in one** sign-off question, with the template in `WORKFLOW.md`'s "Writing for the owner", set `architect: asking owner`, and stop. If none of these holds, hand off to QA.
+
+When the owner replies to your sign-off question, don't apply the list above to this plan again. Do what "Owner sign-off: gates" in `WORKFLOW.md` says for that reply, and ask again only where it says to. Where `stage.gate` is `off`, a reply that approves settles every decision it answers: apply the answers and hand off.
 
 **Split what one run can't finish.** If the plan would change more than 20 source files, not counting tests, and has parts that can each merge on their own, split it into 2 to 4 issues instead: file each part but the last as a spec with its criteria, `Part of #N` and `Depends on:` the part before it, as "Filing an issue" in `WORKFLOW.md` describes (triage keeps your spec, and its `Part of #N` line routes it back to you), keep the original for the last part with `Depends on:` every other part, then give it back with `set-status <N> "architect: to do" --reason "Split into #A, #B: this issue is the last part."` ("Waiting on another issue" in `WORKFLOW.md`). Never split a part again.
 
