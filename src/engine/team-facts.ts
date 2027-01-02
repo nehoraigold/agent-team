@@ -1,6 +1,6 @@
 import { Document, YAMLMap, YAMLSeq } from "yaml";
 import type { Requirement, Role } from "../catalog/catalog.ts";
-import { transitionSpace } from "../status/transition-space.ts";
+import { startsFromOwn, transitionSpace } from "../status/transition-space.ts";
 import type { Team } from "../team/team.ts";
 
 /** What each requirement in catalog/transitions.yml means to the agent: the legend for a move's needs. */
@@ -46,9 +46,11 @@ export function teamFacts(team: Team, role: Role): TeamFacts {
 }
 
 function agentMoves(team: Team, role: Role): AgentMove[] {
-  const own = (from: string) => from === "none" || from.startsWith(`${role.handle}: `);
   return transitionSpace(team)
-    .filter((move) => move.actor === "agent" && move.allowed && move.from !== move.to && own(move.from))
+    .filter(
+      (move) =>
+        move.actor === "agent" && move.allowed && move.from !== move.to && startsFromOwn(role.handle, move.from),
+    )
     .map(({ from, to, requires }) => (requires.length ? { from, to, needs: requires } : { from, to }));
 }
 

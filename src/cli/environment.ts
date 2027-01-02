@@ -46,3 +46,15 @@ export function positiveInt(text: string | undefined, what: string): number {
     throw new UsageError(`${what} must be a positive whole number.`);
   return number;
 }
+
+/**
+ * The calling agent's role handle, from AGENT_TEAM_ROLE (a role id, set by _agent.yml for the agent step), or
+ * undefined outside an agent's run. From the environment, so an agent's allowed command can't name another role.
+ */
+export function roleHandleFrom(env: NodeJS.ProcessEnv, team: Team): string | undefined {
+  const id = env.AGENT_TEAM_ROLE;
+  if (!id) return undefined;
+  const role = team.ciRoles.find((candidate) => candidate.id === id);
+  if (!role) throw new UsageError(`AGENT_TEAM_ROLE must be a role that runs in CI here, not "${id}".`);
+  return role.handle;
+}

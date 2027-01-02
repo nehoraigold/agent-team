@@ -27,6 +27,21 @@ describe("set-status", () => {
     assert.deepEqual([github.labelsOf(7), github.commentsOn(7)], [["qa: to do"], ["**[QA] Waiting:** Waits on #3."]]);
   });
 
+  it("checks the role AGENT_TEAM_ROLE names, and refuses one that isn't a CI role here", async () => {
+    const refused = fakeIo({ ...backend, AGENT_TEAM_ROLE: "architect" }, labelsOf(["pm: working"]));
+    assert.equal(await setStatus(["7", "developer: to do"], refused), 1);
+    assert.deepEqual(refused.errors, ['#7: the architect may move only its own issues, not one in "pm: working".']);
+    const unknown = fakeIo({ ...backend, AGENT_TEAM_ROLE: "designer" }, labelsOf(["pm: working"]));
+    assert.equal(await setStatus(["7", "architect: to do"], unknown), 1);
+    assert.deepEqual(unknown.errors, ['AGENT_TEAM_ROLE must be a role that runs in CI here, not "designer".']);
+  });
+
+  it("lets the role AGENT_TEAM_ROLE names move its own issue, by the role's handle", async () => {
+    const io = fakeIo({ ...backend, AGENT_TEAM_ROLE: "qa-engineer" }, labelsOf(["qa: working"]));
+    assert.equal(await setStatus(["7", "developer: to do"], io), 0);
+    assert.deepEqual(io.lines, ['#7: "qa: working" → "developer: to do".']);
+  });
+
   it("acts as the actor the environment names", async () => {
     const io = fakeIo({ ...backend, AGENT_TEAM_ACTOR: "engine" }, labelsOf(["qa: to do"]));
     assert.equal(await setStatus(["7", "qa: working"], io), 0);

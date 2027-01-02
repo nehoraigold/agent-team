@@ -15,6 +15,6 @@ export class ActorStatuses implements StatusWriter {
   }
 
   async set(issue: number, status: string): Promise<void> {
-    this.log(await this.setStatus.run(issue, status, this.actor));
+    this.log(await this.setStatus.run(issue, status, { actor: this.actor }));
   }
 }
