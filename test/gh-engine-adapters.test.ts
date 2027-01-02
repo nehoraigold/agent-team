@@ -6,6 +6,7 @@ import { GhIssues } from "../src/github/gh-issues.ts";
 import { GhPullRequests } from "../src/github/gh-pull-requests.ts";
 import { GhTimeline } from "../src/github/gh-timeline.ts";
 import { fakeGh } from "./support/fakes.ts";
+import { runJq } from "./support/jq.ts";
 
 const pages = (...items: unknown[][]) => JSON.stringify(items);
 const rawIssue = (number: number, fields: object = {}) => ({
@@ -178,7 +179,7 @@ describe("GhActions", () => {
     ]);
   });
 
-  it("lists runs for an event since a time, and tells a fork's run apart", async () => {
+  it("lists runs for an event since a time, asking gh only for the fields it reads, one per line", async () => {
     const raw = (id: number, fork: string | null) => ({
       id,
       display_title: "t",
@@ -191,10 +192,11 @@ describe("GhActions", () => {
       created_at: "c",
       repository: { full_name: "o/r" },
       head_repository: fork === null ? null : { full_name: fork },
+      jobs_url: "unread",
     });
-    const gh = fakeGh(() =>
-      JSON.stringify([{ workflow_runs: [raw(1, "o/r"), raw(2, "x/r")] }, { workflow_runs: [raw(3, null)] }]),
-    );
+    const runPages = [{ workflow_runs: [raw(1, "o/r"), raw(2, "x/r")] }, { workflow_runs: [raw(3, null)] }];
+    let printed = "";
+    const gh = fakeGh((args) => (printed = runJq(args[args.indexOf("--jq") + 1]!, runPages)));
     const runs = await new GhActions(gh, "main").runs("agent-review.yml", "pull_request", "2026-01-01T00:00:00Z");
     assert.deepEqual(
       runs.map((run) => [run.id, run.fromFork]),
@@ -216,10 +218,12 @@ describe("GhActions", () => {
       attempt: 2,
       createdAt: "c",
     });
-    assert.equal(
-      gh.calls[0]!.args[0],
+    assert.doesNotMatch(printed, /unread/);
+    assert.deepEqual(gh.calls[0]!.args.slice(0, 3), [
       "repos/{owner}/{repo}/actions/workflows/agent-review.yml/runs?event=pull_request&created=%3E%3D2026-01-01T00%3A00%3A00Z&per_page=100",
-    );
+      "--paginate",
+      "--jq",
+    ]);
   });
 
   it("re-runs a run's failed jobs, and reads a branch's last commit time", async () => {

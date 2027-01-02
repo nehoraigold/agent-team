@@ -10,9 +10,6 @@ export const ENTRY_POINTS = {
 /** agent-fix-conflicts.yml's run-name, which lets the engine tell which PR a run was for. */
 export const fixConflictsTitle = (pr: number): string => `Agent fix conflicts: PR #${pr}`;
 
-/** The coordinator's digest issue, which no stage works on. */
-export const DIGEST_TITLE = "Agent team status";
-
 /** The author name in comments that the engine writes. */
 export const AUTOMATION = "Automation";
 
@@ -41,8 +38,7 @@ export const VERDICT_SCHEMA = {
 
 export const AREA_PLATFORM = "area: platform";
 
-export type GateKind = "signed off" | "signed off with changes" | "minor";
-export const GATE_KINDS: readonly GateKind[] = ["signed off", "signed off with changes", "minor"];
+export type GateKind = "signed off" | "signed off with changes";
 
 export const gateLabel = (stageId: string, kind: GateKind): string => `gate: ${stageId.replaceAll("-", " ")} ${kind}`;
 

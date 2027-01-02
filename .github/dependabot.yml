@@ -8,7 +8,7 @@ updates:
       - /.github/agent-team/setup
     schedule:
       interval: weekly
-    # The owner moves the team's own pin by hand, in all eight entry points at once (CLAUDE.md).
+    # The owner moves the team's own pin by hand, in every entry point at once (CLAUDE.md).
     ignore:
       - dependency-name: nehoraigold/agent-team
       - dependency-name: nehoraigold/agent-team/*

@@ -8,13 +8,12 @@ on:
     - cron: "0 3 * * *" # qa-engineer: nightly run
     - cron: "0 5 * * 4" # architect: weekly sweep, Thursdays
     - cron: "0 6 * * *" # product-manager: daily grooming
-    - cron: "0 7 * * *" # coordinator: daily digest
   workflow_dispatch:
     inputs:
       role:
         description: Agent to run now
         type: choice
-        options: [coordinator, qa-engineer, product-manager, architect]
+        options: [qa-engineer, product-manager, architect]
       task:
         description: Optional one-off task that replaces the routine (runs with higher limits)
         type: string
@@ -29,7 +28,7 @@ permissions:
 
 jobs:
   routine:
-    uses: nehoraigold/agent-team/.github/workflows/routine.yml@07c1f53e814d663dbe42134d5345d4c00ed79884ea96291b2cdb71290deb3a65 # main, before v1.0.0
+    uses: nehoraigold/agent-team/.github/workflows/routine.yml@15d1fe7ed23de689588c1513045eafa5a7485e91eda0db2dfc0fc474a0d485b3 # main, before v1.0.0
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     with:
@@ -37,6 +36,5 @@ jobs:
         ${{ inputs.role
           || (github.event.schedule == '0 3 * * *' && 'qa-engineer')
           || (github.event.schedule == '0 5 * * 4' && 'architect')
-          || (github.event.schedule == '0 6 * * *' && 'product-manager')
-          || 'coordinator' }}
+          || 'product-manager' }}
       task: ${{ inputs.task }}

@@ -1,0 +1,41 @@
+# Generated for this run by agent-team at its pinned commit, from its catalog and this repo's config.
+# The facts WORKFLOW.md points to. They win over any other copy.
+title: PM
+header: PM
+comments:
+  - kind: Needs human
+    when: A question for the owner, as WORKFLOW.md's "Asking the owner" describes
+  - kind: Waiting
+    when: Why the issue waits. set-status posts it from --reason; never post it yourself
+  - kind: Note
+    when: Anything else a later reader needs, such as a change to an earlier plan
+  - kind: Triaged
+    when: "The triage result: priority, route and why"
+  - kind: Declined
+    when: An idea you close as not planned, and why
+stage:
+  id: triage
+  queue: "pm: to do"
+  gate: off
+protected_paths:
+  - .github/
+  - .claude/
+  - lib/data/migrations/
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
+moves:
+  - { from: none, to: "pm: to do" }
+  - { from: "pm: backlog", to: "pm: blocked" }
+  - { from: "pm: to do", to: "pm: blocked" }
+  - { from: "pm: working", to: "pm: to do", needs: [ reason, open dependency ] }
+  - { from: "pm: working", to: "pm: asking owner" }
+  - { from: "pm: working", to: "pm: blocked" }
+  - { from: "pm: working", to: "designer: backlog" }
+  - { from: "pm: working", to: "designer: to do" }
+  - { from: "pm: working", to: "architect: backlog" }
+  - { from: "pm: working", to: "architect: to do" }
+  - { from: "pm: working", to: "developer: backlog" }
+  - { from: "pm: working", to: "developer: to do" }
+  - { from: "pm: working", to: on hold, needs: [ reason ] }
+  - { from: "pm: asking owner", to: "pm: blocked" }

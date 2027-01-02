@@ -1,4 +1,4 @@
-import type { Actor } from "../catalog/catalog.ts";
+import type { Actor } from "../catalog/actors.ts";
 import type { SetStatus } from "../commands/set-status.ts";
 import type { StatusWriter } from "./context.ts";
 
@@ -15,6 +15,6 @@ export class ActorStatuses implements StatusWriter {
   }
 
   async set(issue: number, status: string): Promise<void> {
-    this.log(await this.setStatus.run(issue, status, this.actor));
+    this.log(await this.setStatus.run(issue, status, { actor: this.actor }));
   }
 }

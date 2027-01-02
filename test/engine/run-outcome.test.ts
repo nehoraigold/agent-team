@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { readRunOutcome, stepOutcome, unfinishedReason, type RunOutcome } from "../../src/engine/run-outcome.ts";
+import { LOST, readRunOutcome, stepOutcome, unfinishedReason, type RunOutcome } from "../../src/engine/run-outcome.ts";
 
 const folder = await mkdtemp(join(tmpdir(), "run-"));
 const file = async (name: string, text: string) => {
@@ -12,6 +12,12 @@ const file = async (name: string, text: string) => {
 };
 
 describe("unfinishedReason", () => {
+  it("counts a lost run, which the sweep finishes for", () =>
+    assert.deepEqual(unfinishedReason(LOST), {
+      kind: "stopped",
+      reason: "its run ended without sending the issue back",
+    }));
+
   const maxTurns = { subtype: "error_max_turns", isError: true };
   const cases: [RunOutcome, "failed" | "stopped", RegExp][] = [
     [{ step: "cancelled", started: true }, "failed", /^the run was cancelled$/],

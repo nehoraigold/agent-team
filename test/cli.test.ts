@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { main as setStatus } from "../src/cli/set-status.ts";
 import { main as syncLabels } from "../src/cli/sync-labels.ts";
+import { FakeGitHub } from "./support/fake-github.ts";
 import { fakeGh, fakeIo } from "./support/fakes.ts";
 import { repoWithTamperedCheckout } from "./support/git-repo.ts";
 import { FIXTURES } from "./support/team.ts";
@@ -15,6 +16,30 @@ describe("set-status", () => {
     const io = fakeIo(backend, labelsOf(["pm: working"]));
     assert.equal(await setStatus(["7", "architect: to do"], io), 0);
     assert.deepEqual(io.lines, ['#7: "pm: working" → "architect: to do".']);
+  });
+
+  it("passes --reason on, for a move that requires one", async () => {
+    const github = new FakeGitHub()
+      .addIssue({ number: 7, labels: ["qa: working"], body: "Depends on: #3" })
+      .addIssue({ number: 3 });
+    const io = fakeIo(backend, github);
+    assert.equal(await setStatus(["7", "qa: to do", "--reason", "Waits on #3."], io), 0);
+    assert.deepEqual([github.labelsOf(7), github.commentsOn(7)], [["qa: to do"], ["**[QA] Waiting:** Waits on #3."]]);
+  });
+
+  it("checks the role AGENT_TEAM_ROLE names, and refuses one that isn't a CI role here", async () => {
+    const refused = fakeIo({ ...backend, AGENT_TEAM_ROLE: "architect" }, labelsOf(["pm: working"]));
+    assert.equal(await setStatus(["7", "developer: to do"], refused), 1);
+    assert.deepEqual(refused.errors, ['#7: the architect may move only its own issues, not one in "pm: working".']);
+    const unknown = fakeIo({ ...backend, AGENT_TEAM_ROLE: "designer" }, labelsOf(["pm: working"]));
+    assert.equal(await setStatus(["7", "architect: to do"], unknown), 1);
+    assert.deepEqual(unknown.errors, ['AGENT_TEAM_ROLE must be a role that runs in CI here, not "designer".']);
+  });
+
+  it("lets the role AGENT_TEAM_ROLE names move its own issue, by the role's handle", async () => {
+    const io = fakeIo({ ...backend, AGENT_TEAM_ROLE: "qa-engineer" }, labelsOf(["qa: working"]));
+    assert.equal(await setStatus(["7", "developer: to do"], io), 0);
+    assert.deepEqual(io.lines, ['#7: "qa: working" → "developer: to do".']);
   });
 
   it("acts as the actor the environment names", async () => {
@@ -42,6 +67,9 @@ describe("set-status", () => {
     ["-1", "pm: to do"],
     ["1.5", "pm: to do"],
     ["7", "pm: to do", "extra"],
+    ["7", "pm: to do", "--reason"],
+    ["7", "pm: to do", "--why", "because"],
+    ["7", "pm: to do", "--reason", "because", "extra"],
   ];
   for (const args of badArguments) {
     it(`prints usage for ${JSON.stringify(args)}`, async () => {
@@ -76,7 +104,7 @@ describe("sync-labels", () => {
     );
     const io = fakeIo(backend, gh);
     assert.equal(await syncLabels([], io), 0);
-    assert.match(io.lines[0]!, /^Created 45, updated 1, unchanged 0\.$/);
+    assert.match(io.lines[0]!, /^Created 44, updated 1, unchanged 0\.$/);
     assert.ok(io.lines.includes("+ architect: working"));
     assert.ok(io.lines.includes("~ P1"));
     assert.equal(io.lines.at(-1), "Not managed by agent-team (left alone): bug");

@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 
 /** How the agent step ended: its outcome, and the result message claude-code-action wrote, if any. */
 export interface RunOutcome {
-  readonly step: "success" | "failure" | "cancelled" | "skipped";
+  /** lost: the run ended before its Finish step could act, so the sweep finishes for it (ReleaseStuck). */
+  readonly step: "success" | "failure" | "cancelled" | "skipped" | "lost";
   /** Whether claude-code-action got as far as starting Claude. */
   readonly started: boolean;
   readonly result?: { readonly subtype: string; readonly isError: boolean };
@@ -24,8 +25,12 @@ export type Unfinished =
   | { readonly kind: "failed"; readonly reason: string }
   | { readonly kind: "stopped"; readonly reason: string };
 
+/** A run that ended before its Finish step could act. No workflow step reports it. */
+export const LOST: RunOutcome = { step: "lost", started: true };
+
 /** Why a run that left its issue in "working" didn't finish. */
 export function unfinishedReason({ step, started, result }: RunOutcome): Unfinished {
+  if (step === "lost") return { kind: "stopped", reason: "its run ended without sending the issue back" };
   if (step === "cancelled") return { kind: "failed", reason: "the run was cancelled" };
   if (step === "skipped" || (step === "failure" && !started)) return { kind: "not started" };
   if (result?.subtype === "error_max_turns") return { kind: "stopped", reason: "it reached the turn limit" };

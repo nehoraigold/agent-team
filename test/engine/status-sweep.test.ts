@@ -11,13 +11,12 @@ describe("StatusSweep", () => {
       .addIssue({ number: 2, author: BOT })
       .addIssue({ number: 3, labels: ["qa: to do"] })
       .addIssue({ number: 4 })
-      .addIssue({ number: 5, title: "Agent team status", author: BOT })
       .addPr({ number: 9, closes: [4] });
     const { context } = await engineFor("backend", github);
     assert.equal(await new StatusSweep(context).run(), 3);
     assert.deepEqual(
-      [1, 2, 3, 4, 5].map((n) => github.labelsOf(n)),
-      [["type: bug", "pm: to do"], ["pm: to do"], ["qa: to do"], ["in review"], []],
+      [1, 2, 3, 4].map((n) => github.labelsOf(n)),
+      [["type: bug", "pm: to do"], ["pm: to do"], ["qa: to do"], ["in review"]],
     );
   });
 

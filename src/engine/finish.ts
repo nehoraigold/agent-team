@@ -5,7 +5,9 @@ import { formatStatus } from "../status/status.ts";
 import type { EngineContext } from "./context.ts";
 import { unfinishedReason, type RunOutcome } from "./run-outcome.ts";
 
-const UNFINISHED = `**[${AUTOMATION}] Unfinished run`;
+const UNFINISHED = header(AUTOMATION, "Unfinished run");
+/** What every unfinished-run comment starts with, including those posted before the header had its colon. */
+const UNFINISHED_PREFIX = `**[${AUTOMATION}] Unfinished run`;
 
 /**
  * After an agent's run on an issue: a run that left the issue in "<handle>: working" didn't finish.
@@ -58,7 +60,7 @@ export class Finish {
     const { github, statuses, team } = this.context;
     const limit = team.catalog.limits.unfinishedRuns;
     const count = unfinishedSinceOwner(await github.timeline.events(issue), team.catalog.trust.engine) + 1;
-    const line = `${UNFINISHED} (${count} of ${limit}): ${reason}.** [Run](${runUrl})`;
+    const line = `${UNFINISHED} (${count} of ${limit}) ${reason}. [Run](${runUrl})`;
     this.context.log(`::error::The ${team.roleOf(stage).title} ended without finishing #${issue}: ${reason}.`);
     if (count < limit) {
       await github.issues.comment(issue, `${line} Retrying now.`);
@@ -90,7 +92,7 @@ export function unfinishedSinceOwner(events: readonly TimelineEvent[], engine: s
   let count = 0;
   for (const event of events) {
     if (event.kind === "unlabeled" && event.label?.endsWith(": asking owner")) count = 0;
-    else if (event.kind === "commented" && event.actor === engine && event.body?.startsWith(UNFINISHED)) count++;
+    else if (event.kind === "commented" && event.actor === engine && event.body?.startsWith(UNFINISHED_PREFIX)) count++;
   }
   return count;
 }

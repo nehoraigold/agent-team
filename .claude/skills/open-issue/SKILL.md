@@ -3,7 +3,7 @@ name: open-issue
 description: Turn the owner's idea into a spec and file it as a GitHub issue once they confirm.
 argument-hint: "[idea]"
 disable-model-invocation: true
-allowed-tools: Bash(git fetch origin main), Bash(gh api user --jq .login), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue view:*)
+allowed-tools: Bash(git fetch origin), Bash(gh api user --jq .login), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue view:*)
 ---
 
 # Open an issue
@@ -28,8 +28,8 @@ Run `gh api user --jq .login` and `gh repo view --json owner --jq .owner.login`.
 
 Triage runs at the commit the team is pinned to, so read the names there, not in the working tree.
 
-1. Run `git fetch origin main`.
-2. Run `git show origin/main:.github/workflows/agent-pipeline.yml`. The pin is everything after `@` on its `uses:` line, up to the next space.
+1. Run `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name` for the default branch, then `git fetch origin`. In the next step, type the branch's name in full.
+2. Run `git show origin/<default branch>:.github/workflows/agent-pipeline.yml`. The pin is everything after `@` on its `uses:` line, up to the next space. In steps 3 and 4, type the pin in full, never through a shell variable: in zsh, `$pin:c…` reads `:c` as a modifier and names the wrong revision.
 3. Run `git show <pin>:catalog/labels.yml`. Take the types from `types.values` and the priorities from `priorities`, each with its description. A type's label is `type: <key>`.
 4. Run `git show <pin>:roles/product-manager.md`. From "Stage: triage", take the template's sections, which of them make a body already a spec, and how the owner's priority line is written.
 

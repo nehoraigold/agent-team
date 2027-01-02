@@ -148,7 +148,10 @@ describe("engine claim and finish", () => {
       const { comments, ...rest } = await finishWorking({ AGENT_OUTCOME: "failure", ...env });
       assert.deepEqual(rest, { code: 1, labels: ["architect: to do"], dispatched: 1 });
       assert.equal(comments.length, 1);
-      assert.match(comments[0]!, /Unfinished run \(1 of 3\): it stopped before it finished, usually at the time limit/);
+      assert.match(
+        comments[0]!,
+        /Unfinished run:\*\* \(1 of 3\) it stopped before it finished, usually at the time limit/,
+      );
     }
   });
 });
@@ -160,8 +163,8 @@ describe("engine instructions", () => {
       cwd: await repoWithTamperedCheckout(),
     });
     assert.equal(code, 0);
-    assert.deepEqual(io.lines, ["Trusted instructions: role.md, WORKFLOW.md."]);
-    assert.deepEqual((await readdir(folder)).sort(), ["WORKFLOW.md", "role.md"]);
+    assert.deepEqual(io.lines, ["Trusted instructions: role.md, WORKFLOW.md, team.yml."]);
+    assert.deepEqual((await readdir(folder)).sort(), ["WORKFLOW.md", "role.md", "team.yml"]);
   });
 });
 
@@ -176,8 +179,27 @@ describe("engine PR steps", () => {
     const github = new FakeGitHub().addPr({ number: 9, files: [".github/x"] }).addPr({ number: 10, files: ["a"] });
     const blocked = await runEngine(["check-paths", "developer", "9"], { github });
     assert.equal(blocked.code, 1);
-    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes \.github\//);
+    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes protected paths \(\.github\/x\)/);
     assert.equal((await runEngine(["check-paths", "developer", "10"], { github })).code, 0);
+  });
+
+  it("check-paths exits 1 for a path only the repo's config protects", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, files: ["lib/data/migrations/1.sql"] });
+    const blocked = await runEngine(["check-paths", "developer", "9"], { github, config: "app" });
+    assert.equal(blocked.code, 1);
+    assert.match(blocked.io.errors[0]!, /^::error::PR #9 changes protected paths \(lib\/data\/migrations\/1\.sql\)/);
+  });
+
+  it("require-token passes only when the entry point passed the token, and says how to set it", async () => {
+    assert.equal((await runEngine(["require-token"], { env: { HAS_TOKEN: "true" } })).code, 0);
+    for (const env of [{ HAS_TOKEN: "false" }, {}]) {
+      const { code, io } = await runEngine(["require-token"], { env });
+      assert.equal(code, 1);
+      assert.deepEqual(io.errors, [
+        "::error::The entry point didn't pass CLAUDE_CODE_OAUTH_TOKEN. Set it with: gh secret set CLAUDE_CODE_OAUTH_TOKEN",
+      ]);
+    }
+    assert.deepEqual((await runEngine(["require-token", "extra"])).io.errors, ["Usage: engine require-token"]);
   });
 
   it("check-verdict passes only when the reviewer's structured output approves, whatever the labels say", async () => {
@@ -252,6 +274,17 @@ describe("engine housekeeping", () => {
     });
     assert.deepEqual(github.labelsOf(3), ["qa: to do"]);
     assert.equal(github.repoLabelList.length, 0);
+  });
+
+  it("in a sweep, releases an issue a lost run left in working", async () => {
+    const github = new FakeGitHub().addIssue({ number: 4, labels: ["qa: working"] });
+    github.record(4, { kind: "labeled", label: "qa: working" });
+    await runEngine(["housekeeping"], { github, event: sweep });
+    assert.deepEqual(github.labelsOf(4), ["qa: to do"]);
+    assert.match(
+      github.commentsOn(4)[0]!,
+      /Unfinished run:\*\* \(1 of 3\) its run ended without sending the issue back/,
+    );
   });
 
   it("does nothing, and runs nothing, for an event it doesn't handle", async () => {

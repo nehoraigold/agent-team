@@ -108,7 +108,10 @@ describe("ReviewRounds", () => {
     const { context } = await engineFor("backend", github);
     assert.equal(await new ReviewRounds(context).allowed(9, false), false);
     assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
-    assert.match(github.commentsOn(9)[0]!, /Review round limit reached \(3 of 3\)/);
+    assert.match(
+      github.commentsOn(9)[0]!,
+      /^\*\*\[Automation\] Needs human:\*\* The review round limit is reached \(3 of 3\)/,
+    );
   });
 
   it("records the owner's GitHub review as the label, which resets the count", async () => {
@@ -123,7 +126,8 @@ describe("ReviewRounds", () => {
 
 describe("ProtectedPaths", async () => {
   const team = await teamFor("backend");
-  const check = (github: FakeGitHub, role: string) => new ProtectedPaths(github.pulls, OWNER).check(9, team.role(role));
+  const check = (github: FakeGitHub, role: string, patterns = team.protectedPaths) =>
+    new ProtectedPaths(github.pulls, OWNER, patterns).check(9, team.role(role));
 
   it("allows a PR that changes no protected path", async () =>
     assert.equal((await check(new FakeGitHub().addPr({ number: 9, files: ["src/a.ts"] }), "developer")).allowed, true));
@@ -146,9 +150,19 @@ describe("ProtectedPaths", async () => {
     const agent = new FakeGitHub().addPr({ number: 9, labels: ["area: platform"], files: ["a", ".claude/x"] });
     assert.match(
       (await check(agent, "qa-engineer")).reason,
-      /only the platform engineer may change\. Skipping the QA engineer/,
+      /changes protected paths \(\.claude\/x\), which only the platform engineer may change\. Skipping the QA engineer/,
     );
     const unlabeled = new FakeGitHub().addPr({ number: 9, author: OWNER, files: [".github/x"] });
     assert.equal((await check(unlabeled, "qa-engineer")).allowed, false);
+  });
+
+  it("protects the repo's own protected paths the same way", async () => {
+    const github = new FakeGitHub().addPr({ number: 9, files: ["src/a.ts", "catalog/trust.yml"] });
+    const patterns = [...team.protectedPaths, "catalog/trust.yml"];
+    assert.equal((await check(github, "developer")).allowed, true);
+    assert.match(
+      (await check(github, "developer", patterns)).reason,
+      /changes protected paths \(catalog\/trust\.yml\)/,
+    );
   });
 });

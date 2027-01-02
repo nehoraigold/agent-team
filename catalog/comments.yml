@@ -1,0 +1,40 @@
+# Every kind of comment the team posts. A comment starts with **[<header>] <kind>:**, where <header> is the
+# role's header in roles.yml, or Automation for the engine. Nothing else counts as a header.
+# by: the roles that post it (ids from roles.yml), any (every role), or automation (the engine).
+# when: what the comment is for, as the agent's team.yml tells it.
+
+- {
+    kind: Needs human,
+    by: [any, automation],
+    when: 'A question for the owner, as WORKFLOW.md''s "Asking the owner" describes',
+  }
+- { kind: Waiting, by: [any], when: "Why the issue waits. set-status posts it from --reason; never post it yourself" }
+- { kind: Note, by: [any], when: "Anything else a later reader needs, such as a change to an earlier plan" }
+- { kind: Triaged, by: [product-manager], when: "The triage result: priority, route and why" }
+- { kind: Declined, by: [product-manager], when: "An idea you close as not planned, and why" }
+- { kind: Design spec, by: [designer], when: "The design stage's output" }
+- { kind: Tech plan, by: [architect], when: "The tech plan stage's output" }
+- { kind: Test plan, by: [qa-engineer], when: "The test plan stage's output" }
+- { kind: Progress, by: [developer], when: "The one progress comment on the issue, edited as you go" }
+- {
+    kind: Needs platform,
+    by: [developer],
+    when: "The patch for your protected_paths that the platform engineer applies",
+  }
+- {
+    kind: Approved,
+    by: [designer, architect, qa-engineer],
+    when: "A PR review that approves, with the commit reviewed",
+  }
+- {
+    kind: Changes requested,
+    by: [designer, architect, qa-engineer],
+    when: "A PR review that requests changes, with the commit reviewed",
+  }
+- {
+    kind: Review replies,
+    by: [developer, platform-engineer],
+    when: "The builder's one line per review item: fixed, skipped or disagreed, and why",
+  }
+- { kind: PR opened, by: [platform-engineer], when: "The platform PR's link, when the issue moves to in review" }
+- { kind: Unfinished run, by: [automation], when: "A run that ended with its issue still in working" }

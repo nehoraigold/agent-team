@@ -19,7 +19,7 @@ Run `npm run check` before you push, and make sure it passes.
 
 ## The owner decides
 
-**Contract, guardrail and release decisions belong to the owner.** That covers anything `CONTRACT.md` calls a decision, a change to a public workflow's interface, the config schema, the Setup interface or the protocol, and any change to what agents may do (`catalog/trust.yml`, `catalog/tools.yml`, the schema's tool rules, protected paths). Present the options, the trade-offs and a recommendation, then wait. If nobody is there to ask, post `**[Role] Needs human:**` on the issue, set your `<role>: asking owner` status, and stop. Routine implementation details don't need a question.
+**Contract, guardrail and release decisions belong to the owner.** That covers anything `CONTRACT.md` calls a decision, a change to a public workflow's interface, the config schema, the Setup interface or the protocol, and any change to what agents may do: the `protected-paths` in `.github/agent-team/config.yml`, and `.github/` and `.claude/`. Present the options, the trade-offs and a recommendation, then wait. If nobody is there to ask, post `**[Role] Needs human:**` on the issue, set your `<role>: asking owner` status, and stop. Routine implementation details don't need a question.
 
 Record each decision in the issue or PR. A lasting rule becomes one line in `docs/ARCHITECTURE.md` ending with `(why: #N)`. A contract decision also goes in `CONTRACT.md` §13.
 
@@ -36,7 +36,7 @@ The rules are in `docs/ARCHITECTURE.md` and `CONTRACT.md` §4 and §12. In short
 
 ## Changing the team that runs here
 
-The team here runs at the commit its entry points pin, never at a branch. A merged change to the engine, the catalog, the roles or `WORKFLOW.md` reaches it only when the owner releases a version (`/release-new-version`, #17) and adopts it (`/update-agent-team`, #38). Agents never release, tag or move a pin. Until those skills exist, the owner moves the pin by hand: a platform PR that changes the same SHA in every `.github/workflows/agent-*.yml` file. A test fails if they differ from `templates/` in anything but that pin. CONTRACT.md §10 describes how every kind of change travels.
+The team here runs at the commit its entry points pin, never at a branch, so a merged change to the engine, the catalog, the roles or `WORKFLOW.md` reaches it only when the owner releases a version and moves the pin. Agents never release, tag or move a pin. Until `/update-agent-team` (#38) exists, the owner moves it with `/platform`: the same SHA in every `.github/workflows/agent-*.yml`, which a test holds equal to `templates/` in everything else. CONTRACT.md §10 describes how every kind of change travels.
 
 ## This repo is public
 

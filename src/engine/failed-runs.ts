@@ -22,12 +22,24 @@ export function judgeFailedRuns(
   kind: RunKind,
   retries: number,
 ): JudgedRun[] {
+  return judgeRuns(runs, prs, kind, retries).filter(({ run }) => run.conclusion === "failure");
+}
+
+/** Judges every run by the same rules, as if it had failed, so a caller can also ask about one still going. */
+export function judgeRuns(
+  runs: readonly WorkflowRun[],
+  prs: readonly PullRequestSummary[],
+  kind: RunKind,
+  retries: number,
+): JudgedRun[] {
   const counted = runs.filter((run) => run.conclusion !== "skipped").map((run) => ({ run, pr: prFor(run, prs, kind) }));
   const newest = new Map<number | undefined, number>();
   for (const { run, pr } of counted) newest.set(pr?.number, Math.max(newest.get(pr?.number) ?? 0, run.id));
-  return counted
-    .filter(({ run }) => run.conclusion === "failure")
-    .map(({ run, pr }) => ({ run, pr: pr?.number, verdict: verdict(run, pr, newest.get(pr?.number)!, kind, retries) }));
+  return counted.map(({ run, pr }) => ({
+    run,
+    pr: pr?.number,
+    verdict: verdict(run, pr, newest.get(pr?.number)!, kind, retries),
+  }));
 }
 
 function prFor(run: WorkflowRun, prs: readonly PullRequestSummary[], kind: RunKind): PullRequestSummary | undefined {

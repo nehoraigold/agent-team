@@ -66,22 +66,25 @@ describe("Finish", () => {
     assert.equal(finished, false);
     assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
     assert.deepEqual(github.commentsOn(2), [
-      `**[Automation] Unfinished run (1 of 3): it ended without a handoff, a question or a PR.** [Run](${URL}) Retrying now.`,
+      `**[Automation] Unfinished run:** (1 of 3) it ended without a handoff, a question or a PR. [Run](${URL}) Retrying now.`,
     ]);
     assert.deepEqual(github.dispatched, [{ workflow: "agent-pipeline.yml", inputs: {} }]);
     assert.match(lines.at(-1)!, /^::error::The architect ended without finishing #2/);
   });
 
-  it("AC-3.2: asks the owner at the limit, counting only since the owner last answered", async () => {
+  it("AC-3.2: asks the owner at the limit, counting only since the owner last answered, in either header format", async () => {
     const github = new FakeGitHub().addIssue({ number: 2, labels: ["architect: working"] });
     github
       .record(2, unfinishedComment(1))
       .record(2, unfinishedComment(2))
       .record(2, { kind: "unlabeled", label: "architect: asking owner" });
-    github.record(2, unfinishedComment(1)).record(2, unfinishedComment(2));
+    // One from before the header had its colon, one after.
+    github
+      .record(2, unfinishedComment(1))
+      .record(2, { ...unfinishedComment(2), body: "**[Automation] Unfinished run:** (2 of 3) x." });
     await finish(github, "tech-plan", 2, TIMED_OUT);
     assert.deepEqual(github.labelsOf(2), ["architect: asking owner"]);
-    assert.match(github.commentsOn(2).at(-2)!, /Unfinished run \(3 of 3\): it stopped before it finished/);
+    assert.match(github.commentsOn(2).at(-2)!, /Unfinished run:\*\* \(3 of 3\) it stopped before it finished/);
     assert.match(github.commentsOn(2).at(-1)!, /^\*\*\[Automation\] Needs human:\*\* The architect keeps stopping/);
     assert.deepEqual(github.dispatched, []);
   });
@@ -105,7 +108,7 @@ describe("Finish", () => {
     assert.equal(finished, false);
     assert.deepEqual(github.labelsOf(2), ["architect: to do"]);
     assert.deepEqual(github.commentsOn(2), [
-      `**[Automation] Unfinished run (1 of 3): it stopped before it finished, usually at the time limit.** [Run](${URL}) Retrying now.`,
+      `**[Automation] Unfinished run:** (1 of 3) it stopped before it finished, usually at the time limit. [Run](${URL}) Retrying now.`,
     ]);
     assert.deepEqual(github.dispatched, [{ workflow: "agent-pipeline.yml", inputs: {} }]);
     assert.equal(
@@ -151,7 +154,7 @@ describe("Finish, when the agent never started", () => {
     assert.deepEqual([github.commentsOn(2), github.dispatched], [[], []]);
     await runAgain(TIMED_OUT);
     assert.equal(github.commentsOn(2).length, 1);
-    assert.match(github.commentsOn(2)[0]!, /Unfinished run \(1 of 3\)/);
+    assert.match(github.commentsOn(2)[0]!, /Unfinished run:\*\* \(1 of 3\)/);
   });
 
   it("AC-1.7: still moves a builder's issue with an open PR to in review", async () => {

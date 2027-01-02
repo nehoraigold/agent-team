@@ -21,7 +21,7 @@ export interface Admission {
   readonly status: string;
 }
 
-/** The WIP rules (CONTRACT.md §5.8, "backlog"): which backlog issues may move to "to do" now. */
+/** The WIP rules (WORKFLOW.md, "Limits and recovery"): which backlog issues may move to "to do" now. */
 export class WipRules {
   private readonly team: Team;
   private readonly vocabulary: StatusVocabulary;

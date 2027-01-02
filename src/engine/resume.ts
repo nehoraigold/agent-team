@@ -2,6 +2,7 @@ import type { Stage } from "../catalog/catalog.ts";
 import { REVIEW, gateLabel, isHeaderComment } from "../protocol/protocol.ts";
 import type { EngineContext, StatusWriter } from "./context.ts";
 import { classifyReply } from "./reply.ts";
+import type { ReviewRerun } from "./rerun-reviews.ts";
 
 /** A new comment, as resume.yml's event gives it. */
 export interface NewComment {
@@ -20,11 +21,13 @@ export interface NewComment {
 export class Resume {
   private readonly context: EngineContext;
   private readonly statuses: StatusWriter;
+  private readonly reviews: ReviewRerun;
 
-  /** statuses writes as resume, whose transitions only an answer may make. */
-  constructor(context: EngineContext, statuses: StatusWriter) {
+  /** statuses writes as resume, whose transitions only an answer may make. reviews re-runs a PR's reviewers. */
+  constructor(context: EngineContext, statuses: StatusWriter, reviews: ReviewRerun) {
     this.context = context;
     this.statuses = statuses;
+    this.reviews = reviews;
   }
 
   /** Whether the pipeline should run now. */
@@ -46,7 +49,8 @@ export class Resume {
   private async resumeReview(comment: NewComment): Promise<boolean> {
     if (!this.isOwner(comment)) return this.ignore("On a PR, only the owner's reply counts.");
     await this.context.github.issues.removeLabel(comment.issue, REVIEW.askingOwner);
-    this.context.log(`The owner answered on PR #${comment.issue}; the next sweep runs its reviewers again.`);
+    this.context.log(`The owner answered on PR #${comment.issue}.`);
+    await this.reviews.rerun(comment.issue);
     return false;
   }
 

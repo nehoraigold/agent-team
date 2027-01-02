@@ -1,5 +1,6 @@
 import type { Label } from "../labels/label.ts";
 import type { GhApi } from "./gh-cli.ts";
+import { ghLines } from "./gh-pages.ts";
 import type { RepoLabels } from "./github.ts";
 
 /** RepoLabels through "gh api". */
@@ -12,11 +13,7 @@ export class GhRepoLabels implements RepoLabels {
 
   async list(): Promise<readonly Label[]> {
     const jq = '.[] | {name, color, description: (.description // "")}';
-    const out = await this.gh(["repos/{owner}/{repo}/labels", "--paginate", "--jq", jq]);
-    return out
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => JSON.parse(line) as Label);
+    return (await ghLines(this.gh, "repos/{owner}/{repo}/labels", jq)) as Label[];
   }
 
   async create(label: Label): Promise<void> {

@@ -1,14 +1,16 @@
 # Every role on the team.
-# handle: the short name in status labels, review labels and comment prefixes. Unique.
+# handle: the short name in status and review labels. Unique.
+# header: how the role's comments start, as in **[Architect] Tech plan:**
 # title: how label descriptions name the role ("The architect is writing the tech plan").
 # reviews: whether the role reviews PRs and adds "review: <handle> approved": always, or design-paths for only
 #   the PRs that change the calling repo's design.paths.
-# builds: the role writes the code and opens the PR, so it never works on PRs that change .github/ or .claude/.
+# builds: the role writes the code and opens the PR, so it never works on PRs that change protected paths.
 # routine: the role's scheduled task, if it has one.
 # local: runs on the owner's machine through /platform, never in CI.
 
 product-manager:
   handle: pm
+  header: PM
   title: PM
   model: claude-sonnet-5-6
   max_turns: 40
@@ -18,6 +20,7 @@ product-manager:
 
 designer:
   handle: designer
+  header: Designer
   title: designer
   model: claude-sonnet-5-6
   max_turns: 100
@@ -27,6 +30,7 @@ designer:
 
 architect:
   handle: architect
+  header: Architect
   title: architect
   model: claude-opus-5-6
   max_turns: 80
@@ -37,6 +41,7 @@ architect:
 
 qa-engineer:
   handle: qa
+  header: QA
   title: QA engineer
   model: claude-sonnet-5-6
   max_turns: 60
@@ -47,6 +52,7 @@ qa-engineer:
 
 developer:
   handle: developer
+  header: Developer
   title: developer
   model: claude-opus-5-6
   max_turns: 300
@@ -56,14 +62,6 @@ developer:
 
 platform-engineer:
   handle: platform
+  header: Platform
   title: platform engineer
   local: true
-
-coordinator:
-  handle: coordinator
-  title: coordinator
-  model: claude-sonnet-5-6
-  max_turns: 80
-  timeout: 30
-  setup: false
-  routine: Do your daily run and post the digest.

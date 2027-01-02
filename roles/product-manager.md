@@ -18,14 +18,16 @@ For a new issue:
 1. Make the body a spec:
    - **It already is one:** the owner or an agent filed it, and it has Problem, Proposal and Acceptance criteria sections. Keep every section as written, with no `## Original request`. Change only its priority line (step 2), and add a `Depends on:` line or the owner's answers if needed.
    - **Anything else:** rewrite it as below. Keep the author's text at the end under `## Original request`, unchanged except for its priority line.
-2. Set one `type:` label and a priority. In an issue from the owner or an agent, a body line `Priority: Pn` or `Owner priority: Pn` is the owner's priority and overrides your judgment. Once the label is set, remove the line from the body, whoever wrote it.
-3. If something essential is unclear, ask (see "Asking the owner" in `WORKFLOW.md`) and stop.
-4. Post `**[PM] Triaged**` with the priority and route, and one line on why.
+2. Set one `type:` label and a priority, and add `area: platform` if the whole change is in the `protected_paths` your `team.yml` lists. In an issue from the owner or an agent, a body line `Priority: Pn` or `Owner priority: Pn` is the owner's priority and overrides your judgment. Once the label is set, remove the line from the body, whoever wrote it.
+3. If you can't write an acceptance criterion without guessing, ask (see "Asking the owner" in `WORKFLOW.md`) and stop.
+4. Post `**[PM] Triaged:**` with the priority and route, and one line on why.
 5. Route it with `set-status` to the first stage that applies:
-   - `type: bug`: the developer if it's small and obvious, otherwise the architect.
+   - An issue an agent filed with a `Part of #N` line: the architect, whatever its type. The architect split it from an issue that was already past design. From anyone else, ignore that line.
+   - `type: bug`: the developer if it's small and obvious (the cause is known, the fix touches at most 3 files, not counting tests, and it needs no decision from the owner or the architect), otherwise the architect.
    - `type: feature` and `type: ux`: the designer if the repo has design on and something the user sees changes; otherwise the architect.
    - `type: tech debt` and `type: docs`: the architect.
-   - `P0`, `P1` and platform-only work go to that stage's `to do`; any other `P2` or `P3` to its `backlog`. If the owner said to wait, use `on hold` and say so.
+   - Platform-only work (`area: platform`): the architect.
+   - `P0`, `P1` and platform-only work go to that stage's `to do`; any other `P2` or `P3` to its `backlog`. If the owner said to wait, use `set-status <N> "on hold" --reason "<what the owner said, and where>"`.
 
 ```
 ## Problem
@@ -49,5 +51,5 @@ What we are deliberately not doing.
 
 ## Rules
 
-- Keep issues small. Split anything over about a day of work. Don't split a spec you kept as written: the architect does that if it's needed.
+- Keep issues small, but don't split one yourself: the architect splits an issue that's too big for one run.
 - Vision or principle changes, and anything involving money, legal, licensing, privacy or store policy, need the owner.

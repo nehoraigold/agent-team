@@ -1,6 +1,10 @@
+import type { Actor } from "./actors.ts";
+
 export interface Role {
   readonly id: string;
   readonly handle: string;
+  /** How the role's comments start: **[<header>] <Kind>:** */
+  readonly header: string;
   readonly title: string;
   /** Whether it reviews PRs: all of them, or only those that change the calling repo's design.paths. */
   readonly reviews?: "always" | "design-paths";
@@ -30,12 +34,14 @@ export interface Stage {
   readonly wip?: WipGroup;
 }
 
-export type Actor = "engine" | "agent" | "resume" | "owner" | "platform";
+/** What a move needs before set-status makes it: a reason it posts, or an open issue the issue depends on. */
+export type Requirement = "reason" | "open dependency";
 
 export interface TransitionRule {
   readonly from: string;
   readonly to: string;
   readonly by: readonly (Actor | "any")[];
+  readonly requires?: readonly Requirement[];
 }
 
 export interface LabelStyle {
@@ -56,6 +62,13 @@ export interface LabelStyles {
   readonly areas: ValueGroup;
   readonly gates: ValueGroup;
   readonly reviews: ValueGroup & { readonly approved: string };
+}
+
+/** One kind of comment (catalog/comments.yml). by holds role ids, "any" or "automation". */
+export interface CommentKind {
+  readonly kind: string;
+  readonly by: readonly string[];
+  readonly when: string;
 }
 
 /** catalog/limits.yml. */
@@ -83,6 +96,7 @@ export interface Catalog {
   readonly roles: readonly Role[];
   readonly stages: readonly Stage[];
   readonly transitions: readonly TransitionRule[];
+  readonly comments: readonly CommentKind[];
   readonly labels: LabelStyles;
   readonly limits: Limits;
   readonly trust: Trust;

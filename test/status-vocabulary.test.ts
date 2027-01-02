@@ -22,7 +22,6 @@ describe("StatusVocabulary", async () => {
   it("knows only its own roles", () => {
     assert.ok(app.isStatusLabel("designer: working"));
     assert.ok(!backend.isStatusLabel("designer: working"));
-    assert.ok(!backend.isStatusLabel("coordinator: working"));
   });
 
   it("doesn't mistake review labels for statuses", () => assert.equal(app.parse("review: asking owner"), undefined));

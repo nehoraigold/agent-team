@@ -122,7 +122,7 @@ describe("the /open-issue skill", () => {
   const LABELS = "catalog/labels.yml";
   const TRIAGE_ROLE = "roles/product-manager.md";
   const READ_ONLY = [
-    "Bash(git fetch origin main)",
+    "Bash(git fetch origin)",
     "Bash(gh api user --jq .login)",
     "Bash(gh repo view:*)",
     "Bash(gh issue list:*)",
@@ -155,12 +155,25 @@ describe("the /open-issue skill", () => {
     assert.ok(Number(/--limit (\d+)/.exec(command)?.[1]) >= 1000, command);
   });
 
+  it("reads the pin from the default branch it looks up, never from a hardcoded main", () => {
+    assert.match(skill, /defaultBranchRef/);
+    assert.doesNotMatch(skill, /origin[ /]main\b/);
+  });
+
   it("AC-13: starts only when typed, and pre-approves only commands that read", () => {
     const frontmatter = parse(/^---\n([^]*?)\n---\n/.exec(skill)![1]!);
     assert.equal(frontmatter["disable-model-invocation"], true);
     const unexpected = frontmatter["allowed-tools"].split(/,\s*/).filter((tool: string) => !READ_ONLY.includes(tool));
     assert.deepEqual(unexpected, []);
   });
+});
+
+// The engine signs off only on a first line that is exactly "approved" (#30), so the rule agents and the owner read
+// must say the same.
+it('WORKFLOW.md states the sign-off rule the engine applies: a first line that is exactly "approved"', async () => {
+  const workflow = await readFile(join(ROOT, "WORKFLOW.md"), "utf8");
+  assert.match(workflow, /A reply signs off only if its first line is exactly "approved"/);
+  assert.match(workflow, /reply with "approved" on the first line, and any answers or changes on the lines below it/);
 });
 
 it("matches the reviewed list of interfaces: every public workflow, and every entry point's triggers", () => {

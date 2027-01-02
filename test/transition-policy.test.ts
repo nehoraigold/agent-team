@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { TransitionRule } from "../src/catalog/catalog.ts";
 import { TransitionPolicy } from "../src/status/transition-policy.ts";
 import { parseStatus, type Status } from "../src/status/status.ts";
 import { assertGolden } from "./support/golden.ts";
 import { CONFIGS, teamFor } from "./support/team.ts";
-import { describeAllowed, transitionSpace, type Move } from "./support/transition-space.ts";
+import { transitionSpace, type Move } from "../src/status/transition-space.ts";
+import { describeAllowed } from "./support/transition-space.ts";
 
 const status = (label: string): Status => parseStatus(label)!;
 const role = (label: string) => (label.includes(": ") ? label.split(": ")[0] : undefined);
@@ -76,16 +78,33 @@ for (const name of CONFIGS) {
         [],
       ));
 
-    it("lets only the owner clear blocked or touch on hold", () => {
+    it("lets an agent file a new issue only for triage, in pm: to do", () =>
+      assert.deepEqual(
+        where((m) => m.from === "none" && m.actor === "agent" && m.to !== "pm: to do"),
+        [],
+      ));
+
+    it("lets only the owner clear blocked or move an issue out of on hold", () => {
       assert.deepEqual(
         where((m) => m.actor !== "owner" && state(m.from) === "blocked" && state(m.to) !== "blocked"),
         [],
       );
       assert.deepEqual(
-        where((m) => m.actor !== "owner" && (m.from === "on hold" || m.to === "on hold")),
+        where((m) => m.actor !== "owner" && m.from === "on hold"),
         [],
       );
     });
+
+    it("lets an agent put an issue on hold only from its own work, and only with a reason", () =>
+      assert.deepEqual(
+        where(
+          (m) =>
+            m.actor !== "owner" &&
+            m.to === "on hold" &&
+            !(m.actor === "agent" && state(m.from) === "working" && m.requires.join() === "reason"),
+        ),
+        [],
+      ));
 
     it("sends to review only from the builder's work, or from no status when the sweep finds a PR", () =>
       assert.deepEqual(
@@ -129,10 +148,27 @@ describe("TransitionPolicy reasons", async () => {
   const policy = new TransitionPolicy(team, team.catalog.transitions);
 
   it("allows a handoff by an agent", () =>
-    assert.deepEqual(policy.check(status("pm: working"), status("architect: to do"), "agent"), { allowed: true }));
+    assert.deepEqual(policy.check(status("pm: working"), status("architect: to do"), "agent"), {
+      allowed: true,
+      requires: [],
+    }));
 
   it("allows a rule open to any actor", () =>
-    assert.deepEqual(policy.check(undefined, status("pm: to do"), "resume"), { allowed: true }));
+    assert.deepEqual(policy.check(undefined, status("pm: to do"), "resume"), { allowed: true, requires: [] }));
+
+  it("applies the rule that requires least where several allow a move, in any order", () => {
+    const move: TransitionRule = { from: "qa: working", to: "qa: to do", by: ["agent"] };
+    const strict: TransitionRule = { ...move, requires: ["reason", "open dependency"] };
+    const lenient: TransitionRule = { ...move, requires: ["reason"] };
+    const orders = [
+      [strict, lenient],
+      [lenient, strict],
+    ];
+    for (const rules of orders) {
+      const verdict = new TransitionPolicy(team, rules).check(status("qa: working"), status("qa: to do"), "agent");
+      assert.deepEqual(verdict, { allowed: true, requires: ["reason"] });
+    }
+  });
 
   it("says no rule allows a skipped stage", () =>
     assert.deepEqual(policy.check(status("pm: working"), status("qa: to do"), "agent"), {

@@ -1,0 +1,38 @@
+# Generated for this run by agent-team at its pinned commit, from its catalog and this repo's config.
+# The facts WORKFLOW.md points to. They win over any other copy.
+title: designer
+header: Designer
+comments:
+  - kind: Needs human
+    when: A question for the owner, as WORKFLOW.md's "Asking the owner" describes
+  - kind: Waiting
+    when: Why the issue waits. set-status posts it from --reason; never post it yourself
+  - kind: Note
+    when: Anything else a later reader needs, such as a change to an earlier plan
+  - kind: Design spec
+    when: The design stage's output
+  - kind: Approved
+    when: A PR review that approves, with the commit reviewed
+  - kind: Changes requested
+    when: A PR review that requests changes, with the commit reviewed
+stage:
+  id: design
+  queue: "designer: to do"
+  gate: always
+protected_paths:
+  - .github/
+  - .claude/
+  - lib/data/migrations/
+needs:
+  reason: set-status requires --reason "<why>", which it posts on the issue
+  open dependency: "set-status requires an open issue or PR in the Depends on: line"
+moves:
+  - { from: none, to: "pm: to do" }
+  - { from: "designer: backlog", to: "designer: blocked" }
+  - { from: "designer: to do", to: "designer: blocked" }
+  - { from: "designer: working", to: "designer: to do", needs: [ reason, open dependency ] }
+  - { from: "designer: working", to: "designer: asking owner" }
+  - { from: "designer: working", to: "designer: blocked" }
+  - { from: "designer: working", to: "architect: to do" }
+  - { from: "designer: working", to: on hold, needs: [ reason ] }
+  - { from: "designer: asking owner", to: "designer: blocked" }

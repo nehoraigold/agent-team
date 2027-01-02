@@ -16,6 +16,8 @@ intake:
 ci:
   workflow: ci.yml # the check reviewers and the status report wait for
 
+# protected-paths: ["db/migrations/"] # paths agents never change, on top of .github/ and .claude/
+
 tools: # added to every agent's tools; no shell, no network tool, no bare interpreter
   - "Bash(npm ci)"
   - "Bash(npm run check)"

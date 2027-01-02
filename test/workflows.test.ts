@@ -17,8 +17,8 @@ const action = {
 };
 const catalog = await realCatalog();
 
-/** Steps a branch can't change that hold logic on purpose, because they run before agent-team is checked out. */
-const INLINE_STEPS = ["Find the pinned agent-team commit", "Require the Claude token"];
+/** The one step that holds logic on purpose: it finds which agent-team commit to check out, so it runs first. */
+const INLINE_STEPS = ["Find the pinned agent-team commit"];
 
 for (const workflow of [...workflows, ...templates]) {
   const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
@@ -63,7 +63,7 @@ describe("agent-team's engine workflows", () => {
   const engine = workflows.filter((workflow) => workflow.file !== "ci.yml");
   const steps = engine.flatMap((workflow) => Object.values(workflow.jobs).flatMap((job) => job.steps ?? []));
 
-  it("hold no logic in run steps: each calls bin/engine, except the steps that must run before it exists", () => {
+  it("hold no logic in run steps: each calls bin/engine, except the step that finds which commit to check out", () => {
     const inline = steps.filter((step: Step) => step.run && !step.run.includes(".agent-team/bin/engine"));
     assert.deepEqual(inline.map((step) => step.name).sort(), [...INLINE_STEPS].sort());
   });
@@ -74,6 +74,16 @@ describe("agent-team's engine workflows", () => {
     assert.ok(called.length >= 5);
   });
 
+  it("run Claude only in _agent.yml, the one place with trusted instructions and the engine's checks", () => {
+    const runsClaude = [...workflows, ...templates].filter((workflow) =>
+      workflow.text.includes("anthropics/claude-code-action@"),
+    );
+    assert.deepEqual(
+      runsClaude.map((workflow) => workflow.file),
+      ["_agent.yml"],
+    );
+  });
+
   it("hand the Claude token only to claude-code-action, and to the check that it was passed", () => {
     for (const step of steps.filter((s) => JSON.stringify(s).includes("CLAUDE_CODE_OAUTH_TOKEN"))) {
       const isAgent = step.uses?.startsWith("anthropics/claude-code-action@");
@@ -81,6 +91,12 @@ describe("agent-team's engine workflows", () => {
     }
     const engineFile = engine.find((workflow) => workflow.file === "_engine.yml")!;
     assert.doesNotMatch(engineFile.text, /CLAUDE_CODE_OAUTH_TOKEN/);
+  });
+
+  it("give the token check only whether the token is set, never the token itself", () => {
+    const check = steps.filter((step) => step.name === "Require the Claude token");
+    assert.equal(check.length, 1);
+    assert.deepEqual(check[0]!.env, { HAS_TOKEN: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}" });
   });
 
   it("name the agents' and the engine's accounts exactly as catalog/trust.yml does", () => {
@@ -97,6 +113,12 @@ describe("agent-team's engine workflows", () => {
         /^\$\{\{ (inputs\.team_sha|needs\.team\.outputs\.sha|steps\.pin\.outputs\.sha) \}\}$/,
       );
     }
+  });
+
+  it("tell the agent's set-status which role it is, as the role this job runs", () => {
+    const agent = engine.find((workflow) => workflow.file === "_agent.yml")!.jobs.run!.steps!;
+    const step = agent.find((candidate) => candidate.uses?.startsWith("anthropics/claude-code-action@"))!;
+    assert.deepEqual(step.env, { AGENT_TEAM_ROLE: "${{ inputs.role }}" });
   });
 
   it("re-check out agent-team after the agent, before any check runs", () => {

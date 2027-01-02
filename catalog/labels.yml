@@ -7,7 +7,7 @@ statuses:
   to do: { color: 93c5fd, description: "The {title} picks it up next, in priority order" }
   working: { color: facc15, description: "The {title} is {doing}" }
   asking owner: { color: f97316, description: "The {title} asked the owner and waits for an answer" }
-  blocked: { color: 52525b, description: "Blocked outside the repo at the {title}'s stage; a human clears it" }
+  blocked: { color: 52525b, description: "Blocked outside the repo at the {title}'s stage; the owner clears it" }
 
 fixed_statuses:
   on hold: { color: e4e4e7, description: "The owner said to wait; the automation leaves it alone" }
@@ -32,14 +32,13 @@ types:
 areas:
   color: 5eead4
   values:
-    platform: "Changes .github/ or .claude/: the platform engineer's work"
+    platform: "Changes .github/, .claude/ or the repo's protected-paths: the platform engineer's work"
 
 gates:
   color: c4b5fd
   values:
     signed off: "The owner approved the {stage} (agents can't add it)"
     signed off with changes: "The owner approved the {stage} with comments to apply (agents can't add it)"
-    minor: "A minor {stage} change that needs no owner approval"
 
 reviews:
   color: 7dd3fc

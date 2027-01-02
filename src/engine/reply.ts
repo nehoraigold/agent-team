@@ -1,15 +1,14 @@
 export type ReplyKind = "approved" | "approved with changes" | "other";
 
-// A "no" that ends the line before "approved" answers an earlier question. "Not" and "never" may just be wrapped.
-const NEGATED = /(not|no(?![^\S\n]*\n\s*approve)|n't|n’t|never)(\s+(yet|really|quite))?\s+approved?([^a-z]|$)/;
+/** The sign-off line: "approved" in any case, with at most a trailing period. */
+const SIGN_OFF = /^approved\.?$/i;
 
 /**
- * How the owner's reply to a sign-off question reads. "Approved" alone approves. A reply that says
- * "approve" or "approved", not negated, plus more ("A, approved", "Approved, but smaller") approves with changes.
+ * How the owner's reply to a sign-off question reads (WORKFLOW.md, "Owner sign-off: gates"). Only a reply whose
+ * first line is "approved" signs off. Alone, it approves. With more lines, those lines are the changes to apply.
  */
 export function classifyReply(reply: string): ReplyKind {
-  const lower = reply.toLowerCase();
-  if (lower.replace(/[\s.!]/g, "") === "approved") return "approved";
-  if (/(^|[^a-z])approved?([^a-z]|$)/.test(lower) && !NEGATED.test(lower)) return "approved with changes";
-  return "other";
+  const [first, ...rest] = reply.trim().split(/\r?\n/);
+  if (!SIGN_OFF.test(first!.trim())) return "other";
+  return rest.some((line) => line.trim() !== "") ? "approved with changes" : "approved";
 }

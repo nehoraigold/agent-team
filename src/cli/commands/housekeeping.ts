@@ -1,19 +1,21 @@
 import { FindConflicts } from "../../engine/find-conflicts.ts";
+import { Finish } from "../../engine/finish.ts";
 import { housekeepingScope } from "../../engine/pipeline-plan.ts";
+import { ReleaseStuck } from "../../engine/release-stuck.ts";
 import { RetryFailedRuns } from "../../engine/retry-failed-runs.ts";
 import { RouteBacklog } from "../../engine/route-backlog.ts";
 import { StatusSweep } from "../../engine/status-sweep.ts";
 import { ENTRY_POINTS } from "../../protocol/protocol.ts";
-import { engineContext, readEvent } from "../context.ts";
+import { engineContext, pipelineRunsUrl, readEvent } from "../context.ts";
 import { positiveInt } from "../environment.ts";
-import { defaultBranch, type Io } from "../io.ts";
+import { defaultBranch } from "../io.ts";
+import { since } from "../since.ts";
 import { syncLabels } from "../sync-labels.ts";
 import { expectArgs, type Command } from "./command.ts";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
- * engine housekeeping: in a sweep, syncs labels, fixes statuses, routes the backlog and retries failed PR runs.
+ * engine housekeeping: in a sweep, syncs labels, fixes statuses, routes the backlog, releases issues a lost run
+ * left in "working" and retries failed PR runs.
  * For a new issue it fixes only that issue's status; for an issue sent to backlog it routes only that issue.
  * The engine's label changes start no workflow, so it runs the pipeline itself when it changed a status.
  */
@@ -29,8 +31,12 @@ export const housekeeping: Command = async (args, io) => {
   if (scope.kind === "all" || scope.kind === "backlog") {
     changed += await new RouteBacklog(context).run(scope.kind === "backlog" ? scope.issue : undefined);
   }
-  if (scope.kind === "all")
-    await new RetryFailedRuns(context).run(since(io, context.team.catalog.limits.retryLookbackDays));
+  if (scope.kind === "all") {
+    const from = since(io, context.team.catalog.limits.retryLookbackDays);
+    // Finish runs the pipeline itself for each release it counts, so releases aren't added to changed.
+    await new ReleaseStuck(context, new Finish(context)).run(from, pipelineRunsUrl(io.env));
+    await new RetryFailedRuns(context).run(from);
+  }
   if (changed > 0) await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
 };
 
@@ -66,7 +72,3 @@ export const dispatchPipeline: Command = async (args, io) => {
   await io.github.actions.dispatch(ENTRY_POINTS.pipeline);
   io.out(`Started ${ENTRY_POINTS.pipeline}.`);
 };
-
-function since(io: Io, days: number): string {
-  return new Date(io.now().getTime() - days * DAY_MS).toISOString().replace(/\.\d+Z$/, "Z");
-}
