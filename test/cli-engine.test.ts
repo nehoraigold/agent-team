@@ -306,8 +306,12 @@ describe("engine PR steps", () => {
     assert.equal(skipped.code, 1);
     assert.match(
       skipped.io.errors[0]!,
-      /didn't run, so nobody reviewed PR #9\. The steps above say why\. The owner can add "review: skip"/,
+      /didn't run, so it didn't review PR #9\. The steps above say why\. The owner can add "review: skip"/,
     );
+    const unskippable = await runEngine(["check-verdict", "security-engineer", "9"], { github });
+    assert.equal(unskippable.code, 1);
+    assert.match(unskippable.io.errors[0]!, /Fix the cause: on an agent's PR, "review: skip" doesn't skip this review/);
+    assert.doesNotMatch(unskippable.io.errors[0]!, /The owner can add/);
   });
 
   it("require-reviews trusts the reviewer jobs' result and the owner's review: skip, never approval labels", async () => {

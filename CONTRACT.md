@@ -9,7 +9,7 @@ Each design decision is marked **Decision:** where it applies, and collected wit
 1. **SOLID, DRY and interface-first, everywhere.** This applies to the team's own YAML, scripts and config as much as to app code. Every workflow, script and file has one reason to change. The interfaces (§5) are written before the implementations, and both sides depend only on them.
 2. **One boundary rule.** agent-team owns *how the team works*. The calling repo owns *what the team works on* (§3).
 3. **Guardrails only tighten.** A calling repo can make the team stricter, never looser (§7).
-4. **Open for extension, closed for modification.** In v1, roles and stages are defined here and a repo can only switch optional stages on or off. The config schema reserves room for a repo's own roles and stages, so adding them later is a minor release, not a breaking change (§5.4).
+4. **Open for extension, closed for modification.** In v1, roles and stages are defined here and a repo can only switch optional stages, and the security review, on or off. The config schema reserves room for a repo's own roles and stages, so adding them later is a minor release, not a breaking change (§5.4).
 5. **Extract only what the backend needs.** A setting exists only because a repo really needs a different value. Everything else stays fixed here until a repo needs it.
 6. **Trusted sources only.** Agents read their instructions from agent-team at the pinned commit, and from the calling repo's default branch. They never read them from a branch under review.
 
@@ -200,7 +200,7 @@ Roles and stages are data. Each public workflow builds its jobs from the catalog
 
 | File | Defines |
 |---|---|
-| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, and its routine |
+| [`catalog/roles.yml`](catalog/roles.yml) | Each role: its `handle` (the short name in labels), its `header` (the name in comment prefixes), its `title` in label descriptions, model, turns, timeout, whether it reviews PRs, even ones with `review: skip` (`unskippable`), and its routine |
 | [`catalog/stages.yml`](catalog/stages.yml) | The pipeline in order: each stage's role, what it's `doing` (for label descriptions), its possible `next` stages, whether it's `optional`, its `gate` (`always`, or `config` for the calling repo to decide), and what the pipeline diagram says on the `arrows` to its next stages |
 | [`catalog/transitions.yml`](catalog/transitions.yml) | Every status change allowed, and who may make it (§5.8) |
 | [`catalog/comments.yml`](catalog/comments.yml) | Every kind of comment header, who posts it and what for. Each agent's `team.yml` lists its own |

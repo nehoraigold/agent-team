@@ -125,10 +125,15 @@ describe("ReviewRounds", () => {
     assert.equal(await new ReviewRounds(context).allowed(9, false), true);
   });
 
-  it("stops at the limit and asks the owner", async () => {
+  const atLimit = () => {
     const github = new FakeGitHub().addPr({ number: 9 });
     for (let round = 0; round < 3; round++)
       github.record(9, { kind: "labeled", label: "review: changes requested", actor: "claude[bot]" });
+    return github;
+  };
+
+  it("stops at the limit and asks the owner", async () => {
+    const github = atLimit();
     const { context } = await engineFor("backend", github);
     assert.equal(await new ReviewRounds(context).allowed(9, false), false);
     assert.deepEqual(github.labelsOf(9), ["review: asking owner"]);
@@ -138,6 +143,18 @@ describe("ReviewRounds", () => {
     );
     const choices = [...github.commentsOn(9)[0]!.matchAll(/^- \*\*(.+):\*\* .+\.$/gm)].map((match) => match[1]);
     assert.deepEqual(choices, ["Rule on it", "Send everything back", "Merge it as it is"]);
+  });
+
+  it("says at the limit who still has to approve an agent's PR, only where that review is on (#10)", async () => {
+    const { catalog, config } = await teamFor("backend");
+    const commentFor = async (on: boolean) => {
+      const github = atLimit();
+      const team = new Team(catalog, { ...config, reviews: { "security-engineer": on } });
+      await new ReviewRounds((await engineFor(team, github)).context).allowed(9, false);
+      return github.commentsOn(9)[0]!;
+    };
+    assert.match(await commentFor(true), /On an agent's PR, the security engineer still has to approve\./);
+    assert.doesNotMatch(await commentFor(false), /security/);
   });
 
   it("records the owner's GitHub review as the label, which resets the count", async () => {

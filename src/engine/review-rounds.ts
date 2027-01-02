@@ -1,3 +1,4 @@
+import type { Role } from "../catalog/catalog.ts";
 import { AUTOMATION, REVIEW, header } from "../protocol/protocol.ts";
 import type { EngineContext } from "./context.ts";
 import { reviewRounds } from "./reviews.ts";
@@ -35,9 +36,15 @@ export class ReviewRounds {
         "yours counts. The builder applies it, the reviewers check again, and the count restarts.\n" +
         '- **Send everything back:** submit a "Request changes" review. The builder fixes every open item and ' +
         "whatever you add, and the count restarts.\n" +
-        `- **Merge it as it is:** add the label \`${REVIEW.skip}\`, re-run all jobs of the PR's "Agent review" run, then merge. ` +
-        "On an agent's PR, a security review still has to approve. To overrule it, rule on it instead.",
+        `- **Merge it as it is:** add the label \`${REVIEW.skip}\`, re-run all jobs of the PR's "Agent review" run, then merge.` +
+        team.reviewers
+          .filter((role) => role.unskippable)
+          .map(stillReviews)
+          .join(""),
     );
     return false;
   }
 }
+
+const stillReviews = ({ title }: Role): string =>
+  ` On an agent's PR, the ${title} still has to approve. To overrule that review, rule on it instead.`;

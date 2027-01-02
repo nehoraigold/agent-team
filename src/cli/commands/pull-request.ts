@@ -35,17 +35,18 @@ export const checkPaths: Command = async (args, io) => {
  */
 export const checkVerdict: Command = async (args, io) => {
   const [roleId, prText] = expectArgs(args, ["role", "pr"], "check-verdict");
-  const title = (await loadTeam(io.env, io.cwd)).role(roleId!).title;
+  const { title, unskippable } = (await loadTeam(io.env, io.cwd)).role(roleId!);
   const pr = positiveInt(prText, "The PR");
   const verdict = parseVerdict(io.env.STRUCTURED_OUTPUT);
   if (verdict === "approved") return void io.out(`PR #${pr}: the ${title} approved.`);
   if (verdict)
     io.out(`PR #${pr}: the ${title}'s verdict is "${verdict}", so this job fails and the PR can't merge yet.`);
-  else if (!io.env.AGENT_CONCLUSION)
-    io.err(
-      `::error::The ${title} didn't run, so nobody reviewed PR #${pr}. The steps above say why. The owner can add "${REVIEW.skip}".`,
-    );
-  else io.err(`::error::The ${title} ended without a verdict on PR #${pr}. A sweep runs it again.`);
+  else if (!io.env.AGENT_CONCLUSION) {
+    const wayOut = unskippable
+      ? `Fix the cause: on an agent's PR, "${REVIEW.skip}" doesn't skip this review.`
+      : `The owner can add "${REVIEW.skip}".`;
+    io.err(`::error::The ${title} didn't run, so it didn't review PR #${pr}. The steps above say why. ${wayOut}`);
+  } else io.err(`::error::The ${title} ended without a verdict on PR #${pr}. A sweep runs it again.`);
   return 1;
 };
 
