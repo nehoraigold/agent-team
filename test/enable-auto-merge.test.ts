@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { main } from "../src/cli/enable-auto-merge.ts";
 import type { BranchRequirements } from "../src/github/branch-rules.ts";
 import { REVIEWS_CHECK } from "../src/protocol/protocol.ts";
 import { FakeGitHub } from "./support/fake-github.ts";
 import { fakeIo } from "./support/fakes.ts";
+import { ROOT } from "./support/team.ts";
 
 /** Runs the command on PR 9, whose base branch is "trunk" with these requirements, or with rules nobody can read. */
 async function enable(requirements?: BranchRequirements, args = ["9"]) {
@@ -50,6 +53,17 @@ describe("enable-auto-merge", () => {
     assert.match(result.errors[0]!, /can't read the rules of trunk/);
   });
 
+  it("fails with GitHub's message when GitHub refuses, such as for a PR that nothing blocks", async () => {
+    const github = new FakeGitHub().addPr({ number: 9 });
+    github.branches.set("main", { approvals: 1, checks: [REVIEWS_CHECK] });
+    github.pulls.enableAutoMerge = async () => {
+      throw new Error("Pull request is in clean status");
+    };
+    const io = fakeIo({}, github);
+    assert.equal(await main(["9"], io), 1);
+    assert.deepEqual([io.lines, io.errors], [[], ["Pull request is in clean status"]]);
+  });
+
   it("explains how to call it", async () => {
     for (const args of [[], ["9", "10"]]) {
       const result = await enable(undefined, args);
@@ -57,5 +71,20 @@ describe("enable-auto-merge", () => {
       assert.match(result.errors[0]!, /^Usage: enable-auto-merge <PR number>/);
     }
     assert.deepEqual((await enable(undefined, ["x"])).errors, ["The PR must be a positive whole number."]);
+  });
+});
+
+// Only the text makes an agent use the command: an agent can still run "gh pr merge" (#27).
+describe("what agents are told about merging", async () => {
+  const roles = (await readdir(join(ROOT, "roles"))).map((name) => `roles/${name}`);
+  const textOf = (path: string) => readFile(join(ROOT, path), "utf8");
+
+  it("never names gh pr merge, which can merge a PR at once", async () => {
+    for (const path of ["WORKFLOW.md", ...roles]) assert.doesNotMatch(await textOf(path), /gh pr merge/, path);
+  });
+
+  it("names enable-auto-merge wherever a role opens a PR", async () => {
+    for (const path of ["WORKFLOW.md", "roles/developer.md", "roles/product-manager.md"])
+      assert.match(await textOf(path), /\.agent-team\/bin\/enable-auto-merge <PR>/, path);
   });
 });

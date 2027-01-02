@@ -414,7 +414,7 @@ Agents never release, tag or move a pin.
 4. Protect the default branch before an agent opens a PR:
    - **Use an active ruleset.** Agents can't read classic branch protection, so they'd leave auto-merge off.
    - **Require a pull request with 1 approval and a code owner's review,** and dismiss approvals when new commits are pushed. Name yourself the owner of `*` in `.github/CODEOWNERS`.
-   - **Require the checks** `review / require-reviews / run` (exactly that name) and each of the repo's own CI checks.
+   - **Require the checks** `review / require-reviews / run` (exactly that name, from GitHub Actions) and each of the repo's own CI checks.
    - **Bypass list:** only Repository admin, "for pull requests only". You can't approve your own PRs, `/platform` ones included, so you merge those yourself.
    - **In the repo's settings,** allow auto-merge and squash merging.
 5. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
