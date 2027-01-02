@@ -1,6 +1,6 @@
 import { REVIEW } from "../protocol/protocol.ts";
 import type { EngineContext } from "./context.ts";
-import { asksOnlyAboutConflict, sinceAnswered } from "./pr-questions.ts";
+import { asksOnlyAboutConflict, sinceAnswered } from "./reviews.ts";
 
 /**
  * Takes back the question about a conflict once the conflict is gone, such as after the default branch changed and a

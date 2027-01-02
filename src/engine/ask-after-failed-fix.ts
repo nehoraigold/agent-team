@@ -3,7 +3,7 @@ import type { PullRequestSummary } from "../github/pull-requests.ts";
 import { ENTRY_POINTS, REVIEW, fixConflictsTitle } from "../protocol/protocol.ts";
 import type { EngineContext } from "./context.ts";
 import { judgeFailedRuns } from "./failed-runs.ts";
-import { CONFLICT_QUESTION } from "./pr-questions.ts";
+import { CONFLICT_QUESTION } from "./reviews.ts";
 
 /**
  * Asks the owner about an agent's PR whose conflict fix gave up. FindConflicts starts one fix per version of the
