@@ -1,9 +1,11 @@
 import { ProtectedPaths } from "../../engine/protected-paths.ts";
+import { RERUN_LIMIT_DAYS, RerunReviews } from "../../engine/rerun-reviews.ts";
 import { ReviewRounds } from "../../engine/review-rounds.ts";
 import { parseVerdict, reviewersFor, skippedByOwner } from "../../engine/reviews.ts";
 import { REVIEW } from "../../protocol/protocol.ts";
 import { engineContext } from "../context.ts";
 import { loadTeam, positiveInt, requireEnv } from "../environment.ts";
+import { since } from "../since.ts";
 import { expectArgs, type Command } from "./command.ts";
 
 /** engine start-review <role> <pr>: a new review clears the reviewer's earlier approval. */
@@ -74,4 +76,11 @@ export const reviewRounds: Command = async (args, io) => {
   const [prText, ownerReview] = expectArgs(args, ["pr", "owner-review"], "review-rounds");
   const rounds = new ReviewRounds(await engineContext(io));
   io.output("allowed", String(await rounds.allowed(positiveInt(prText, "The PR"), ownerReview === "true")));
+};
+
+/** engine rerun-reviews <pr>: after the builder answered feedback, runs the reviewers again if it pushed nothing. */
+export const rerunReviews: Command = async (args, io) => {
+  const [prText] = expectArgs(args, ["pr"], "rerun-reviews");
+  const reviews = new RerunReviews(await engineContext(io), since(io, RERUN_LIMIT_DAYS));
+  await reviews.rerun(positiveInt(prText, "The PR"));
 };

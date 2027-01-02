@@ -307,6 +307,12 @@ describe("GhActions", () => {
       "--paginate",
       "--jq",
     ]);
+    const ofBranch = fakeGh(() => "");
+    await new GhActions(ofBranch, "main").runsFor("agent-review.yml", "claude/9-a&b");
+    assert.equal(
+      ofBranch.calls[0]!.args[0],
+      "repos/{owner}/{repo}/actions/workflows/agent-review.yml/runs?branch=claude%2F9-a%26b&per_page=100",
+    );
   });
 
   it("re-runs a run's failed jobs, and reads a branch's last commit time", async () => {

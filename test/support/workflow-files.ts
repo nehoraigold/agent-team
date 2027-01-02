@@ -17,6 +17,7 @@ export type Step = {
   "working-directory"?: string;
 };
 export type Job = {
+  needs?: string | string[];
   if?: string;
   uses?: string;
   with?: Record<string, unknown>;

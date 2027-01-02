@@ -3,7 +3,14 @@ import { dispatchPipeline, findConflicts, housekeeping, issueClosed } from "./co
 import { claim, finish, instructions } from "./commands/issue-stage.ts";
 import { plan, settings } from "./commands/plan.ts";
 import { requireToken } from "./commands/require-token.ts";
-import { checkPaths, checkVerdict, requireReviews, reviewRounds, startReview } from "./commands/pull-request.ts";
+import {
+  checkPaths,
+  checkVerdict,
+  requireReviews,
+  rerunReviews,
+  reviewRounds,
+  startReview,
+} from "./commands/pull-request.ts";
 import { resume } from "./commands/resume.ts";
 import { UsageError } from "./environment.ts";
 import { exitCodeOf, processIo, type Io } from "./io.ts";
@@ -21,6 +28,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   "check-verdict": checkVerdict,
   "require-reviews": requireReviews,
   "review-rounds": reviewRounds,
+  "rerun-reviews": rerunReviews,
   housekeeping,
   "find-conflicts": findConflicts,
   "issue-closed": issueClosed,

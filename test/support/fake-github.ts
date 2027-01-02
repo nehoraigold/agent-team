@@ -166,6 +166,8 @@ export class FakeGitHub implements GitHub {
     dispatch: async (workflow, inputs = {}) => void this.dispatched.push({ workflow, inputs }),
     runs: async (workflow, event, since) =>
       this.workflowRuns.filter((run) => run.workflow === workflow && run.event === event && run.createdAt >= since),
+    runsFor: async (workflow, branch) =>
+      this.workflowRuns.filter((run) => run.workflow === workflow && run.headBranch === branch),
     rerunFailed: async (run) => void this.reruns.push(run),
     lastCommitAt: async (branch) => this.commitDates.get(branch) ?? "2026-01-01T00:00:00Z",
   };

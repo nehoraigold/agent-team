@@ -1,4 +1,4 @@
-import { RerunReviews } from "../../engine/rerun-reviews.ts";
+import { RERUN_LIMIT_DAYS, RerunReviews } from "../../engine/rerun-reviews.ts";
 import { Resume } from "../../engine/resume.ts";
 import { ENTRY_POINTS } from "../../protocol/protocol.ts";
 import { engineContext, readEvent } from "../context.ts";
@@ -10,7 +10,7 @@ export const resume: Command = async (args, io) => {
   expectArgs(args, [], "resume");
   const { payload } = await readEvent(io.env);
   const context = await engineContext(io);
-  const reviews = new RerunReviews(context, since(io, context.team.catalog.limits.retryLookbackDays));
+  const reviews = new RerunReviews(context, since(io, RERUN_LIMIT_DAYS));
   const answered = await new Resume(context, context.writerFor("resume"), reviews).run({
     issue: payload.issue.number,
     isPullRequest: payload.issue.pull_request !== undefined,
