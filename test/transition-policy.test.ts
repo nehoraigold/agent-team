@@ -133,14 +133,14 @@ for (const name of CONFIGS) {
         [],
       ));
 
-    it("sends to review only from the builder's work, or from no status when the sweep finds a PR", () =>
+    it("sends to review only from the builder's work, or by the engine when a waiting issue already has a PR", () =>
       assert.deepEqual(
         where(
           (m) =>
             m.to === "in review" &&
             !["developer: working", "platform: working"].includes(m.from) &&
             m.actor !== "owner" &&
-            !(m.from === "none" && m.actor === "engine"),
+            !(m.actor === "engine" && (m.from === "none" || ["to do", "backlog"].includes(state(m.from)!))),
         ),
         [],
       ));

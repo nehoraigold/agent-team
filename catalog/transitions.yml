@@ -50,6 +50,8 @@
 - { from: "‹r›: to do", to: "‹r›: asking owner", by: [engine], draw: [recovery], text: "too many unfinished runs" }
 - { from: "in review", to: "pm: asking owner", by: [engine], draw: [recovery], text: "the PR closed without merging" }
 - { from: "in review", to: "‹any›: to do", by: [owner], draw: [recovery], text: "the owner, without being asked" }
+- { from: "‹r›: to do", to: "in review", by: [engine], draw: [recovery], text: "a PR is already open" }
+- { from: "‹r›: backlog", to: "in review", by: [engine], draw: [recovery], text: "a PR is already open" }
 - { from: none, to: "in review", by: [engine], draw: [recovery], text: "no status, but an open PR" }
 
 # The platform engineer runs locally through /platform, and acts only on its own stage.

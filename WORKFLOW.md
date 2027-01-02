@@ -200,6 +200,7 @@ The numbers are in agent-team's `catalog/limits.yml`, and the automation enforce
 - **Open agent PRs:** the developer starts no new issue while the limit is reached.
 - **WIP:** the developer's work (its started issues in `to do` and `working`, plus open agent PRs) and each planning stage have caps. They hold back only new issues, which no stage has worked on since they were last triaged: one waits in `to do`, uncounted, until there's room. Everything started since then, `P0`, `P1` and `area: platform` issues always go in.
 - **Unfinished runs:** a run that ends with its issue still in `working` sends it back to `to do`. If the run counts as unfinished, the pipeline runs again at once, and after the limit the automation asks the owner instead. A run that doesn't count, such as a cancelled one or one whose agent never started because the setup is broken, isn't retried at once: its issue waits in `to do` for the next pipeline run. A run that dies before it can send the issue back, such as when its runner is lost, is caught by the next sweep once no run that could hold the issue is still going, and counts the same way. Push your work as you go, so the next run continues from it.
+- **A PR before its turn:** an issue that still waits for triage or planning goes to `in review` once the owner or an agent opens a PR for it. One that waits for the developer does so only for an `area: platform` PR. To plan or build it again, the owner closes that PR first.
 - **The next issue:** each pipeline run takes at most one issue per stage. When a run finishes and its stage has another ready issue, or when an issue closes that another one waited only for, the pipeline runs again at once. A failed run never starts it this way, or a usage limit would cause a loop.
 - **Failed PR runs** (reviews, feedback, conflict fixes) are re-run by the sweep, up to the limit.
 - **A PR that closes without merging:** the automation moves its issue to `pm: asking owner` and asks the owner what next, unless another open PR is for the same issue. The PM routes the answer.
@@ -227,6 +228,8 @@ stateDiagram-v2
   to_do --> asking_owner : too many unfinished runs
   in_review --> asking_owner : the PR closed without merging
   in_review --> to_do : the owner, without being asked
+  to_do --> in_review : a PR is already open
+  backlog --> in_review : a PR is already open
   [*] --> in_review : no status, but an open PR
   any_status --> [*] : issue closed
 ```
