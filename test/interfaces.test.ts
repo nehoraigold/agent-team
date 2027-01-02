@@ -17,6 +17,7 @@ const INTERFACE_FILES = [
   "github/releases.ts",
   "inbox/inbox.ts",
   "labels/label.ts",
+  "replay/replay.ts",
 ];
 
 describe("interface files", () => {

@@ -148,3 +148,9 @@ it("bin/release prints usage and exits 1 without a command", async () => {
   assert.deepEqual([result.code, result.stdout], [1, ""]);
   assert.match(result.stderr, /^Usage: release /);
 });
+
+it("bin/replay-reviews says what it would run, and starts nothing", async () => {
+  const result = await run("replay-reviews", [], { ...process.env });
+  assert.equal(result.code, 0);
+  assert.match(result.stdout, /^\d+ reviews: .*\nNothing ran\./);
+});
