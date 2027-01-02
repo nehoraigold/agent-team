@@ -45,7 +45,15 @@ it("protects only paths that exist, including the rules and the code that enforc
   );
   const listed = config["protected-paths"] ?? [];
   for (const path of listed) await access(join(ROOT, path));
-  for (const guardrail of ["catalog/trust.yml", "catalog/transitions.yml", "bin/", "src/commands/set-status.ts"])
+  for (const guardrail of [
+    "catalog/trust.yml",
+    "catalog/transitions.yml",
+    "catalog/stages.yml",
+    "bin/",
+    "src/commands/set-status.ts",
+    "src/config/config-sources.ts",
+    "src/engine/instructions.ts",
+  ])
     assert.ok(listed.includes(guardrail), guardrail);
 });
 
