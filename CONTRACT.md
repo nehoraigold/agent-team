@@ -427,10 +427,9 @@ Agents never release, tag or move a pin.
 2. Fill in the config, the setup action and the role add-ons. Make sure the docs the roles need exist (`CLAUDE.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`).
 3. `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, and install the Claude GitHub App without `workflows` permission.
 4. Protect the default branch before an agent opens a PR:
-   - **Use an active ruleset.** Agents can't read classic branch protection, so they'd leave auto-merge off.
-   - **Require a pull request with 1 approval and a code owner's review,** and dismiss approvals when new commits are pushed. Name yourself the owner of `*` in `.github/CODEOWNERS`.
-   - **Require the checks** `review / require-reviews / run` (exactly that name, from GitHub Actions) and each of the repo's own CI checks.
-   - **Bypass list:** only Repository admin, "for pull requests only". You can't approve your own PRs, `/platform` ones included, so you merge those yourself.
+   - **Use two active rulesets on it, not one.** You can't approve your own PRs, `/platform` ones included, so you merge those by bypass. A bypass skips every rule in its ruleset, so the checks need a ruleset without one. Agents can't read classic branch protection, so with that they'd leave auto-merge off.
+   - **The approval ruleset** requires a pull request with 1 approval and a code owner's review, and dismisses approvals when new commits are pushed. Its bypass list has only Repository admin, "for pull requests only". Name yourself the owner of `*` in `.github/CODEOWNERS`.
+   - **The checks ruleset** has an empty bypass list. It blocks deletions and force-pushes, and requires the checks `review / require-reviews / run` (exactly that name, from GitHub Actions) and each of the repo's own CI checks. To merge past the agent reviewers, such as on a pin PR, add `review: skip`: the review check then passes.
    - **In the repo's settings,** allow auto-merge and squash merging.
 5. Run the pipeline by hand once (`gh workflow run agent-pipeline.yml`): its sweep creates the labels. Then file a test issue. An existing repo (the app) also needs a one-time label migration: each issue's old labels become one status label plus prefixed type, priority and area labels. That migration isn't built yet.
 6. Update the repo's `CLAUDE.md`. For the backend, "no unattended agents" changes. agent-team itself went through these steps first (#6).
