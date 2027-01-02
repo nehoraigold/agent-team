@@ -12,8 +12,11 @@ state.calls.push({ args: [command, ...args], stdin });
 
 function reply() {
   if (process.env.FAKE_GH_FAIL === "1") return fail("HTTP 502: Bad Gateway");
+  if (args[0] === "graphql") return graphql(args.find((arg) => arg.startsWith("query=")));
   const method = args.includes("--method") ? args[args.indexOf("--method") + 1] : "GET";
   const path = args.find((arg) => arg.startsWith("repos/"));
+  if (path.includes("/rules/branches/")) return print(JSON.stringify([state.branchRules]));
+  if (/\/pulls\/\d+$/.test(path)) return print(JSON.stringify({ node_id: "PR_node" }));
   const issue = /issues\/(\d+)\/labels$/.exec(path)?.[1];
   if (issue && method === "GET") return print((state.issues[issue] ?? []).join("\n"));
   if (issue && method === "PUT") return void (state.issues[issue] = JSON.parse(stdin).labels);
@@ -22,6 +25,11 @@ function reply() {
   if (method === "POST" && path.endsWith("/dispatches")) return void (state.dispatches ??= []).push(JSON.parse(stdin));
   if (method === "PATCH") return patch(decodeURIComponent(path.split("/labels/")[1]), JSON.parse(stdin));
   return fail(`fake gh doesn't know ${method} ${path}`);
+}
+
+function graphql(query) {
+  if (query.includes("enablePullRequestAutoMerge")) return void (state.autoMerge = true);
+  return print(JSON.stringify({ data: { repository: { pullRequest: state.pullRequest } } }));
 }
 
 function patch(name, { new_name, ...fields }) {

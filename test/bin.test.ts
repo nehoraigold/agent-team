@@ -52,6 +52,36 @@ describe("bin/set-status, end to end against a fake gh", () => {
   });
 });
 
+describe("bin/enable-auto-merge, end to end against a fake gh", () => {
+  const pullRequest = {
+    number: 9,
+    baseRefName: "main",
+    author: null,
+    labels: { nodes: [] },
+    closingIssuesReferences: { nodes: [] },
+  };
+  const approval = { type: "pull_request", parameters: { required_approving_review_count: 1 } };
+  const reviews = {
+    type: "required_status_checks",
+    parameters: { required_status_checks: [{ context: "review / require-reviews / run" }] },
+  };
+
+  it("turns on auto-merge where the base branch protects it", async () => {
+    const { env, state } = await fakeGhEnvironment({ pullRequest, branchRules: [approval, reviews] });
+    const result = await run("enable-auto-merge", ["9"], env);
+    assert.deepEqual([result.code, result.stderr], [0, ""]);
+    assert.equal((await state()).autoMerge, true);
+  });
+
+  it("exits 1 and leaves it off where the base branch doesn't", async () => {
+    const { env, state } = await fakeGhEnvironment({ pullRequest, branchRules: [reviews] });
+    const result = await run("enable-auto-merge", ["9"], env);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /^Auto-merge stays off for PR #9: no ruleset on `main` requires an approval\./);
+    assert.equal((await state()).autoMerge, undefined);
+  });
+});
+
 describe("bin/sync-labels, end to end against a fake gh", () => {
   it("creates every label, then finds nothing to change on a second run", async () => {
     const { env, state } = await fakeGhEnvironment();

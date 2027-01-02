@@ -1,5 +1,6 @@
 import type { Label } from "../labels/label.ts";
 import type { Actions } from "./actions.ts";
+import type { BranchRules } from "./branch-rules.ts";
 import type { Issues, Timeline } from "./issues.ts";
 import type { PullRequests } from "./pull-requests.ts";
 
@@ -26,4 +27,5 @@ export interface GitHub {
   readonly timeline: Timeline;
   readonly pulls: PullRequests;
   readonly actions: Actions;
+  readonly branchRules: BranchRules;
 }

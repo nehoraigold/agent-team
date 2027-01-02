@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { before, describe, it } from "node:test";
 import { parse } from "yaml";
 import { loadConfig } from "../src/config/load-config.ts";
-import { ENTRY_POINTS, fixConflictsTitle } from "../src/protocol/protocol.ts";
+import { ENTRY_POINTS, REVIEWS_CHECK, fixConflictsTitle } from "../src/protocol/protocol.ts";
 import { assertGolden } from "./support/golden.ts";
 import { ROOT, SCHEMA, textSource } from "./support/team.ts";
 import {
@@ -45,6 +45,15 @@ function checkCall(caller: string, job: Job, called: Workflow, granted: Workflow
       `${caller} grants too little to ${called.file}`,
     );
 }
+
+// GitHub matches a required check by its exact name, so a renamed job would leave every PR waiting (#20).
+it("names the reviews check as GitHub does: the entry point's job / require-reviews / the engine's job", () => {
+  const jobsOf = (workflow: Workflow | undefined) => Object.keys(workflow!.jobs);
+  const [caller] = jobsOf(templates.find((template) => template.file === ENTRY_POINTS.review));
+  const called = jobsOf(byFile.get("review.yml")).find((job) => job === "require-reviews");
+  const [inner] = jobsOf(byFile.get("_engine.yml"));
+  assert.equal(`${caller} / ${called} / ${inner}`, REVIEWS_CHECK);
+});
 
 describe("calls inside agent-team", () => {
   for (const workflow of workflows) {

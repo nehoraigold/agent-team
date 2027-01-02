@@ -25,6 +25,9 @@ export const REVIEW = {
   approved: (handle: string): string => `review: ${handle} approved`,
 } as const;
 
+/** The check that fails until every reviewer approved, as GitHub names it: caller job / called job / inner job. */
+export const REVIEWS_CHECK = "review / require-reviews / run";
+
 /** What a reviewer ends with, as its structured output. Only "approved" passes its job. */
 export const VERDICTS = ["approved", "changes requested", "asking owner"] as const;
 

@@ -1,5 +1,6 @@
 # The tools every agent in CI may use, before the calling repo's config.tools are added.
-# set-status is added by path, so an agent changes status only through the transition rules.
+# set-status and enable-auto-merge are added by path, so an agent changes status only through the transition rules,
+# and turns on auto-merge only where the base branch makes the merge wait for an approval.
 # No shell or network tool is listed, and a calling repo can only add commands that match schema/config.v1.json.
 # This keeps honest agents to the commands they need. It doesn't contain a hostile one: CONTRACT.md §7 says what does.
 
@@ -13,3 +14,4 @@
 - Bash(ls:*)
 - Bash(mkdir:*)
 - Bash(.agent-team/bin/set-status:*)
+- Bash(.agent-team/bin/enable-auto-merge:*)

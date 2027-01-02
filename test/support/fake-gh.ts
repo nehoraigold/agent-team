@@ -9,6 +9,10 @@ export interface FakeGhState {
   labels: Label[];
   calls: { args: string[]; stdin?: string }[];
   dispatches?: unknown[];
+  /** The answer for the one PR, as GraphQL gives it, and for its base branch's rules. */
+  pullRequest?: object;
+  branchRules?: object[];
+  autoMerge?: boolean;
 }
 
 /** An environment where "gh" is test/support/fake-gh/gh, holding the given state. */

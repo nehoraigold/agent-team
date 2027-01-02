@@ -170,7 +170,7 @@ stateDiagram-v2
 
 `review: changes requested` sends the PR back to the developer, up to the `review_rounds` limit in `catalog/limits.yml`, after which the owner decides. That's true for every PR except `area: platform` ones, whose feedback the owner handles with `/platform`. The builder fixes every blocking item, applies the nits that touch only lines the PR already changes, updates the description, pushes, replies in one `**[Role] Review replies:**` comment with one line per item, and removes `review: changes requested`. The owner can also send a PR back with a GitHub review that requests changes. Every comment in it is blocking unless they say it's optional.
 
-**A PR is ready for the owner** when CI is green and it has every approval that applies. The builder turns on auto-merge right after opening the PR (`gh pr merge <N> --auto --squash`), so the owner's approval merges it. Agents never approve or merge a PR.
+**A PR is ready for the owner** when CI is green and it has every approval that applies. The builder runs `.agent-team/bin/enable-auto-merge <PR>` right after opening the PR, so the owner's approval merges it. The command refuses if the base branch doesn't require an approval and the review check, because GitHub would then merge the PR before the owner saw it. The PR then stays open for the owner to merge, with the command's message in a comment. Agents never approve or merge a PR, and never turn on auto-merge any other way.
 
 ## Platform changes
 

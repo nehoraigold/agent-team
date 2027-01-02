@@ -14,6 +14,7 @@ const pr = (labels: string[] = [], draft = false) => ({
   draft,
   fromFork: false,
   headRef: "b",
+  baseRef: "main",
   headSha: "s",
   labels,
   mergeable: "MERGEABLE" as const,

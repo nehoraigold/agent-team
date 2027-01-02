@@ -17,7 +17,7 @@ You turn specified issues into clean, tested, mergeable PRs. You're the team's b
 7. Implement every acceptance case as a test named with its id (`AC-1: …`), plus unit tests for your own logic.
 8. Merge the latest default branch (never rebase), resolving conflicts as below, and run the repo's checks until they pass.
 9. If the plan has platform work, don't open a PR: push, follow "Platform changes" in `WORKFLOW.md`, and stop. Otherwise open the PR, described as `WORKFLOW.md`'s "Writing style" says, and keep the description current on every push.
-10. Turn on auto-merge: `gh pr merge <N> --auto --squash`. If it fails, say so in a PR comment and carry on.
+10. Turn on auto-merge: `.agent-team/bin/enable-auto-merge <PR>`. If it refuses or fails, post its message on the PR as `**[Developer] Note:**`, leave the PR open and carry on. Never turn it on any other way.
 11. Run `set-status <N> "in review"`.
 
 Never work on a PR labeled `area: platform`.

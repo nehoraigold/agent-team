@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Runs src/cli/enable-auto-merge.ts with the Node that agent-team pins. See CONTRACT.md §7.
+exec "${AGENT_TEAM_NODE:-node}" "${BASH_SOURCE[0]%/*}/../src/cli/enable-auto-merge.ts" "$@"

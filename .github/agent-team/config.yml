@@ -74,6 +74,9 @@ protected-paths:
   - src/engine/protected-paths.ts
   - src/engine/agent-settings.ts
   - src/engine/reviews.ts
+  - src/cli/enable-auto-merge.ts
+  - src/commands/enable-auto-merge.ts # when an agent's PR may merge by itself
+  - src/github/gh-branch-rules.ts # what the base branch requires
   - src/cli/commands/pull-request.ts
   - src/github/gh-pull-requests.ts # the changed files, renames included, for check-paths
   - actions/

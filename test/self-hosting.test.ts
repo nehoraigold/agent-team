@@ -52,6 +52,7 @@ it("protects only paths that exist, including the rules and the code that enforc
     "catalog/stages.yml",
     "bin/",
     "src/commands/set-status.ts",
+    "src/commands/enable-auto-merge.ts",
     "src/config/config-sources.ts",
     "src/engine/instructions.ts",
     "src/cli/commands/issue-stage.ts",

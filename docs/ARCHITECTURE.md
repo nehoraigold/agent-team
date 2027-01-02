@@ -15,3 +15,4 @@
 - Only the owner decides when agent-team is released and when a pin moves. Agents never release, tag or move a pin, and no bot opens pin PRs (why: #40).
 - Only a reply whose first line is exactly "approved" signs off a gate; the engine reads anything else as not approved: asking again is cheaper than a skipped gate (why: #30).
 - After the agent, `_agent.yml` deletes `.agent-team/` before checking it out again, and no later step runs unless that worked: checkout reuses the git state of a folder that exists (why: #80).
+- Agents turn on auto-merge only through `bin/enable-auto-merge`, which never makes a call that could merge a PR at once (why: #20).
