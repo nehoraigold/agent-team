@@ -13,6 +13,7 @@ export type Step = {
   with?: Record<string, unknown>;
   env?: Record<string, unknown>;
   "continue-on-error"?: unknown;
+  "timeout-minutes"?: unknown;
   "working-directory"?: string;
 };
 export type Job = {

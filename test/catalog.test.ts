@@ -86,10 +86,9 @@ describe("the real catalog", async () => {
     assert.equal(catalog.stages.find((stage) => stage.wip === "developer")?.roleId, builders[0]!.id);
   });
 
-  it("keeps the timeout under an hour, when the action's GitHub token expires, unless the role builds", () => {
-    for (const role of catalog.roles.filter((candidate) => !candidate.local && !candidate.builds)) {
-      assert.ok(role.timeout <= 55, role.id);
-    }
+  it("keeps every agent's timeout under an hour, when the action's GitHub token expires", () => {
+    for (const role of catalog.roles.filter((candidate) => !candidate.local)) assert.ok(role.timeout <= 55, role.id);
+    assert.ok(catalog.limits.oneOff.timeout <= 55, "one_off");
   });
 
   it("styles every state", () => {

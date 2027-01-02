@@ -9,4 +9,4 @@ review_rounds: 3 # times "review: changes requested" sends a PR back before the 
 unfinished_runs: 3 # runs that end without a handoff before the engine asks the owner
 retries: 3 # re-runs of a failed review, feedback or conflict-fix run
 retry_lookback_days: 7 # failed runs older than this are left alone
-one_off: { max_turns: 200, timeout: 120 } # a routine run with a task the owner typed
+one_off: { max_turns: 200, timeout: 55 } # a routine run with a task the owner typed

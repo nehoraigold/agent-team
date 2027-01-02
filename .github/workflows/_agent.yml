@@ -116,7 +116,7 @@ jobs:
     needs: prepare
     if: needs.prepare.result == 'success' && (inputs.stage == '' || needs.prepare.outputs.number != '')
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ fromJSON(needs.prepare.outputs.settings).timeout }}
+    timeout-minutes: ${{ fromJSON(needs.prepare.outputs.settings).job_timeout }}
     concurrency:
       group: agent-${{ inputs.role }}-${{ inputs.pr || needs.prepare.outputs.number || github.run_id }}
       cancel-in-progress: ${{ inputs.cancel_in_progress }}
@@ -168,10 +168,11 @@ jobs:
       - uses: ./.github/agent-team/setup
         if: fromJSON(needs.prepare.outputs.settings).setup && hashFiles('.github/agent-team/setup/action.yml') != ''
 
-      # The action's GitHub token expires after an hour, so the agent stops while the run can still fail cleanly.
+      # Its own limit, always shorter than the job's: GitHub reports an agent that the job's limit stopped as
+      # cancelled, which Finish doesn't count. Under an hour, when the action's GitHub token expires.
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         id: agent
-        timeout-minutes: 55
+        timeout-minutes: ${{ fromJSON(needs.prepare.outputs.settings).timeout }}
         # set-status reads it, so this agent may move only its own role's issues. An env var, not a flag: the
         # agent's allowed command must start with set-status, so it can't name another role.
         env:

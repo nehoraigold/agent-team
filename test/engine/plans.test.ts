@@ -162,7 +162,17 @@ describe("agentSettings", async () => {
 
   it("raises the limits for a one-off task, and gives no task without a stage", () => {
     const settings = agentSettings(backend, "product-manager", { oneOff: true });
-    assert.deepEqual([settings.max_turns, settings.timeout, settings.task], [200, 120, ""]);
+    assert.deepEqual([settings.max_turns, settings.timeout, settings.task], [200, 55, ""]);
+  });
+
+  // If the job's limit came first, a timed-out agent would read as cancelled and never count as unfinished (#15).
+  it("stops every role's agent before its job, with half an hour for the steps around it", () => {
+    for (const { id } of backend.ciRoles) {
+      for (const oneOff of [false, true]) {
+        const { timeout, job_timeout } = agentSettings(backend, id, { oneOff });
+        assert.equal(job_timeout - timeout, 30, id);
+      }
+    }
   });
 
   it("uses only the catalog's tools when the repo adds none", async () => {

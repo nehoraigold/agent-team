@@ -349,7 +349,7 @@ Every calling repo copies the entry points in `templates/.github/workflows/` as 
 - Only the owner's approval merges a PR: `.github/CODEOWNERS` names the owner, and the ruleset requires a code owner's review.
 - The review check trusts each reviewer's structured verdict from its own job, and `review: skip` only from the owner. It never trusts labels an agent can add (§6.2).
 - Untrusted text never reaches `run:` through `${{ }}`. The secret reaches only the agent step.
-- Least-privilege `permissions:` per job. Upper limits on turns and timeouts.
+- Least-privilege `permissions:` per job. Upper limits on turns and timeouts: each agent stops at its own limit, always before its job's, so that a timeout counts as an unfinished run.
 
 **Where checks live:** inline in an agent-team workflow, or in an agent-team script or action at the pinned commit (§4.2). Never in calling-repo files.
 
