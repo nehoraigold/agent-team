@@ -58,6 +58,7 @@ describe("bin/enable-auto-merge, end to end against a fake gh", () => {
     baseRefName: "main",
     author: null,
     labels: { nodes: [] },
+    repository: { nameWithOwner: "o/r" },
     closingIssuesReferences: { nodes: [] },
   };
   const approval = { type: "pull_request", parameters: { required_approving_review_count: 1 } };

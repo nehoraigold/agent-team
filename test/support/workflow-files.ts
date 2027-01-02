@@ -17,6 +17,7 @@ export type Step = {
   "working-directory"?: string;
 };
 export type Job = {
+  if?: string;
   uses?: string;
   with?: Record<string, unknown>;
   secrets?: Record<string, unknown> | "inherit";

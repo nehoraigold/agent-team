@@ -41,7 +41,11 @@ for (const name of CONFIGS) {
     const gatedBefore = (from: string, to: string) =>
       isGated(to) && team.stagesBefore(team.stageOf(role(from)!)!).includes(team.stageOf(role(to)!)!);
 
-    it("lets the engine move work between roles only back to an earlier gate the issue skipped", () =>
+    // After the issue's PR closed without merging, the automation asks the owner what next (#100).
+    const asksAfterClosedPr = (m: { from: string; to: string; actor: string }) =>
+      m.from === "in review" && m.to === "pm: asking owner" && m.actor === "engine";
+
+    it("lets the engine move work between roles only back to a skipped gate, or to the PM after a closed PR", () =>
       assert.deepEqual(
         where(
           (m) =>
@@ -49,6 +53,7 @@ for (const name of CONFIGS) {
             m.from !== "none" &&
             m.to !== "in review" &&
             role(m.from) !== role(m.to) &&
+            !asksAfterClosedPr(m) &&
             !(state(m.from) === "to do" && state(m.to) === "asking owner" && gatedBefore(m.from, m.to)),
         ),
         [],
@@ -118,9 +123,9 @@ for (const name of CONFIGS) {
         [],
       ));
 
-    it("lets only the owner take an issue out of review", () =>
+    it("lets only the owner take an issue out of review, except to ask them after a closed PR", () =>
       assert.deepEqual(
-        where((m) => m.from === "in review" && m.actor !== "owner"),
+        where((m) => m.from === "in review" && m.actor !== "owner" && !asksAfterClosedPr(m)),
         [],
       ));
 

@@ -23,7 +23,8 @@
 - { from: "pm: working", to: "‹next›: backlog", by: [agent] } # triage of a new P2 or P3
 - { from: "developer: working", to: "in review", by: [agent, engine] } # PR opened
 - { from: none, to: "in review", by: [engine] } # the status sweep finds an issue with an open PR
-- { from: "in review", to: "‹any›: to do", by: [owner] } # PR closed without merging
+- { from: "in review", to: "pm: asking owner", by: [engine] } # PR closed without merging
+- { from: "in review", to: "‹any›: to do", by: [owner] } # the owner decides before the automation asks
 - { from: "*", to: "‹r›: blocked", by: [agent, owner] }
 - { from: "‹r›: blocked", to: "‹r›: to do", by: [owner] }
 - { from: "*", to: "on hold", by: [owner] }
