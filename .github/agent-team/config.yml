@@ -35,11 +35,15 @@ protected-paths:
   - catalog/stages.yml # gates and which stages a handoff may skip
   - schema/
   # Loading them
+  - src/root.ts # the folder the catalog, schema and trusted instructions load from
   - src/catalog/load-catalog.ts
   - src/catalog/actors.ts
   - src/config/load-config.ts
   - src/config/config-sources.ts # reads the config from the default branch
   - src/engine/instructions.ts # reads roles and WORKFLOW.md from the pinned commit
+  - src/cli/io.ts # the default branch the trusted loaders read
+  - src/cli/context.ts # the owner's login
+  - src/cli/commands/issue-stage.ts # wires the trusted loader and the gates into a claim
   - src/team/team.ts # holds .github/ and .claude/ as always protected
   # Status changes
   - bin/
@@ -59,6 +63,12 @@ protected-paths:
   - src/engine/claim.ts # calls the gate blocker and intake
   - src/cli/commands/resume.ts # passes the comment author
   - src/protocol/protocol.ts # which comments can be an owner's answer
+  - src/engine/status-sweep.ts # calls intake for an issue with no status
+  - src/github/gh-timeline.ts # who added a sign-off label
+  - src/github/gh-issues.ts # who filed an issue
+  - src/github/gh-github.ts # picks the readers for actors and authors
+  - src/github/gh-cli.ts # carries every GitHub read
+  - src/github/gh-pages.ts # pages through those reads
   # Protected paths, tools and the review check
   - src/engine/paths.ts
   - src/engine/protected-paths.ts
