@@ -6,6 +6,7 @@ import { GhIssues } from "../src/github/gh-issues.ts";
 import { GhPullRequests } from "../src/github/gh-pull-requests.ts";
 import { GhTimeline } from "../src/github/gh-timeline.ts";
 import { fakeGh } from "./support/fakes.ts";
+import { runJq } from "./support/jq.ts";
 
 const pages = (...items: unknown[][]) => JSON.stringify(items);
 const rawIssue = (number: number, fields: object = {}) => ({
@@ -179,21 +180,23 @@ describe("GhActions", () => {
   });
 
   it("lists runs for an event since a time, asking gh only for the fields it reads, one per line", async () => {
-    // What gh prints for the jq filter: one trimmed run per line. jq works out fromFork.
-    const line = (id: number, fromFork: boolean) =>
-      JSON.stringify({
-        id,
-        display_title: "t",
-        event: "pull_request",
-        head_branch: "b",
-        head_sha: "s",
-        status: "completed",
-        conclusion: "failure",
-        run_attempt: 2,
-        created_at: "c",
-        fromFork,
-      });
-    const gh = fakeGh(() => `${line(1, false)}\n${line(2, true)}\n${line(3, true)}\n`);
+    const raw = (id: number, fork: string | null) => ({
+      id,
+      display_title: "t",
+      event: "pull_request",
+      head_branch: "b",
+      head_sha: "s",
+      status: "completed",
+      conclusion: "failure",
+      run_attempt: 2,
+      created_at: "c",
+      repository: { full_name: "o/r" },
+      head_repository: fork === null ? null : { full_name: fork },
+      jobs_url: "unread",
+    });
+    const runPages = [{ workflow_runs: [raw(1, "o/r"), raw(2, "x/r")] }, { workflow_runs: [raw(3, null)] }];
+    let printed = "";
+    const gh = fakeGh((args) => (printed = runJq(args[args.indexOf("--jq") + 1]!, runPages)));
     const runs = await new GhActions(gh, "main").runs("agent-review.yml", "pull_request", "2026-01-01T00:00:00Z");
     assert.deepEqual(
       runs.map((run) => [run.id, run.fromFork]),
@@ -215,16 +218,12 @@ describe("GhActions", () => {
       attempt: 2,
       createdAt: "c",
     });
-    const [path, ...flags] = gh.calls[0]!.args;
-    assert.equal(
-      path,
+    assert.doesNotMatch(printed, /unread/);
+    assert.deepEqual(gh.calls[0]!.args.slice(0, 3), [
       "repos/{owner}/{repo}/actions/workflows/agent-review.yml/runs?event=pull_request&created=%3E%3D2026-01-01T00%3A00%3A00Z&per_page=100",
-    );
-    assert.deepEqual(flags.slice(0, 2), ["--paginate", "--jq"]);
-    assert.match(
-      flags[2]!,
-      /^\.workflow_runs\[\] \| \{id, .*fromFork: \(\.head_repository\.full_name != \.repository\.full_name\)\}$/,
-    );
+      "--paginate",
+      "--jq",
+    ]);
   });
 
   it("re-runs a run's failed jobs, and reads a branch's last commit time", async () => {

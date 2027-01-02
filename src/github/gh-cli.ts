@@ -7,7 +7,7 @@ export type GhApi = (args: readonly string[], input?: string) => Promise<string>
  * Room for gh's output. Node's default, 1 MiB, is less than a busy repo's week of workflow runs, and the sweep
  * failed on it. Queries that can grow should still ask only for the fields they read (ghLines).
  */
-export const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 export function ghApi(env: NodeJS.ProcessEnv): GhApi {
   return (args, input) =>
