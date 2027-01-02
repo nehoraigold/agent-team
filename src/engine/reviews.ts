@@ -25,8 +25,8 @@ export function reviewersFor(
 }
 
 /**
- * Reads the PR and finds its reviewers. The plan that starts them and the required check both call this, so the
- * check never passes because fewer reviewers ran than it expects.
+ * Reads the PR and finds its reviewers. The plan that starts them and the required check both call this. The PR can
+ * change in between, so the check also fails if it finds a reviewer that the plan didn't start.
  */
 export async function reviewersOf(
   { pulls, timeline }: Pick<GitHub, "pulls" | "timeline">,
